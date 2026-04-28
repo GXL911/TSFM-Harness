@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
@@ -268,6 +269,9 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                 "freq": self.freq,
                 "pred_len": pred_len,
                 "requested_quantiles": quantiles,
+                "adapter_input_mode": FEATURE_AS_ITEM_UNIVARIATE,
+                "model_family": "chronos2",
+                "current_adapter_variant": "autogluon_panel",
                 "input_contract": "X[T,F] -> F item_id series",
                 "uses_future_covariates": False,
                 "native_multivariate_mode": False,

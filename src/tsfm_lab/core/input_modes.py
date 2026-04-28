@@ -1,0 +1,14 @@
+FEATURE_AS_ITEM_UNIVARIATE = "feature_as_item_univariate"
+NATIVE_MULTIVARIATE = "native_multivariate"
+TARGET_WITH_COVARIATES = "target_with_covariates"
+API_MULTISERIES = "api_multiseries"
+POINT_ONLY_FEATURE_AS_ITEM = "point_only_feature_as_item"
+
+
+VALID_ADAPTER_INPUT_MODES = {
+    FEATURE_AS_ITEM_UNIVARIATE,
+    NATIVE_MULTIVARIATE,
+    TARGET_WITH_COVARIATES,
+    API_MULTISERIES,
+    POINT_ONLY_FEATURE_AS_ITEM,
+}
