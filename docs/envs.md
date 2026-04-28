@@ -9,7 +9,8 @@ backend dependencies do not currently fit cleanly into one Python environment.
 |---|---|---|---|---|
 | Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
 | TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
-| Combined | `.[chronos2,timesfm]` | single env | incompatible `transformers` ranges | not supported |
+| Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
+| Combined | `.[chronos2,timesfm,moirai2]` | single env | backend-specific dependency ranges | not supported |
 
 ## Why Separate Environments?
 
@@ -31,8 +32,9 @@ This was validated with:
 transformers == 5.6.2
 ```
 
-Installing both backend extras into the same environment currently creates an
-unsatisfied dependency set.
+Installing all backend extras into the same environment is not a v0 goal. Keep
+backend validation isolated unless a combined environment has been explicitly
+validated.
 
 ## Chronos-2 Validation
 
@@ -97,12 +99,53 @@ coverage_80: 0.756944
 width_80: 1.345539
 ```
 
+## Moirai2 Validation
+
+Environment:
+
+```bash
+conda activate zero-moirai2
+```
+
+Checks:
+
+```bash
+python -m pip check
+python scripts/spikes/check_moirai2_uni2ts.py
+python examples/03_quickstart_moirai2.py
+python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
+```
+
+Spike observations:
+
+```text
+uni2ts: 2.0.0
+gluonts: 0.14.4
+torch: 2.4.1+cpu
+forecast type: QuantileForecast
+num forecasts: F
+mean shape: (H,)
+q=0.1 shape: (H,)
+q=0.5 shape: (H,)
+q=0.9 shape: (H,)
+```
+
+Reference metrics:
+
+```text
+mae: 0.475525
+rmse: 0.592789
+mean_pinball_loss: 0.155168
+coverage_80: 0.833333
+width_80: 1.804883
+```
+
 ## Release Packaging
 
 Create clean release archives from git tags:
 
 ```bash
-git archive --format=zip --output benchmark_v0.2.0.zip v0.2.0
+git archive --format=zip --output benchmark_v0.3.0.zip v0.3.0
 ```
 
 Do not zip the working directory directly. That can include `.git/`, cache

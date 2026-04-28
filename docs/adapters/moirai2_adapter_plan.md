@@ -2,7 +2,7 @@
 
 ## Status
 
-Planned for v0.3.
+Implemented in v0.3.0.
 
 This document defines how the Moirai2 adapter should fit into the existing
 `tsfm_lab` zero-shot forecasting contract.
@@ -237,4 +237,3 @@ After validation, freeze the result in:
 ```text
 results/moirai2_fake_holdout.md
 ```
-

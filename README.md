@@ -13,6 +13,7 @@ This v0 supports:
 - Current supported backends:
   - `chronos2`: Chronos-2 via AutoGluon
   - `timesfm`: TimesFM 2.5 via Hugging Face Transformers
+  - `moirai2`: Moirai2-small via Uni2TS + GluonTS
 
 Important: these backends currently require separate Python environments.
 
@@ -60,16 +61,17 @@ pip install -e ".[dev,viz]"
 
 ## Backend Environments
 
-Chronos-2 and TimesFM 2.5 currently require incompatible Transformers major versions.
+Chronos-2, TimesFM 2.5, and Moirai2 are validated in backend-specific environments.
 
 - Chronos-2 via AutoGluon 1.5.0 requires `transformers<4.58`.
 - TimesFM 2.5 requires `transformers>=5.6.2` for `TimesFm2_5ModelForPrediction`.
+- Moirai2 uses `uni2ts==2.0.0` with GluonTS.
 
-Do not install both backend extras into the same environment:
+Do not assume all backend extras can coexist in one environment:
 
 ```bash
 # Avoid this for now:
-pip install -e ".[chronos2,timesfm]"
+pip install -e ".[chronos2,timesfm,moirai2]"
 ```
 
 Use separate environments instead:
@@ -80,6 +82,9 @@ pip install -e ".[chronos2]"
 
 # TimesFM 2.5 environment
 pip install -e ".[timesfm]"
+
+# Moirai2 environment
+pip install -e ".[moirai2]"
 ```
 
 See [docs/envs.md](docs/envs.md) for the validated backend environment matrix and
@@ -174,6 +179,36 @@ rmse: 0.557569
 mean_pinball_loss: 0.138593
 coverage_80: 0.756944
 width_80: 1.345539
+```
+
+## Moirai2 Backend
+
+Install optional dependencies in a dedicated environment:
+
+```bash
+pip install -e ".[moirai2]"
+```
+
+Run:
+
+```bash
+python examples/03_quickstart_moirai2.py
+```
+
+Or benchmark:
+
+```bash
+python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
+```
+
+Current Moirai2 reference metrics:
+
+```text
+mae: 0.475525
+rmse: 0.592789
+mean_pinball_loss: 0.155168
+coverage_80: 0.833333
+width_80: 1.804883
 ```
 
 ## Design contract

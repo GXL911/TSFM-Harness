@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tsfm-zero-shot-lab"
-version = "0.2.0"
+version = "0.3.0"
 description = "A minimal adapter-based harness for zero-shot time-series foundation models."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -21,6 +21,9 @@ timesfm = [
     "torch",
     "transformers>=5.6.2",
     "accelerate",
+]
+moirai2 = [
+    "uni2ts==2.0.0",
 ]
 viz = [
     "matplotlib>=3.7",

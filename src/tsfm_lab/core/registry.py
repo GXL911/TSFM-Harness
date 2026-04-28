@@ -11,6 +11,10 @@ FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
         "tsfm_lab.adapters.timesfm_transformers",
         "TimesFMTransformersForecaster",
     ),
+    "moirai2": (
+        "tsfm_lab.adapters.moirai2_uni2ts",
+        "Moirai2Uni2TSForecaster",
+    ),
 }
 
 

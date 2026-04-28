@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.validation import (
+    coerce_X_and_feature_names,
+    validate_pred_len,
+    validate_quantiles,
+)
+
+
+def _as_1d_forecast(values, *, pred_len: int, label: str) -> np.ndarray:
+    arr = np.asarray(values, dtype=np.float32)
+
+    if arr.ndim == 2 and 1 in arr.shape:
+        arr = arr.reshape(-1)
+
+    if arr.ndim != 1:
+        raise ValueError(f"{label} must be a 1D forecast with shape [H], got {arr.shape}.")
+
+    if arr.shape[0] < pred_len:
+        raise ValueError(
+            f"{label} returned length {arr.shape[0]}, expected at least pred_len={pred_len}."
+        )
+
+    return arr[:pred_len]
+
+
+def _quantile_from_samples(forecast, q: float, *, pred_len: int, feature_name: str) -> np.ndarray:
+    if not hasattr(forecast, "samples"):
+        raise ValueError(
+            f"Forecast for {feature_name!r} does not expose quantile(q) or samples."
+        )
+
+    samples = np.asarray(forecast.samples, dtype=np.float32)
+
+    if samples.ndim == 3 and samples.shape[-1] == 1:
+        samples = samples[:, :, 0]
+
+    if samples.ndim != 2:
+        raise ValueError(
+            f"Forecast samples for {feature_name!r} must have shape [S, H], got {samples.shape}."
+        )
+
+    if samples.shape[1] < pred_len:
+        raise ValueError(
+            f"Forecast samples for {feature_name!r} returned length {samples.shape[1]}, "
+            f"expected at least pred_len={pred_len}."
+        )
+
+    return np.quantile(samples[:, :pred_len], q, axis=0).astype(np.float32)
+
+
+def _extract_quantile(forecast, q: float, *, pred_len: int, feature_name: str) -> np.ndarray:
+    quantile_fn = getattr(forecast, "quantile", None)
+
+    if callable(quantile_fn):
+        try:
+            return _as_1d_forecast(
+                quantile_fn(q),
+                pred_len=pred_len,
+                label=f"quantile({q}) for {feature_name!r}",
+            )
+        except ValueError:
+            raise
+        except Exception as exc:
+            if not hasattr(forecast, "samples"):
+                raise ValueError(
+                    f"Forecast for {feature_name!r} failed to provide quantile {q}."
+                ) from exc
+
+    return _quantile_from_samples(forecast, q, pred_len=pred_len, feature_name=feature_name)
+
+
+def _extract_mean(forecast, *, pred_len: int, feature_name: str) -> np.ndarray:
+    quantile_fn = getattr(forecast, "quantile", None)
+
+    if callable(quantile_fn):
+        try:
+            return _as_1d_forecast(
+                quantile_fn(0.5),
+                pred_len=pred_len,
+                label=f"median for {feature_name!r}",
+            )
+        except ValueError:
+            raise
+        except Exception:
+            pass
+
+    try:
+        mean_values = forecast.mean
+    except AttributeError:
+        mean_values = None
+
+    if mean_values is not None:
+        return _as_1d_forecast(
+            mean_values,
+            pred_len=pred_len,
+            label=f"mean for {feature_name!r}",
+        )
+
+    return _quantile_from_samples(forecast, 0.5, pred_len=pred_len, feature_name=feature_name)
+
+
+def _forecast_objects_to_result(
+    *,
+    forecasts,
+    quantiles: list[float],
+    pred_len: int,
+    feature_names: list[str],
+    model_name: str,
+    model_id: str,
+    context_length: int,
+    freq: str,
+) -> ForecastResult:
+    forecasts = list(forecasts)
+    feature_count = len(feature_names)
+
+    if len(forecasts) != feature_count:
+        raise ValueError(
+            f"Expected one forecast per feature, got {len(forecasts)} forecasts for "
+            f"F={feature_count}."
+        )
+
+    mean = np.zeros((pred_len, feature_count), dtype=np.float32)
+    q_arr = np.zeros((len(quantiles), pred_len, feature_count), dtype=np.float32)
+
+    forecast_types: list[str] = []
+
+    for j, (feature_name, forecast) in enumerate(zip(feature_names, forecasts, strict=True)):
+        forecast_types.append(type(forecast).__name__)
+        mean[:, j] = _extract_mean(forecast, pred_len=pred_len, feature_name=feature_name)
+
+        for qi, q in enumerate(quantiles):
+            q_arr[qi, :, j] = _extract_quantile(
+                forecast,
+                q,
+                pred_len=pred_len,
+                feature_name=feature_name,
+            )
+
+    result = ForecastResult(
+        mean=mean,
+        quantiles=q_arr,
+        quantile_levels=quantiles,
+        model_name=model_name,
+        feature_names=feature_names,
+        metadata={
+            "backend": "uni2ts_gluonts",
+            "model_id": model_id,
+            "pred_len": pred_len,
+            "context_length": context_length,
+            "freq": freq,
+            "requested_quantiles": quantiles,
+            "input_contract": "X[T,F] -> F univariate GluonTS series",
+            "uses_future_covariates": False,
+            "native_multivariate_mode": False,
+            "forecast_object_types": sorted(set(forecast_types)),
+            "point_forecast_source": "forecast.quantile(0.5)",
+            "point_forecast_note": "Moirai2 QuantileForecast does not store a separate mean.",
+        },
+    )
+
+    result.validate()
+    return result
+
+
+class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
+    """
+    Moirai2 zero-shot adapter via Uni2TS and GluonTS.
+
+    Public contract
+    ---------------
+    Input:
+        X: [T, F]
+
+    Internal representation:
+        Each feature column becomes one univariate GluonTS series.
+
+    Output:
+        ForecastResult
+            mean: [H, F]
+            quantiles: [Q, H, F]
+    """
+
+    model_name = "moirai2"
+
+    def __init__(
+        self,
+        model_id: str = "Salesforce/moirai-2.0-R-small",
+        context_length: int = 1680,
+        batch_size: int = 32,
+        freq: str = "h",
+    ) -> None:
+        self.model_id = model_id
+        self.context_length = context_length
+        self.batch_size = batch_size
+        self.freq = freq
+
+    def forecast(
+        self,
+        X,
+        quantiles: list[float],
+        pred_len: int,
+    ) -> ForecastResult:
+        X, feature_names = coerce_X_and_feature_names(X)
+        quantiles = validate_quantiles(quantiles)
+        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+
+        PandasDataset, Moirai2Forecast, Moirai2Module = self._import_dependencies()
+
+        timestamps = pd.date_range("2000-01-01", periods=X.shape[0], freq=self.freq)
+        df = pd.DataFrame(X, index=timestamps, columns=feature_names)
+        ds = PandasDataset(dict(df))
+
+        effective_context_length = min(int(self.context_length), X.shape[0])
+
+        model = Moirai2Forecast(
+            module=Moirai2Module.from_pretrained(self.model_id),
+            prediction_length=pred_len,
+            context_length=effective_context_length,
+            target_dim=1,
+            feat_dynamic_real_dim=0,
+            past_feat_dynamic_real_dim=0,
+        )
+
+        predictor = model.create_predictor(batch_size=self.batch_size)
+        forecasts = list(predictor.predict(ds))
+
+        return _forecast_objects_to_result(
+            forecasts=forecasts,
+            quantiles=quantiles,
+            pred_len=pred_len,
+            feature_names=feature_names,
+            model_name=self.model_name,
+            model_id=self.model_id,
+            context_length=effective_context_length,
+            freq=self.freq,
+        )
+
+    @staticmethod
+    def _import_dependencies():
+        try:
+            from gluonts.dataset.pandas import PandasDataset
+            from uni2ts.model.moirai2 import Moirai2Forecast, Moirai2Module
+        except ImportError as exc:
+            raise ImportError(
+                "Moirai2 adapter requires Uni2TS and GluonTS.\n"
+                "Install optional dependencies with:\n\n"
+                "    pip install -e '.[moirai2]'\n"
+            ) from exc
+
+        return PandasDataset, Moirai2Forecast, Moirai2Module
