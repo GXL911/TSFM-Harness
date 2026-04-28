@@ -145,7 +145,7 @@ width_80: 1.804883
 Create clean release archives from git tags:
 
 ```bash
-git archive --format=zip --output benchmark_v0.3.0.zip v0.3.0
+git archive --format=zip --output benchmark_<tag>.zip <tag>
 ```
 
 Do not zip the working directory directly. That can include `.git/`, cache

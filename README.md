@@ -141,6 +141,8 @@ width_80: 1.213862
 
 ## Reference Fake Holdout Benchmark
 
+v0.3.1 adds the reference result registry and generated summary layer.
+
 The frozen reference benchmark is stored in:
 
 ```text
