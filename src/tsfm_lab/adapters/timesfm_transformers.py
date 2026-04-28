@@ -4,6 +4,7 @@ import numpy as np
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.metadata import make_adapter_metadata
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
@@ -134,20 +135,20 @@ def _convert_timesfm_outputs_to_result(
         quantile_levels=requested_quantiles,
         model_name=model_name,
         feature_names=feature_names,
-        metadata={
-            "backend": "transformers",
-            "model_id": model_id,
-            "pred_len": pred_len,
-            "requested_quantiles": requested_quantiles,
-            "adapter_input_mode": FEATURE_AS_ITEM_UNIVARIATE,
-            "model_family": "timesfm2_5",
-            "current_adapter_variant": "hf_transformers_univariate_list",
-            "input_contract": "X[T,F] -> F univariate TimesFM series",
-            "uses_future_covariates": False,
-            "native_multivariate_mode": False,
-            "quantile_policy": "model_config_quantiles_only",
-            "source_quantiles": source_quantiles,
-        },
+        metadata=make_adapter_metadata(
+            backend="transformers",
+            model_id=model_id,
+            adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+            input_contract="X[T,F] -> F univariate TimesFM series",
+            uses_future_covariates=False,
+            native_multivariate_mode=False,
+            model_family="timesfm2_5",
+            current_adapter_variant="hf_transformers_univariate_list",
+            pred_len=pred_len,
+            requested_quantiles=requested_quantiles,
+            quantile_policy="model_config_quantiles_only",
+            source_quantiles=source_quantiles,
+        ),
     )
 
     result.validate()

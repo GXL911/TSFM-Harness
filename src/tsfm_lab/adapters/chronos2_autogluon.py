@@ -7,6 +7,7 @@ import pandas as pd
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.metadata import make_adapter_metadata
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
@@ -263,17 +264,18 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             quantile_levels=quantiles,
             model_name=self.model_name,
             feature_names=feature_names,
-            metadata={
-                "backend": "autogluon",
-                "preset": self.preset,
-                "freq": self.freq,
-                "pred_len": pred_len,
-                "requested_quantiles": quantiles,
-                "adapter_input_mode": FEATURE_AS_ITEM_UNIVARIATE,
-                "model_family": "chronos2",
-                "current_adapter_variant": "autogluon_panel",
-                "input_contract": "X[T,F] -> F item_id series",
-                "uses_future_covariates": False,
-                "native_multivariate_mode": False,
-            },
+            metadata=make_adapter_metadata(
+                backend="autogluon",
+                model_id=None,
+                adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+                input_contract="X[T,F] -> F item_id series",
+                uses_future_covariates=False,
+                native_multivariate_mode=False,
+                model_family="chronos2",
+                current_adapter_variant="autogluon_panel",
+                preset=self.preset,
+                freq=self.freq,
+                pred_len=pred_len,
+                requested_quantiles=quantiles,
+            ),
         )

@@ -5,6 +5,7 @@ import pandas as pd
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.metadata import make_adapter_metadata
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
@@ -149,23 +150,23 @@ def _forecast_objects_to_result(
         quantile_levels=quantiles,
         model_name=model_name,
         feature_names=feature_names,
-        metadata={
-            "backend": "uni2ts_gluonts",
-            "model_id": model_id,
-            "pred_len": pred_len,
-            "context_length": context_length,
-            "freq": freq,
-            "requested_quantiles": quantiles,
-            "adapter_input_mode": FEATURE_AS_ITEM_UNIVARIATE,
-            "model_family": "moirai2",
-            "current_adapter_variant": "uni2ts_gluonts_univariate_panel",
-            "input_contract": "X[T,F] -> F univariate GluonTS series",
-            "uses_future_covariates": False,
-            "native_multivariate_mode": False,
-            "forecast_object_types": sorted(set(forecast_types)),
-            "point_forecast_source": "forecast.quantile(0.5)",
-            "point_forecast_note": "Moirai2 QuantileForecast does not store a separate mean.",
-        },
+        metadata=make_adapter_metadata(
+            backend="uni2ts_gluonts",
+            model_id=model_id,
+            adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+            input_contract="X[T,F] -> F univariate GluonTS series",
+            uses_future_covariates=False,
+            native_multivariate_mode=False,
+            model_family="moirai2",
+            current_adapter_variant="uni2ts_gluonts_univariate_panel",
+            pred_len=pred_len,
+            context_length=context_length,
+            freq=freq,
+            requested_quantiles=quantiles,
+            forecast_object_types=sorted(set(forecast_types)),
+            point_forecast_source="forecast.quantile(0.5)",
+            point_forecast_note="Moirai2 QuantileForecast does not store a separate mean.",
+        ),
     )
 
     result.validate()
