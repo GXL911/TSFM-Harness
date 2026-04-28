@@ -14,6 +14,7 @@ venv/
 .mypy_cache/
 autogluon/
 benchmark_v*.zip
+benchmark_harden_*.zip
 
 # Generated benchmark outputs
 results/runs/

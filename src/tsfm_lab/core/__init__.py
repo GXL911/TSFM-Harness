@@ -1,1 +1,1 @@
-"""Core public contracts for TSFM Zero-Shot Lab."""
+"""Core public contracts for TSFM-Harness."""
