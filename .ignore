@@ -1,0 +1,8 @@
+.pytest_cache/
+.ruff_cache/
+pytest-cache-files-*
+.tsfm_lab_tmp/
+.test_tmp/
+__pycache__/
+*.py[cod]
+results/runs/

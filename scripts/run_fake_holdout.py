@@ -1,0 +1,151 @@
+import argparse
+import json
+from pathlib import Path
+
+from tsfm_lab import forecast_zero_shot, make_fake_X
+from tsfm_lab.evaluation.metrics import evaluate_forecast
+
+
+def parse_quantiles(raw: str) -> list[float]:
+    return [float(x.strip()) for x in raw.split(",") if x.strip()]
+
+
+def write_markdown_report(
+    output_path: Path,
+    *,
+    model_name: str,
+    T: int,
+    F: int,
+    H: int,
+    seed: int,
+    quantiles: list[float],
+    scores: dict[str, float],
+) -> None:
+    lines = [
+        f"# {model_name} Fake Holdout Run",
+        "",
+        "## Setup",
+        "",
+        "```text",
+        f"T_full = {T}",
+        f"F = {F}",
+        f"H = {H}",
+        f"seed = {seed}",
+        f"quantiles = {quantiles}",
+        "```",
+        "",
+        "## Results",
+        "",
+        "```text",
+    ]
+
+    for key, value in scores.items():
+        lines.append(f"{key}: {value:.6f}")
+
+    lines.extend(
+        [
+            "```",
+            "",
+            "## Notes",
+            "",
+            "This run uses the v0 feature-as-item contract:",
+            "",
+            "```text",
+            "X: [T, F]",
+            "each feature column -> one univariate item_id series",
+            "```",
+            "",
+            "Future covariates are not used in this benchmark.",
+            "",
+        ]
+    )
+
+    output_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Run fake-data holdout evaluation for zero-shot TS foundation models."
+    )
+
+    parser.add_argument("--model", default="chronos2", help="Model name registered in tsfm_lab.")
+    parser.add_argument("--T", type=int, default=600, help="Total fake sequence length.")
+    parser.add_argument("--F", type=int, default=6, help="Number of features.")
+    parser.add_argument("--H", type=int, default=48, help="Forecast horizon.")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed for fake data.")
+    parser.add_argument(
+        "--quantiles",
+        type=str,
+        default="0.1,0.5,0.9",
+        help="Comma-separated quantile levels, e.g. 0.1,0.5,0.9.",
+    )
+    parser.add_argument(
+        "--outdir",
+        type=str,
+        default="results/runs",
+        help="Directory for JSON and Markdown outputs.",
+    )
+
+    args = parser.parse_args()
+
+    quantiles = parse_quantiles(args.quantiles)
+
+    if args.T <= args.H:
+        raise ValueError(f"Need T > H, got T={args.T}, H={args.H}.")
+
+    X_full = make_fake_X(T=args.T, F=args.F, seed=args.seed)
+
+    X_context = X_full[:-args.H]
+    y_true = X_full[-args.H :]
+
+    result = forecast_zero_shot(
+        X=X_context,
+        pred_len=args.H,
+        quantiles=quantiles,
+        model_name=args.model,
+    )
+
+    scores = evaluate_forecast(y_true, result)
+
+    print("scores:")
+    for key, value in scores.items():
+        print(f"  {key}: {value:.6f}")
+
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    stem = f"{args.model}_fake_T{args.T}_F{args.F}_H{args.H}_seed{args.seed}"
+
+    json_path = outdir / f"{stem}.json"
+    md_path = outdir / f"{stem}.md"
+
+    payload = {
+        "model_name": args.model,
+        "T": args.T,
+        "F": args.F,
+        "H": args.H,
+        "seed": args.seed,
+        "quantiles": quantiles,
+        "scores": scores,
+        "result_metadata": result.metadata,
+    }
+
+    json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    write_markdown_report(
+        md_path,
+        model_name=args.model,
+        T=args.T,
+        F=args.F,
+        H=args.H,
+        seed=args.seed,
+        quantiles=quantiles,
+        scores=scores,
+    )
+
+    print(f"\nSaved JSON report to: {json_path}")
+    print(f"Saved Markdown report to: {md_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+.pytest_cache/
+.ruff_cache/
+pytest-cache-files-*/
+pytest-cache-files-*
+.tsfm_lab_tmp/
+.test_tmp/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
+autogluon/
+
+# Generated benchmark outputs
+results/runs/

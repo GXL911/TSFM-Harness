@@ -1,0 +1,116 @@
+# TSFM Zero-Shot Lab
+
+A minimal adapter-based harness for zero-shot time-series foundation models.
+
+## Current scope
+
+This v0 supports:
+
+- Input: `X`, a NumPy array with shape `[T, F]`
+- Output:
+  - `mean`: `[H, F]`
+  - `quantiles`: `[Q, H, F]`
+- Current model:
+  - Chronos-2 via AutoGluon
+
+In v0, each feature column is treated as one separate univariate time series.
+
+```text
+X[:, 0] -> item_id = feature_0
+X[:, 1] -> item_id = feature_1
+...
+X[:, F-1] -> item_id = feature_{F-1}
+```
+
+This version does **not** yet use future covariates.
+
+## Known limitations
+
+This v0 is intentionally narrow.
+
+- It treats each feature column as one independent `item_id` series.
+- It does not use future covariates.
+- It does not use Chronos-2 native multivariate `target=list[str]` mode.
+- It does not fine-tune the model.
+- It is designed as an adapter benchmark harness, not a production forecasting system.
+
+## Model download
+
+The first Chronos-2 run may download pretrained weights through AutoGluon / Hugging Face.
+Make sure your environment has internet access or a preconfigured model cache.
+
+## Install
+
+```bash
+conda create -n tsfm-zero python=3.11 -y
+conda activate tsfm-zero
+
+pip install -e .
+pip install -e ".[chronos2]"
+```
+
+For local development:
+
+```bash
+pip install -e ".[dev,viz]"
+```
+
+## Quickstart
+
+```python
+from tsfm_lab import make_fake_X, forecast_zero_shot
+
+X = make_fake_X(T=512, F=6)
+
+result = forecast_zero_shot(
+    X=X,
+    pred_len=48,
+    quantiles=[0.1, 0.5, 0.9],
+    model_name="chronos2",
+)
+
+print(result.mean.shape)       # (48, 6)
+print(result.quantiles.shape)  # (3, 48, 6)
+```
+
+## Reproduce the v0.1 Chronos-2 fake holdout baseline
+
+Run:
+
+```bash
+python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
+```
+
+This creates generated reports under:
+
+```text
+results/runs/
+```
+
+The frozen v0.1 baseline record is stored in:
+
+```text
+results/chronos2_fake_holdout.md
+```
+
+Current reference metrics:
+
+```text
+mae: 0.424320
+rmse: 0.533790
+mean_pinball_loss: 0.133247
+coverage_80: 0.722222
+width_80: 1.213862
+```
+
+## Design contract
+
+Every adapter must return `ForecastResult`.
+
+```text
+ForecastResult.mean:      [H, F]
+ForecastResult.quantiles: [Q, H, F]
+```
+
+No adapter should expose backend-specific objects such as AutoGluon `TimeSeriesDataFrame`,
+GluonTS forecast objects, or raw torch tensors to the public API.

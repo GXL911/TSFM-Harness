@@ -1,0 +1,275 @@
+import shutil
+import uuid
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.validation import (
+    coerce_X_and_feature_names,
+    validate_pred_len,
+    validate_quantiles,
+)
+
+
+class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
+    """
+    Chronos-2 zero-shot adapter via AutoGluon.
+
+    Public contract
+    ---------------
+    Input:
+        X: [T, F]
+
+    Internal representation:
+        Each feature column becomes one AutoGluon item_id.
+
+    Output:
+        ForecastResult
+            mean: [H, F]
+            quantiles: [Q, H, F]
+    """
+
+    model_name = "chronos2"
+
+    def __init__(
+        self,
+        freq: str = "h",
+        preset: str = "chronos2",
+        eval_metric: str = "WQL",
+        verbosity: int = 0,
+        log_to_file: bool = False,
+        path: str | Path | None = None,
+        temp_dir: str | Path | None = None,
+    ) -> None:
+        self.freq = freq
+        self.preset = preset
+        self.eval_metric = eval_metric
+        self.verbosity = verbosity
+        self.log_to_file = log_to_file
+        self.path = None if path is None else Path(path)
+        self.temp_dir = None if temp_dir is None else Path(temp_dir)
+
+    def forecast(
+        self,
+        X: np.ndarray,
+        quantiles: list[float],
+        pred_len: int,
+    ) -> ForecastResult:
+        X, feature_names = coerce_X_and_feature_names(X)
+        quantiles = validate_quantiles(quantiles)
+        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+
+        ts_data = self._to_autogluon_panel(
+            X=X,
+            feature_names=feature_names,
+            freq=self.freq,
+        )
+
+        TimeSeriesPredictor = self._import_autogluon_predictor()
+
+        if self.path is not None:
+            forecast_df = self._fit_predict(
+                TimeSeriesPredictor=TimeSeriesPredictor,
+                ts_data=ts_data,
+                pred_len=pred_len,
+                quantiles=quantiles,
+                path=self.path,
+            )
+        else:
+            temp_parent = self.temp_dir or Path.cwd()
+            temp_parent.mkdir(parents=True, exist_ok=True)
+            predictor_path = temp_parent / f"tsfm_lab_{uuid.uuid4().hex}"
+
+            try:
+                forecast_df = self._fit_predict(
+                    TimeSeriesPredictor=TimeSeriesPredictor,
+                    ts_data=ts_data,
+                    pred_len=pred_len,
+                    quantiles=quantiles,
+                    path=predictor_path,
+                )
+            finally:
+                shutil.rmtree(predictor_path, ignore_errors=True)
+
+        result = self._from_autogluon_forecast(
+            forecast_df=forecast_df,
+            feature_names=feature_names,
+            quantiles=quantiles,
+            pred_len=pred_len,
+        )
+
+        result.validate()
+        return result
+
+    def _fit_predict(
+        self,
+        TimeSeriesPredictor,
+        ts_data,
+        pred_len: int,
+        quantiles: list[float],
+        path: Path,
+    ):
+        predictor_path = str(path)
+
+        predictor = TimeSeriesPredictor(
+            prediction_length=pred_len,
+            target="target",
+            quantile_levels=quantiles,
+            eval_metric=self.eval_metric,
+            freq=self.freq,
+            path=predictor_path,
+            verbosity=self.verbosity,
+            log_to_file=self.log_to_file,
+        )
+
+        predictor = predictor.fit(
+            ts_data,
+            presets=self.preset,
+            enable_ensemble=False,
+        )
+
+        return predictor.predict(ts_data)
+
+    @staticmethod
+    def _import_autogluon_predictor():
+        try:
+            from autogluon.timeseries import TimeSeriesPredictor
+        except ImportError as exc:
+            raise ImportError(
+                "Chronos-2 AutoGluon adapter requires AutoGluon TimeSeries.\n"
+                "Install it with:\n\n"
+                "    pip install -e '.[chronos2]'\n"
+            ) from exc
+
+        return TimeSeriesPredictor
+
+    @staticmethod
+    def _import_autogluon_dataframe():
+        try:
+            from autogluon.timeseries import TimeSeriesDataFrame
+        except ImportError as exc:
+            raise ImportError(
+                "Chronos-2 AutoGluon adapter requires AutoGluon TimeSeries.\n"
+                "Install it with:\n\n"
+                "    pip install -e '.[chronos2]'\n"
+            ) from exc
+
+        return TimeSeriesDataFrame
+
+    @staticmethod
+    def _take_forecast_values(item_forecast, column, pred_len: int, item_name: str):
+        values = item_forecast[column].to_numpy(dtype=np.float32)
+
+        if len(values) < pred_len:
+            raise ValueError(
+                f"Forecast for item {item_name!r} column {column!r} has length {len(values)}, "
+                f"expected at least pred_len={pred_len}."
+            )
+
+        return values[:pred_len]
+
+    def _to_autogluon_panel(
+        self,
+        X: np.ndarray,
+        feature_names: list[str],
+        freq: str,
+    ):
+        TimeSeriesDataFrame = self._import_autogluon_dataframe()
+
+        T, _ = X.shape
+
+        timestamps = pd.date_range(
+            start="2000-01-01",
+            periods=T,
+            freq=freq,
+        )
+
+        parts = []
+        for j, name in enumerate(feature_names):
+            parts.append(
+                pd.DataFrame(
+                    {
+                        "item_id": name,
+                        "timestamp": timestamps,
+                        "target": X[:, j],
+                    }
+                )
+            )
+
+        long_df = pd.concat(parts, axis=0, ignore_index=True)
+
+        return TimeSeriesDataFrame.from_data_frame(
+            long_df,
+            id_column="item_id",
+            timestamp_column="timestamp",
+        )
+
+    @staticmethod
+    def _resolve_column(df: pd.DataFrame, col):
+        candidates = [col, str(col)]
+
+        if isinstance(col, (int, float)):
+            candidates.append(str(float(col)))
+
+        for candidate in candidates:
+            if candidate in df.columns:
+                return candidate
+
+        raise KeyError(
+            f"Column {col!r} not found in forecast output. "
+            f"Available columns: {list(df.columns)}"
+        )
+
+    def _from_autogluon_forecast(
+        self,
+        forecast_df,
+        feature_names: list[str],
+        quantiles: list[float],
+        pred_len: int,
+    ) -> ForecastResult:
+        F = len(feature_names)
+        Q = len(quantiles)
+
+        mean = np.zeros((pred_len, F), dtype=np.float32)
+        q_arr = np.zeros((Q, pred_len, F), dtype=np.float32)
+
+        for j, name in enumerate(feature_names):
+            item_forecast = forecast_df.loc[name]
+
+            mean_col = self._resolve_column(item_forecast, "mean")
+            mean[:, j] = self._take_forecast_values(
+                item_forecast=item_forecast,
+                column=mean_col,
+                pred_len=pred_len,
+                item_name=name,
+            )
+
+            for qi, q in enumerate(quantiles):
+                q_col = self._resolve_column(item_forecast, q)
+                q_arr[qi, :, j] = self._take_forecast_values(
+                    item_forecast=item_forecast,
+                    column=q_col,
+                    pred_len=pred_len,
+                    item_name=name,
+                )
+
+        return ForecastResult(
+            mean=mean,
+            quantiles=q_arr,
+            quantile_levels=quantiles,
+            model_name=self.model_name,
+            feature_names=feature_names,
+            metadata={
+                "backend": "autogluon",
+                "preset": self.preset,
+                "freq": self.freq,
+                "pred_len": pred_len,
+                "requested_quantiles": quantiles,
+                "input_contract": "X[T,F] -> F item_id series",
+                "uses_future_covariates": False,
+                "native_multivariate_mode": False,
+            },
+        )
