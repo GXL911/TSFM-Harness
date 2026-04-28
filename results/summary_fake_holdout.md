@@ -30,11 +30,11 @@ Y_true = X_full[-H:]
 
 ## Reference metrics
 
-| Model | Backend | Environment | MAE | RMSE | Mean pinball | Coverage 80 | Width 80 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Chronos-2 | AutoGluon TimeSeriesPredictor | zero | 0.424320 | 0.533790 | 0.133247 | 0.722222 | 1.213862 |
-| TimesFM 2.5 | Hugging Face Transformers | zero-timesfm25 | 0.440561 | 0.557569 | 0.138593 | 0.756944 | 1.345539 |
-| Moirai2-small | Uni2TS + GluonTS | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 |
+| Model | Backend | Adapter input mode | Family native MV | Environment | MAE | RMSE | Mean pinball | Coverage 80 | Width 80 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Chronos-2 | AutoGluon TimeSeriesPredictor | feature_as_item_univariate | yes_direct_pipeline | zero | 0.424320 | 0.533790 | 0.133247 | 0.722222 | 1.213862 |
+| TimesFM 2.5 | Hugging Face Transformers | feature_as_item_univariate | not_current_hf_route | zero-timesfm25 | 0.440561 | 0.557569 | 0.138593 | 0.756944 | 1.345539 |
+| Moirai2-small | Uni2TS + GluonTS | feature_as_item_univariate | no | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 |
 
 ## Environment matrix
 
@@ -43,6 +43,12 @@ Y_true = X_full[-H:]
 | Chronos-2 | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` |
 | TimesFM 2.5 | `zero-timesfm25` | `transformers==5.6.2` |
 | Moirai2-small | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` |
+
+## Adapter mode and model-family capability notes
+
+- `chronos2`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`yes_direct_pipeline`; covariates=`yes_direct_pipeline`; probabilistic=`quantile`. Current AutoGluon adapter uses feature-as-item mode. Chronos2Pipeline supports direct multivariate/covariate-informed paths, but those are not exposed in this adapter.
+- `timesfm`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`not_current_hf_route`; covariates=`xreg_repo_route_not_current_hf_adapter`; probabilistic=`quantile`. Current Transformers adapter uses a list of univariate past_values. TimesFM repo has XReg covariate support, but this HF adapter does not use it.
+- `moirai2`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`no`; covariates=`no`; probabilistic=`quantile`. Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting.
 
 ## Diagnostic notes
 

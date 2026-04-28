@@ -25,6 +25,8 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
     header = [
         "Model",
         "Backend",
+        "Adapter input mode",
+        "Family native MV",
         "Environment",
         "MAE",
         "RMSE",
@@ -40,10 +42,13 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
 
     for item in results:
         metrics = item["metrics"]
+        capabilities = item.get("model_family_capabilities", {})
 
         row = [
             item["display_name"],
             item["backend"],
+            item["adapter_input_mode"],
+            capabilities.get("native_multivariate", "unknown"),
             item["environment"],
             format_float(metrics["mae"]),
             format_float(metrics["rmse"]),
@@ -53,6 +58,27 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
         ]
 
         lines.append("| " + " | ".join(row) + " |")
+
+    return "\n".join(lines)
+
+
+def make_capability_notes(results: list[dict[str, Any]]) -> str:
+    lines = []
+
+    for item in results:
+        capabilities = item.get("model_family_capabilities", {})
+        notes = capabilities.get("notes", "")
+        lines.append(
+            f"- `{item['model_name']}`: "
+            f"adapter_input_mode=`{item['adapter_input_mode']}`; "
+            f"family_native_multivariate=`{capabilities.get('native_multivariate', 'unknown')}`; "
+            f"covariates=`{capabilities.get('covariates', 'unknown')}`; "
+            f"probabilistic=`{capabilities.get('probabilistic', 'unknown')}`. "
+            f"{notes}"
+        )
+
+    if not lines:
+        return "No reference results are registered."
 
     return "\n".join(lines)
 
@@ -152,6 +178,10 @@ def generate_summary(payload: dict[str, Any]) -> str:
         "## Environment matrix",
         "",
         make_environment_table(results),
+        "",
+        "## Adapter mode and model-family capability notes",
+        "",
+        make_capability_notes(results),
         "",
         "## Diagnostic notes",
         "",

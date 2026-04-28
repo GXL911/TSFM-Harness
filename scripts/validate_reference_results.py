@@ -22,9 +22,27 @@ REQUIRED_RESULT_FIELDS = {
     "display_name",
     "backend",
     "environment",
+    "adapter_input_mode",
+    "model_family_capabilities",
     "metrics",
     "result_file",
     "status",
+}
+
+VALID_ADAPTER_INPUT_MODES = {
+    "feature_as_item_univariate",
+    "native_multivariate",
+    "target_with_covariates",
+    "api_multiseries",
+    "point_only_feature_as_item",
+}
+
+REQUIRED_CAPABILITY_FIELDS = {
+    "native_multivariate",
+    "covariates",
+    "probabilistic",
+    "current_adapter_uses_family_capability",
+    "notes",
 }
 
 REQUIRED_METRICS = {
@@ -67,6 +85,39 @@ def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> N
         if item["status"] != "validated":
             raise ValueError(f"{label} status must be 'validated'.")
 
+        adapter_input_mode = item["adapter_input_mode"]
+        if adapter_input_mode not in VALID_ADAPTER_INPUT_MODES:
+            raise ValueError(
+                f"{label}.adapter_input_mode={adapter_input_mode!r} is not valid. "
+                f"Valid adapter input modes: {sorted(VALID_ADAPTER_INPUT_MODES)}."
+            )
+
+        capabilities = item["model_family_capabilities"]
+        _require_fields(
+            capabilities,
+            REQUIRED_CAPABILITY_FIELDS,
+            label=f"{label}.model_family_capabilities",
+        )
+
+        uses = capabilities["current_adapter_uses_family_capability"]
+        if not isinstance(uses, dict):
+            raise ValueError(
+                f"{label}.model_family_capabilities."
+                "current_adapter_uses_family_capability must be a dict."
+            )
+
+        for key in ["native_multivariate", "covariates"]:
+            if key not in uses:
+                raise ValueError(
+                    f"{label}.model_family_capabilities."
+                    f"current_adapter_uses_family_capability missing {key!r}."
+                )
+            if not isinstance(uses[key], bool):
+                raise ValueError(
+                    f"{label}.model_family_capabilities."
+                    f"current_adapter_uses_family_capability.{key} must be bool."
+                )
+
         metrics = item["metrics"]
         _require_fields(metrics, REQUIRED_METRICS, label=f"{label}.metrics")
 
@@ -74,6 +125,17 @@ def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> N
             value = metrics[metric_name]
             if not isinstance(value, int | float):
                 raise ValueError(f"{label}.metrics.{metric_name} must be numeric.")
+
+        if metrics["mae"] < 0:
+            raise ValueError(f"{label}.metrics.mae must be non-negative.")
+        if metrics["rmse"] < 0:
+            raise ValueError(f"{label}.metrics.rmse must be non-negative.")
+        if metrics["mean_pinball_loss"] < 0:
+            raise ValueError(f"{label}.metrics.mean_pinball_loss must be non-negative.")
+        if not 0.0 <= metrics["coverage_80"] <= 1.0:
+            raise ValueError(f"{label}.metrics.coverage_80 must be in [0, 1].")
+        if metrics["width_80"] < 0:
+            raise ValueError(f"{label}.metrics.width_80 must be non-negative.")
 
         result_file = repo_root / item["result_file"]
         if not result_file.exists():

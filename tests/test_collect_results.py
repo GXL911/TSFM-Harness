@@ -36,6 +36,17 @@ def test_generate_summary_contains_models():
                 "display_name": "Dummy",
                 "backend": "DummyBackend",
                 "environment": "dummy-env",
+                "adapter_input_mode": "feature_as_item_univariate",
+                "model_family_capabilities": {
+                    "native_multivariate": "no",
+                    "covariates": "no",
+                    "probabilistic": "quantile",
+                    "current_adapter_uses_family_capability": {
+                        "native_multivariate": False,
+                        "covariates": False,
+                    },
+                    "notes": "Dummy test backend.",
+                },
                 "metrics": {
                     "mae": 1.0,
                     "rmse": 2.0,
@@ -58,6 +69,7 @@ def test_generate_summary_contains_models():
 
     assert "Dummy" in text
     assert "DummyBackend" in text
+    assert "feature_as_item_univariate" in text
     assert "1.000000" in text
     assert "results/dummy.md" in text
 

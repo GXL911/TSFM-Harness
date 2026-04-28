@@ -36,6 +36,17 @@ def make_payload(result_file: str = "results/dummy.md"):
                 "display_name": "Dummy",
                 "backend": "DummyBackend",
                 "environment": "dummy-env",
+                "adapter_input_mode": "feature_as_item_univariate",
+                "model_family_capabilities": {
+                    "native_multivariate": "no",
+                    "covariates": "no",
+                    "probabilistic": "quantile",
+                    "current_adapter_uses_family_capability": {
+                        "native_multivariate": False,
+                        "covariates": False,
+                    },
+                    "notes": "Dummy test backend.",
+                },
                 "metrics": {
                     "mae": 1.0,
                     "rmse": 2.0,
@@ -78,6 +89,65 @@ def test_validate_reference_payload_rejects_missing_metric():
     del payload["results"][0]["metrics"]["mae"]
 
     with pytest.raises(ValueError, match="missing required fields"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_bad_adapter_input_mode():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    payload["results"][0]["adapter_input_mode"] = "bad_mode"
+
+    with pytest.raises(ValueError, match="adapter_input_mode"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_missing_capabilities():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    del payload["results"][0]["model_family_capabilities"]
+
+    with pytest.raises(ValueError, match="missing required fields"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_missing_capability_flag():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    uses = payload["results"][0]["model_family_capabilities"][
+        "current_adapter_uses_family_capability"
+    ]
+    del uses["covariates"]
+
+    with pytest.raises(ValueError, match="missing 'covariates'"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_non_bool_capability_flag():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    payload["results"][0]["model_family_capabilities"][
+        "current_adapter_uses_family_capability"
+    ]["covariates"] = "false"
+
+    with pytest.raises(ValueError, match="must be bool"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_bad_coverage_range():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    payload["results"][0]["metrics"]["coverage_80"] = 1.5
+
+    with pytest.raises(ValueError, match="coverage_80 must be in \\[0, 1\\]"):
+        module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
+
+
+def test_validate_reference_payload_rejects_negative_metric():
+    module = load_validate_reference_results_module()
+    payload = make_payload(result_file="README.md")
+    payload["results"][0]["metrics"]["mae"] = -1.0
+
+    with pytest.raises(ValueError, match="mae must be non-negative"):
         module.validate_reference_payload(payload, repo_root=Path(__file__).resolve().parents[1])
 
 
