@@ -17,7 +17,8 @@ This project currently supports:
 
 Important: these backends currently require separate Python environments.
 
-In v0, each feature column is treated as one separate univariate time series.
+In the current v0.x scope, each feature column is treated as one separate
+univariate time series.
 
 ```text
 X[:, 0] -> item_id = feature_0
@@ -141,6 +142,10 @@ width_80: 1.213862
 ## TimesFM 2.5 Backend Warning
 
 TimesFM 2.5 support requires a Transformers build that provides:
+
+```python
+from transformers import TimesFm2_5ModelForPrediction
+```
 
 Install optional dependencies:
 
