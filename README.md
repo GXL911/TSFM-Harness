@@ -55,6 +55,30 @@ For local development:
 pip install -e ".[dev,viz]"
 ```
 
+## Backend Environments
+
+Chronos-2 and TimesFM 2.5 currently require incompatible Transformers major versions.
+
+- Chronos-2 via AutoGluon 1.5.0 requires `transformers<4.58`.
+- TimesFM 2.5 requires `transformers>=5.6.2` for `TimesFm2_5ModelForPrediction`.
+
+Do not install both backend extras into the same environment:
+
+```bash
+# Avoid this for now:
+pip install -e ".[chronos2,timesfm]"
+```
+
+Use separate environments instead:
+
+```bash
+# Chronos-2 environment
+pip install -e ".[chronos2]"
+
+# TimesFM 2.5 environment
+pip install -e ".[timesfm]"
+```
+
 ## Quickstart
 
 ```python
@@ -115,6 +139,10 @@ pip install -e ".[timesfm]"
 
 This installs `transformers>=5.6.2`, which has been validated to expose
 `TimesFm2_5ModelForPrediction`.
+
+Run TimesFM in a separate environment from Chronos-2. AutoGluon Chronos-2 currently
+requires `transformers<4.58`, while TimesFM 2.5 requires the newer TimesFM 2.5
+Transformers API.
 
 Do not use `TimesFmModelForPrediction` as a fallback. It can instantiate a
 `timesfm2_5` checkpoint with the older `timesfm` model class and randomly initialize

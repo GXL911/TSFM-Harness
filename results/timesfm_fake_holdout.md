@@ -10,6 +10,7 @@ This is the v0.2 TimesFM zero-shot baseline.
 - Backend: Hugging Face Transformers
 - Model ID: `google/timesfm-2.5-200m-transformers`
 - Transformers version validated: `5.6.2`
+- Environment: `zero-timesfm25`
 - Model class: `TimesFm2_5ModelForPrediction`
 - Forecasting mode: zero-shot
 - Future covariates: not used
@@ -26,6 +27,17 @@ model_type: timesfm2_5
 missing_keys: 0
 unexpected_keys: 0
 mismatched_keys: 0
+```
+
+This baseline was validated in a TimesFM-specific environment. It should not be
+interpreted as proof that Chronos-2 and TimesFM 2.5 can currently run from the same
+Python environment.
+
+Known dependency split:
+
+```text
+Chronos-2 / AutoGluon: transformers < 4.58
+TimesFM 2.5:          transformers >= 5.6.2
 ```
 
 ## Input contract

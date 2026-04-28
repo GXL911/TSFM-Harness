@@ -169,6 +169,16 @@ timesfm = [
 
 The adapter must lazy-import torch and transformers.
 
+Chronos-2 and TimesFM 2.5 should be installed in separate environments for now:
+
+```text
+chronos2 extra -> AutoGluon / Chronos -> transformers < 4.58
+timesfm extra  -> TimesFM 2.5       -> transformers >= 5.6.2
+```
+
+Do not install `.[chronos2,timesfm]` together until the upstream dependency ranges
+become compatible.
+
 ## Adapter File
 
 ```text
@@ -300,4 +310,29 @@ rmse: 0.557569
 mean_pinball_loss: 0.138593
 coverage_80: 0.756944
 width_80: 1.345539
+```
+
+Compatibility check:
+
+```text
+zero environment:
+  chronos2 extra
+  transformers = 4.57.6
+  pip check: pass
+  Chronos-2 quickstart: pass
+
+zero-timesfm25 environment:
+  timesfm extra
+  transformers = 5.6.2
+  TimesFM 2.5 integrity spike: pass
+  TimesFM quickstart: pass
+  TimesFM fake holdout: pass
+```
+
+Installing `timesfm` into the Chronos environment upgraded Transformers to 5.6.2
+and broke AutoGluon / Chronos requirements:
+
+```text
+autogluon-timeseries 1.5.0 requires transformers[sentencepiece]<4.58,>=4.51.0
+chronos-forecasting 2.2.2 requires transformers<5,>=4.41
 ```
