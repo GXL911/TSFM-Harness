@@ -1,5 +1,7 @@
 from typing import Any
 
+from tsfm_lab.core.input_modes import VALID_ADAPTER_INPUT_MODES
+
 
 CORE_METADATA_KEYS = {
     "backend",
@@ -24,6 +26,12 @@ def make_adapter_metadata(
     model_id: str | None = None,
     **extra: Any,
 ) -> dict[str, Any]:
+    if adapter_input_mode not in VALID_ADAPTER_INPUT_MODES:
+        raise ValueError(
+            f"Invalid adapter_input_mode={adapter_input_mode!r}. "
+            f"Valid modes: {sorted(VALID_ADAPTER_INPUT_MODES)}."
+        )
+
     metadata = {
         "backend": backend,
         "model_id": model_id,
