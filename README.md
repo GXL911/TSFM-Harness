@@ -10,8 +10,11 @@ This v0 supports:
 - Output:
   - `mean`: `[H, F]`
   - `quantiles`: `[Q, H, F]`
-- Current model:
-  - Chronos-2 via AutoGluon
+- Current supported backends:
+  - `chronos2`: Chronos-2 via AutoGluon
+  - `timesfm`: TimesFM 2.5 via Hugging Face Transformers
+
+Important: these backends currently require separate Python environments.
 
 In v0, each feature column is treated as one separate univariate time series.
 
@@ -78,6 +81,9 @@ pip install -e ".[chronos2]"
 # TimesFM 2.5 environment
 pip install -e ".[timesfm]"
 ```
+
+See [docs/envs.md](docs/envs.md) for the validated backend environment matrix and
+reproduction commands.
 
 ## Quickstart
 

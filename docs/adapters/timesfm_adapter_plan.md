@@ -2,7 +2,7 @@
 
 ## Status
 
-Planned for v0.2.
+Implemented in v0.2.0.
 
 This document defines how the TimesFM adapter fits into the existing `tsfm_lab`
 zero-shot forecasting contract.
@@ -269,7 +269,6 @@ full_predictions: torch.Size([2, 128, 10])
 Implications:
 
 - converter mock tests can proceed using `full_predictions` channel count `C = 10`;
-- the real adapter must lazy-import `TimesFm2_5ModelForPrediction`;
 - the real adapter must lazy-import `TimesFm2_5ModelForPrediction`;
 - v0.2 real-model acceptance requires a Transformers build that provides
   `TimesFm2_5ModelForPrediction`.
