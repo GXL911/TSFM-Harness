@@ -13,6 +13,7 @@ dist/
 venv/
 .mypy_cache/
 autogluon/
+benchmark_v*.zip
 
 # Generated benchmark outputs
 results/runs/
