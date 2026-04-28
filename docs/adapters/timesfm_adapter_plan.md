@@ -220,3 +220,46 @@ After validation, freeze the result in:
 ```text
 results/timesfm_fake_holdout.md
 ```
+
+## API Spike Notes
+
+Initial local spike environment:
+
+```text
+transformers = 4.57.6
+model_id = google/timesfm-2.5-200m-transformers
+```
+
+This environment does not expose:
+
+```python
+from transformers import TimesFm2_5ModelForPrediction
+```
+
+It only exposes the older `TimesFmModelForPrediction` / `TimesFmConfig` API. Loading
+the TimesFM 2.5 checkpoint with the older class emits:
+
+```text
+You are using a model of type timesfm2_5 to instantiate a model of type timesfm.
+```
+
+and reports many newly initialized weights. That fallback must not be used for the
+real adapter or benchmark results.
+
+The unsafe fallback run still revealed the expected output shape contract:
+
+```text
+model.config.quantiles: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+model.config.horizon_length: 128
+model.config.context_length: 16384
+mean_predictions: torch.Size([2, 128])
+full_predictions: torch.Size([2, 128, 10])
+```
+
+Implications:
+
+- converter mock tests can proceed using `full_predictions` channel count `C = 10`;
+- the real adapter must lazy-import `TimesFm2_5ModelForPrediction`;
+- v0.2 real-model acceptance is blocked until the installed Transformers package
+  provides `TimesFm2_5ModelForPrediction` or an equivalent officially supported
+  TimesFM 2.5 API.
