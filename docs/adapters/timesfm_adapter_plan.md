@@ -260,6 +260,44 @@ Implications:
 
 - converter mock tests can proceed using `full_predictions` channel count `C = 10`;
 - the real adapter must lazy-import `TimesFm2_5ModelForPrediction`;
-- v0.2 real-model acceptance is blocked until the installed Transformers package
-  provides `TimesFm2_5ModelForPrediction` or an equivalent officially supported
-  TimesFM 2.5 API.
+- the real adapter must lazy-import `TimesFm2_5ModelForPrediction`;
+- v0.2 real-model acceptance requires a Transformers build that provides
+  `TimesFm2_5ModelForPrediction`.
+
+Follow-up isolation environment:
+
+```text
+environment = zero-timesfm25
+transformers = 5.6.2
+```
+
+This environment successfully exposed the correct class:
+
+```python
+from transformers import TimesFm2_5ModelForPrediction
+```
+
+The integrity-checked spike passed:
+
+```text
+model class: TimesFm2_5ModelForPrediction
+model_type: timesfm2_5
+missing_keys: 0
+unexpected_keys: 0
+mismatched_keys: 0
+model.config.quantiles: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+model.config.horizon_length: 128
+model.config.context_length: 16384
+mean_predictions: torch.Size([2, 128])
+full_predictions: torch.Size([2, 128, 10])
+```
+
+TimesFM fake holdout then passed through the shared benchmark script:
+
+```text
+mae: 0.440561
+rmse: 0.557569
+mean_pinball_loss: 0.138593
+coverage_80: 0.756944
+width_80: 1.345539
+```

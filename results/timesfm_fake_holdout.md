@@ -1,0 +1,89 @@
+# TimesFM Fake Holdout Baseline
+
+## Status
+
+This is the v0.2 TimesFM zero-shot baseline.
+
+## Model
+
+- Model name: `timesfm`
+- Backend: Hugging Face Transformers
+- Model ID: `google/timesfm-2.5-200m-transformers`
+- Transformers version validated: `5.6.2`
+- Model class: `TimesFm2_5ModelForPrediction`
+- Forecasting mode: zero-shot
+- Future covariates: not used
+- XReg: not used
+- Fine-tuning: not used
+
+## Loading Integrity
+
+The checkpoint was validated in an isolated environment:
+
+```text
+model class: TimesFm2_5ModelForPrediction
+model_type: timesfm2_5
+missing_keys: 0
+unexpected_keys: 0
+mismatched_keys: 0
+```
+
+## Input contract
+
+```text
+X: [T, F]
+```
+
+Each feature column is treated as one separate univariate series:
+
+```text
+X[:, 0] -> past_values[0]
+X[:, 1] -> past_values[1]
+...
+X[:, F-1] -> past_values[F-1]
+```
+
+## Experiment setup
+
+```text
+T_full = 600
+F = 6
+H = 48
+seed = 42
+quantiles = [0.1, 0.5, 0.9]
+```
+
+## Reproduction command
+
+```bash
+python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
+```
+
+## Results
+
+```text
+mae: 0.440561
+rmse: 0.557569
+mean_pinball_loss: 0.138593
+coverage_80: 0.756944
+width_80: 1.345539
+```
+
+## Interpretation
+
+This result verifies that the v0.2 TimesFM adapter can run through the same
+`forecast_zero_shot` and `ForecastResult` contract used by Chronos-2.
+
+This is not a claim that TimesFM is optimal on the fake dataset.
+
+## Known limitations
+
+This baseline does not test:
+
+- real electricity price data;
+- real battery degradation data;
+- future covariates;
+- XReg;
+- fine-tuning;
+- rolling backtest;
+- recursive horizon extension.

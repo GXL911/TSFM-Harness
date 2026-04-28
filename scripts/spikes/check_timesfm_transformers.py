@@ -3,13 +3,37 @@ import torch
 from transformers import TimesFm2_5ModelForPrediction
 
 
-def main() -> None:
-    model_id = "google/timesfm-2.5-200m-transformers"
+MODEL_ID = "google/timesfm-2.5-200m-transformers"
 
-    model = TimesFm2_5ModelForPrediction.from_pretrained(
-        model_id,
-        device_map="auto",
+
+def main() -> None:
+    model, loading_info = TimesFm2_5ModelForPrediction.from_pretrained(
+        MODEL_ID,
+        output_loading_info=True,
     )
+
+    missing = loading_info.get("missing_keys", [])
+    unexpected = loading_info.get("unexpected_keys", [])
+    mismatched = loading_info.get("mismatched_keys", [])
+
+    print("model class:", model.__class__.__name__)
+    print("model_type:", model.config.model_type)
+    print("missing_keys:", len(missing))
+    print("unexpected_keys:", len(unexpected))
+    print("mismatched_keys:", len(mismatched))
+
+    if model.__class__.__name__ != "TimesFm2_5ModelForPrediction":
+        raise RuntimeError(f"Wrong model class: {model.__class__.__name__}")
+
+    if model.config.model_type != "timesfm2_5":
+        raise RuntimeError(f"Wrong model_type: {model.config.model_type}")
+
+    if missing or mismatched:
+        raise RuntimeError(
+            "Checkpoint did not load cleanly. "
+            f"missing={len(missing)}, mismatched={len(mismatched)}"
+        )
+
     model = model.to(torch.float32).eval()
 
     X = np.stack(
