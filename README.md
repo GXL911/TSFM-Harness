@@ -17,8 +17,8 @@ This project currently supports:
 
 Important: these backends currently require separate Python environments.
 
-In the current v0.x scope, each feature column is treated as one separate
-univariate time series.
+For the currently implemented backends (`chronos2`, `timesfm`, and `moirai2`),
+each feature column is treated as one independent univariate series.
 
 ```text
 X[:, 0] -> item_id = feature_0
@@ -27,17 +27,29 @@ X[:, 1] -> item_id = feature_1
 X[:, F-1] -> item_id = feature_{F-1}
 ```
 
-This version does **not** yet use future covariates.
+Future backends such as `toto2` may use native multivariate mode, where the
+whole `X[T,F]` matrix is passed as one multivariate target.
 
 ## Known limitations
 
 This v0 is intentionally narrow.
 
-- It treats each feature column as one independent `item_id` series.
-- It does not use future covariates.
-- It does not use Chronos-2 native multivariate `target=list[str]` mode.
-- It does not fine-tune the model.
-- It is designed as an adapter benchmark harness, not a production forecasting system.
+- Current implemented backends use `feature_as_item_univariate` mode.
+- Native multivariate backends are planned but not yet implemented.
+- Covariate-aware adapters are planned but not yet implemented.
+- The fake holdout benchmark is an adapter sanity check, not a model-quality leaderboard.
+- This project is an adapter benchmark harness, not a production forecasting system.
+
+## Where to Start
+
+| Goal | Read this |
+|---|---|
+| Understand the architecture | [docs/architecture.md](docs/architecture.md) |
+| Add a new backend | [docs/adding_backend.md](docs/adding_backend.md) |
+| Understand adapter input modes | [docs/backend_contract.md](docs/backend_contract.md) |
+| Understand model capabilities | [docs/model_capability_matrix.md](docs/model_capability_matrix.md) |
+| Reproduce backend environments | [docs/envs.md](docs/envs.md) |
+| See frozen benchmark summary | [results/summary_fake_holdout.md](results/summary_fake_holdout.md) |
 
 ## Model download
 
