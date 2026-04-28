@@ -3,7 +3,7 @@
 This document defines the stable contract that every zero-shot forecasting backend
 must follow.
 
-## Public Input Contract
+## Public Input Tensor Contract
 
 Every backend adapter receives:
 
@@ -14,17 +14,92 @@ X: [T, F]
 where:
 
 - `T` is the number of timesteps;
-- `F` is the number of feature columns / univariate series.
+- `F` is the number of feature columns.
 
-In the current v0.x scope, each feature column is treated as one separate
-univariate series.
+This public shape is stable across backends. The backend-specific interpretation
+of `F` is recorded separately as `adapter_input_mode`.
+
+## Adapter Input Mode
+
+`adapter_input_mode` describes how the current adapter implementation interprets
+`X[T,F]`.
+
+Supported values:
+
+- `feature_as_item_univariate`
+- `native_multivariate`
+- `target_with_covariates`
+- `api_multiseries`
+- `point_only_feature_as_item`
+
+### Feature-As-Item Univariate
+
+Each feature column is treated as one independent univariate series:
 
 ```text
-X[:, 0] -> feature_0
-X[:, 1] -> feature_1
+X[:, 0] -> series_0
+X[:, 1] -> series_1
 ...
-X[:, F-1] -> feature_{F-1}
+X[:, F-1] -> series_{F-1}
 ```
+
+Current adapters:
+
+- `chronos2`
+- `timesfm`
+- `moirai2`
+
+### Native Multivariate
+
+The feature dimension is preserved as a native multivariate target:
+
+```text
+X[T,F] -> target[1,F,T]
+```
+
+Planned adapter:
+
+- `toto2`
+
+### Target With Covariates
+
+Target columns and covariate columns are separated explicitly.
+
+Planned variant:
+
+- `chronos2_direct_covariate`
+
+### API Multiseries
+
+The backend accepts multiple independent series through a hosted or external API.
+
+### Point-Only Feature-As-Item
+
+The adapter treats each feature column as one independent univariate series, but
+only point forecasts are available from the backend.
+
+## Model-Family Capabilities
+
+Model-family capabilities describe what the broader model family may support,
+independently of what the current adapter exposes.
+
+Examples:
+
+- Chronos-2 family supports direct multivariate/covariate-informed forecasting,
+  but the current `chronos2` adapter uses AutoGluon feature-as-item mode.
+- TimesFM repo routes include XReg covariate support, but the current
+  `timesfm` adapter uses the Hugging Face Transformers univariate-list route.
+- Moirai2 treats multivariate data as independent univariate tasks.
+
+Reference results must record both:
+
+```text
+adapter_input_mode
+model_family_capabilities
+```
+
+This prevents the benchmark summary from confusing a current adapter limitation
+with the broader capability of the model family.
 
 ## Public Output Contract
 
@@ -49,6 +124,9 @@ when available:
 {
     "backend": "...",
     "model_id": "...",
+    "adapter_input_mode": "...",
+    "model_family": "...",
+    "current_adapter_variant": "...",
     "input_contract": "...",
     "uses_future_covariates": False,
     "native_multivariate_mode": False,

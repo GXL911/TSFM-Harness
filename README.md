@@ -1,6 +1,6 @@
-# TSFM Zero-Shot Lab
+# TSFM-Harness
 
-A minimal adapter-based harness for zero-shot time-series foundation models.
+A clean adapter and benchmark harness for zero-shot time-series foundation models.
 
 ## Current scope
 
@@ -169,6 +169,33 @@ Current reference backends:
 
 This benchmark is an adapter sanity benchmark, not a general model-quality
 leaderboard.
+
+## Adapter Modes vs Model-Family Capabilities
+
+All adapters receive:
+
+```text
+X: [T, F]
+```
+
+However, the current adapter implementation may use only part of the model
+family's possible capabilities.
+
+| Backend | Adapter input mode | Family native multivariate | Family covariates |
+|---|---|---|---|
+| `chronos2` | `feature_as_item_univariate` | `yes_direct_pipeline` | `yes_direct_pipeline` |
+| `timesfm` | `feature_as_item_univariate` | `not_current_hf_route` | `xreg_repo_route_not_current_hf_adapter` |
+| `moirai2` | `feature_as_item_univariate` | `no` | `no` |
+
+Planned:
+
+| Backend | Adapter input mode | Purpose |
+|---|---|---|
+| `toto2` | `native_multivariate` | first native multivariate tensor backend |
+| `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend |
+
+See [docs/model_capability_matrix.md](docs/model_capability_matrix.md) for the
+capability registry.
 
 ## Validation Utilities
 
