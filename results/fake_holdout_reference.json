@@ -1,0 +1,84 @@
+{
+  "benchmark_name": "fake_holdout",
+  "description": "Reference fake-data holdout benchmark for zero-shot time-series foundation model adapters.",
+  "input_contract": "X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])",
+  "setup": {
+    "T_full": 600,
+    "F": 6,
+    "H": 48,
+    "seed": 42,
+    "quantiles": [0.1, 0.5, 0.9],
+    "split": {
+      "X_context": "X_full[:-H]",
+      "Y_true": "X_full[-H:]"
+    }
+  },
+  "results": [
+    {
+      "model_name": "chronos2",
+      "display_name": "Chronos-2",
+      "backend": "AutoGluon TimeSeriesPredictor",
+      "environment": "zero",
+      "model_id": "autogluon/chronos-2",
+      "validated_versions": {
+        "autogluon.timeseries": "1.5.0",
+        "transformers": "4.57.6"
+      },
+      "metrics": {
+        "mae": 0.42432,
+        "rmse": 0.53379,
+        "mean_pinball_loss": 0.133247,
+        "coverage_80": 0.722222,
+        "width_80": 1.213862
+      },
+      "result_file": "results/chronos2_fake_holdout.md",
+      "status": "validated"
+    },
+    {
+      "model_name": "timesfm",
+      "display_name": "TimesFM 2.5",
+      "backend": "Hugging Face Transformers",
+      "environment": "zero-timesfm25",
+      "model_id": "google/timesfm-2.5-200m-transformers",
+      "validated_versions": {
+        "transformers": "5.6.2"
+      },
+      "metrics": {
+        "mae": 0.440561,
+        "rmse": 0.557569,
+        "mean_pinball_loss": 0.138593,
+        "coverage_80": 0.756944,
+        "width_80": 1.345539
+      },
+      "result_file": "results/timesfm_fake_holdout.md",
+      "status": "validated"
+    },
+    {
+      "model_name": "moirai2",
+      "display_name": "Moirai2-small",
+      "backend": "Uni2TS + GluonTS",
+      "environment": "zero-moirai2",
+      "model_id": "Salesforce/moirai-2.0-R-small",
+      "validated_versions": {
+        "uni2ts": "2.0.0",
+        "gluonts": "0.14.4",
+        "torch": "2.4.1+cpu"
+      },
+      "metrics": {
+        "mae": 0.475525,
+        "rmse": 0.592789,
+        "mean_pinball_loss": 0.155168,
+        "coverage_80": 0.833333,
+        "width_80": 1.804883
+      },
+      "result_file": "results/moirai2_fake_holdout.md",
+      "status": "validated"
+    }
+  ],
+  "interpretation_policy": [
+    "This benchmark is an adapter sanity benchmark, not a model-quality leaderboard.",
+    "Metrics are computed on synthetic fake data only.",
+    "Backend environments are isolated and not directly comparable as production deployments.",
+    "Coverage and interval width should be interpreted together."
+  ]
+}
