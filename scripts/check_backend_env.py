@@ -1,0 +1,157 @@
+import argparse
+import importlib
+from importlib import metadata
+from typing import Callable
+
+
+BACKENDS = ("chronos2", "timesfm", "moirai2")
+
+
+def _parse_version(version: str) -> tuple[int, ...]:
+    parts = []
+    for raw in version.replace("+", ".").split("."):
+        if raw.isdigit():
+            parts.append(int(raw))
+        else:
+            digits = "".join(ch for ch in raw if ch.isdigit())
+            if digits:
+                parts.append(int(digits))
+            break
+
+    return tuple(parts)
+
+
+def _version_lt(version: str, upper_bound: str) -> bool:
+    return _parse_version(version) < _parse_version(upper_bound)
+
+
+def _version_gte(version: str, lower_bound: str) -> bool:
+    return _parse_version(version) >= _parse_version(lower_bound)
+
+
+def _get_package_version(package_name: str) -> str:
+    try:
+        return metadata.version(package_name)
+    except metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def _check_import(module_name: str, report: list[str]) -> object:
+    try:
+        module = importlib.import_module(module_name)
+    except ImportError as exc:
+        raise RuntimeError(f"Could not import {module_name!r}: {exc}") from exc
+
+    report.append(f"import {module_name}: ok")
+    return module
+
+
+def check_chronos2() -> list[str]:
+    report: list[str] = []
+
+    ag_module = _check_import("autogluon.timeseries", report)
+    if not hasattr(ag_module, "TimeSeriesPredictor"):
+        raise RuntimeError("autogluon.timeseries does not expose TimeSeriesPredictor.")
+
+    report.append("TimeSeriesPredictor: ok")
+
+    transformers = _check_import("transformers", report)
+    transformers_version = getattr(transformers, "__version__", "unknown")
+    report.append(f"transformers version: {transformers_version}")
+
+    if transformers_version != "unknown" and not _version_lt(transformers_version, "4.58"):
+        raise RuntimeError(
+            "Chronos-2 via AutoGluon is validated with transformers<4.58. "
+            f"Found transformers=={transformers_version}."
+        )
+
+    report.append(f"autogluon.timeseries version: {_get_package_version('autogluon.timeseries')}")
+    report.append("backend chronos2: ok")
+    return report
+
+
+def check_timesfm() -> list[str]:
+    report: list[str] = []
+
+    transformers = _check_import("transformers", report)
+    transformers_version = getattr(transformers, "__version__", "unknown")
+    report.append(f"transformers version: {transformers_version}")
+
+    if transformers_version != "unknown" and not _version_gte(transformers_version, "5.6.2"):
+        raise RuntimeError(
+            "TimesFM 2.5 requires transformers>=5.6.2 for "
+            "TimesFm2_5ModelForPrediction. "
+            f"Found transformers=={transformers_version}."
+        )
+
+    if not hasattr(transformers, "TimesFm2_5ModelForPrediction"):
+        raise RuntimeError(
+            "transformers does not expose TimesFm2_5ModelForPrediction. "
+            "Do not fallback to TimesFmModelForPrediction."
+        )
+
+    report.append("TimesFm2_5ModelForPrediction: ok")
+    report.append("backend timesfm: ok")
+    return report
+
+
+def check_moirai2() -> list[str]:
+    report: list[str] = []
+
+    _check_import("uni2ts", report)
+    _check_import("gluonts", report)
+    moirai2_module = _check_import("uni2ts.model.moirai2", report)
+
+    if not hasattr(moirai2_module, "Moirai2Forecast"):
+        raise RuntimeError("uni2ts.model.moirai2 does not expose Moirai2Forecast.")
+
+    if not hasattr(moirai2_module, "Moirai2Module"):
+        raise RuntimeError("uni2ts.model.moirai2 does not expose Moirai2Module.")
+
+    report.append("Moirai2Forecast: ok")
+    report.append("Moirai2Module: ok")
+
+    uni2ts_version = _get_package_version("uni2ts")
+    report.append(f"uni2ts version: {uni2ts_version}")
+
+    if uni2ts_version != "unknown" and uni2ts_version != "2.0.0":
+        raise RuntimeError(
+            "Moirai2 baseline is validated with uni2ts==2.0.0. "
+            f"Found uni2ts=={uni2ts_version}."
+        )
+
+    report.append(f"gluonts version: {_get_package_version('gluonts')}")
+    report.append("backend moirai2: ok")
+    return report
+
+
+CHECKERS: dict[str, Callable[[], list[str]]] = {
+    "chronos2": check_chronos2,
+    "timesfm": check_timesfm,
+    "moirai2": check_moirai2,
+}
+
+
+def check_backend(backend: str) -> list[str]:
+    if backend not in CHECKERS:
+        available = ", ".join(BACKENDS)
+        raise ValueError(f"Unknown backend={backend!r}. Available backends: {available}.")
+
+    return CHECKERS[backend]()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Check backend-specific environment health.")
+    parser.add_argument("--backend", required=True, choices=BACKENDS)
+    args = parser.parse_args()
+
+    report = check_backend(args.backend)
+
+    for line in report:
+        print(line)
+
+    print("Run `python -m pip check` separately to validate package requirements.")
+
+
+if __name__ == "__main__":
+    main()
