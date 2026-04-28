@@ -15,7 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 chronos2 = [
-    "autogluon.timeseries>=1.5.0",
+    "autogluon.timeseries==1.5.0",
 ]
 timesfm = [
     "torch",

@@ -161,3 +161,17 @@ def test_timesfm_validate_loaded_model_rejects_missing_keys():
             TimesFm2_5ModelForPrediction(),
             {"missing_keys": ["decoder.weight"]},
         )
+
+
+def test_timesfm_validate_loaded_model_rejects_mismatched_keys():
+    TimesFm2_5ModelForPrediction = type(
+        "TimesFm2_5ModelForPrediction",
+        (),
+        {"config": type("Config", (), {"model_type": "timesfm2_5"})()},
+    )
+
+    with pytest.raises(RuntimeError, match="Mismatched keys count=1"):
+        TimesFMTransformersForecaster._validate_loaded_model(
+            TimesFm2_5ModelForPrediction(),
+            {"missing_keys": [], "mismatched_keys": [("decoder.weight", "bad shape")]},
+        )

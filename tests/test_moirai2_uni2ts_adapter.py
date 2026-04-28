@@ -22,7 +22,7 @@ class DummySampleForecast:
         self.samples = np.asarray(samples, dtype=np.float32)
 
 
-def test_moirai2_converter_uses_mean_and_quantiles():
+def test_moirai2_converter_uses_median_as_point_and_quantiles():
     forecasts = [
         DummyQuantileForecast(
             mean=[1, 2, 3, 4],

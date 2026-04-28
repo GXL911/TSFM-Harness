@@ -292,3 +292,11 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
                 f"Missing keys count={len(missing)}. "
                 "Do not use this run as a baseline."
             )
+
+        mismatched = loading_info.get("mismatched_keys", [])
+        if mismatched:
+            raise RuntimeError(
+                "TimesFM 2.5 checkpoint did not fully load. "
+                f"Mismatched keys count={len(mismatched)}. "
+                "Do not use this run as a baseline."
+            )

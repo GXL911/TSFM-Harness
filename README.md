@@ -4,7 +4,7 @@ A minimal adapter-based harness for zero-shot time-series foundation models.
 
 ## Current scope
 
-This v0 supports:
+This project currently supports:
 
 - Input: `X`, a NumPy array with shape `[T, F]`
 - Output:
