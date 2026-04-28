@@ -1,6 +1,7 @@
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 from tsfm_lab import forecast_zero_shot, make_fake_X
 from tsfm_lab.evaluation.metrics import evaluate_forecast
@@ -20,7 +21,15 @@ def write_markdown_report(
     seed: int,
     quantiles: list[float],
     scores: dict[str, float],
+    result_metadata: dict[str, Any],
 ) -> None:
+    adapter_input_mode = result_metadata.get("adapter_input_mode", "unknown")
+    input_contract = result_metadata.get("input_contract", "unknown")
+    native_multivariate_mode = result_metadata.get("native_multivariate_mode", "unknown")
+    uses_future_covariates = result_metadata.get("uses_future_covariates", "unknown")
+    model_family = result_metadata.get("model_family", "unknown")
+    adapter_variant = result_metadata.get("current_adapter_variant", "unknown")
+
     lines = [
         f"# {model_name} Fake Holdout Run",
         "",
@@ -46,16 +55,19 @@ def write_markdown_report(
         [
             "```",
             "",
-            "## Notes",
-            "",
-            "This run uses the v0 feature-as-item contract:",
+            "## Adapter metadata",
             "",
             "```text",
-            "X: [T, F]",
-            "each feature column -> one univariate item_id series",
+            f"model_family = {model_family}",
+            f"current_adapter_variant = {adapter_variant}",
+            f"adapter_input_mode = {adapter_input_mode}",
+            f"input_contract = {input_contract}",
+            f"native_multivariate_mode = {native_multivariate_mode}",
+            f"uses_future_covariates = {uses_future_covariates}",
             "```",
             "",
-            "Future covariates are not used in this benchmark.",
+            "The public input shape is always `X: [T, F]`; adapter metadata records "
+            "how this backend interprets that matrix.",
             "",
         ]
     )
@@ -141,6 +153,7 @@ def main() -> None:
         seed=args.seed,
         quantiles=quantiles,
         scores=scores,
+        result_metadata=result.metadata,
     )
 
     print(f"\nSaved JSON report to: {json_path}")

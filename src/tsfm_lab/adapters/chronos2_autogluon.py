@@ -1,3 +1,16 @@
+"""Chronos-2 AutoGluon adapter.
+
+Input mode:
+    X[T,F] -> F AutoGluon item_id univariate series.
+
+Output:
+    AutoGluon prediction dataframe -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+
+Important:
+    This adapter does not expose Chronos2Pipeline direct multivariate or
+    covariate-informed paths.
+"""
+
 import shutil
 import uuid
 from pathlib import Path
@@ -5,13 +18,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.result import ForecastResult
-from tsfm_lab.core.validation import (
-    coerce_X_and_feature_names,
-    validate_pred_len,
-    validate_quantiles,
-)
 
 
 class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
@@ -58,13 +68,11 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
-        X, feature_names = coerce_X_and_feature_names(X)
-        quantiles = validate_quantiles(quantiles)
-        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+        prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
         ts_data = self._to_autogluon_panel(
-            X=X,
-            feature_names=feature_names,
+            X=prepared.X,
+            feature_names=prepared.feature_names,
             freq=self.freq,
         )
 
@@ -74,8 +82,8 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             forecast_df = self._fit_predict(
                 TimeSeriesPredictor=TimeSeriesPredictor,
                 ts_data=ts_data,
-                pred_len=pred_len,
-                quantiles=quantiles,
+                pred_len=prepared.pred_len,
+                quantiles=prepared.quantiles,
                 path=self.path,
             )
         else:
@@ -87,8 +95,8 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                 forecast_df = self._fit_predict(
                     TimeSeriesPredictor=TimeSeriesPredictor,
                     ts_data=ts_data,
-                    pred_len=pred_len,
-                    quantiles=quantiles,
+                    pred_len=prepared.pred_len,
+                    quantiles=prepared.quantiles,
                     path=predictor_path,
                 )
             finally:
@@ -96,12 +104,11 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
 
         result = self._from_autogluon_forecast(
             forecast_df=forecast_df,
-            feature_names=feature_names,
-            quantiles=quantiles,
-            pred_len=pred_len,
+            feature_names=prepared.feature_names,
+            quantiles=prepared.quantiles,
+            pred_len=prepared.pred_len,
         )
 
-        result.validate()
         return result
 
     def _fit_predict(
@@ -256,20 +263,22 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                     item_name=name,
                 )
 
-        return ForecastResult(
+        return build_adapter_result(
             mean=mean,
             quantiles=q_arr,
             quantile_levels=quantiles,
             model_name=self.model_name,
             feature_names=feature_names,
-            metadata={
-                "backend": "autogluon",
-                "preset": self.preset,
-                "freq": self.freq,
-                "pred_len": pred_len,
-                "requested_quantiles": quantiles,
-                "input_contract": "X[T,F] -> F item_id series",
-                "uses_future_covariates": False,
-                "native_multivariate_mode": False,
-            },
+            backend="autogluon",
+            model_id=None,
+            adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+            input_contract="X[T,F] -> F item_id series",
+            uses_future_covariates=False,
+            native_multivariate_mode=False,
+            model_family="chronos2",
+            current_adapter_variant="autogluon_panel",
+            preset=self.preset,
+            freq=self.freq,
+            pred_len=pred_len,
+            requested_quantiles=quantiles,
         )

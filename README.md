@@ -1,102 +1,52 @@
-# TSFM Zero-Shot Lab
+# TSFM-Harness
 
-A minimal adapter-based harness for zero-shot time-series foundation models.
-
-## Current scope
-
-This project currently supports:
-
-- Input: `X`, a NumPy array with shape `[T, F]`
-- Output:
-  - `mean`: `[H, F]`
-  - `quantiles`: `[Q, H, F]`
-- Current supported backends:
-  - `chronos2`: Chronos-2 via AutoGluon
-  - `timesfm`: TimesFM 2.5 via Hugging Face Transformers
-  - `moirai2`: Moirai2-small via Uni2TS + GluonTS
-
-Important: these backends currently require separate Python environments.
-
-In the current v0.x scope, each feature column is treated as one separate
-univariate time series.
+A clean adapter and benchmark harness for zero-shot time-series foundation models.
 
 ```text
-X[:, 0] -> item_id = feature_0
-X[:, 1] -> item_id = feature_1
-...
-X[:, F-1] -> item_id = feature_{F-1}
+Input:  X[T, F]
+Output: ForecastResult(mean[H, F], quantiles[Q, H, F])
 ```
 
-This version does **not** yet use future covariates.
+TSFM-Harness is an adapter sanity benchmark harness. It is not a production
+forecasting system and not a model-quality leaderboard.
 
-## Known limitations
+## Supported backends
 
-This v0 is intentionally narrow.
+Current backends are validated in separate Python environments.
 
-- It treats each feature column as one independent `item_id` series.
-- It does not use future covariates.
-- It does not use Chronos-2 native multivariate `target=list[str]` mode.
-- It does not fine-tune the model.
-- It is designed as an adapter benchmark harness, not a production forecasting system.
+| Backend | Model family | Adapter input mode | Family native MV | Status |
+|---|---|---|---|---|
+| `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | `yes_direct_pipeline` | validated |
+| `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | `not_current_hf_route` | validated |
+| `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | `no` | validated |
 
-## Model download
+Planned:
 
-The first Chronos-2 run may download pretrained weights through AutoGluon / Hugging Face.
-Make sure your environment has internet access or a preconfigured model cache.
+| Backend | Adapter input mode | Purpose |
+|---|---|---|
+| `toto2` | `native_multivariate` | first native multivariate tensor backend |
+| `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
 
-## Install
+For the currently implemented backends, each feature column is treated as one
+independent univariate series. Future backends such as `toto2` may preserve the
+whole `X[T,F]` matrix as a native multivariate target.
+
+## Quickstart
+
+Install the core package and exactly one backend extra in a backend-specific
+environment. See [`docs/envs.md`](docs/envs.md) for validated environments.
 
 ```bash
-conda create -n tsfm-zero python=3.11 -y
-conda activate tsfm-zero
-
 pip install -e .
 pip install -e ".[chronos2]"
 ```
 
-For local development:
-
-```bash
-pip install -e ".[dev,viz]"
-```
-
-## Backend Environments
-
-Chronos-2, TimesFM 2.5, and Moirai2 are validated in backend-specific environments.
-
-- Chronos-2 via AutoGluon 1.5.0 requires `transformers<4.58`.
-- TimesFM 2.5 requires `transformers>=5.6.2` for `TimesFm2_5ModelForPrediction`.
-- Moirai2 uses `uni2ts==2.0.0` with GluonTS.
-
-Do not assume all backend extras can coexist in one environment:
-
-```bash
-# Avoid this for now:
-pip install -e ".[chronos2,timesfm,moirai2]"
-```
-
-Use separate environments instead:
-
-```bash
-# Chronos-2 environment
-pip install -e ".[chronos2]"
-
-# TimesFM 2.5 environment
-pip install -e ".[timesfm]"
-
-# Moirai2 environment
-pip install -e ".[moirai2]"
-```
-
-See [docs/envs.md](docs/envs.md) for the validated backend environment matrix and
-reproduction commands.
-
-## Quickstart
+Run a simple forecast:
 
 ```python
 from tsfm_lab import make_fake_X, forecast_zero_shot
 
-X = make_fake_X(T=512, F=6)
+X = make_fake_X(T=512, F=6, seed=42)
 
 result = forecast_zero_shot(
     X=X,
@@ -107,72 +57,28 @@ result = forecast_zero_shot(
 
 print(result.mean.shape)       # (48, 6)
 print(result.quantiles.shape)  # (3, 48, 6)
+print(result.metadata["adapter_input_mode"])
 ```
 
-## Reproduce the v0.1 Chronos-2 fake holdout baseline
+## Reference benchmark
 
-Run:
-
-```bash
-python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
-```
-
-This creates generated reports under:
-
-```text
-results/runs/
-```
-
-The frozen v0.1 baseline record is stored in:
-
-```text
-results/chronos2_fake_holdout.md
-```
-
-Current reference metrics:
-
-```text
-mae: 0.424320
-rmse: 0.533790
-mean_pinball_loss: 0.133247
-coverage_80: 0.722222
-width_80: 1.213862
-```
-
-## Reference Fake Holdout Benchmark
-
-v0.3.1 adds the reference result registry and generated summary layer.
-
-The frozen reference benchmark is stored in:
-
-```text
-results/fake_holdout_reference.json
-```
-
-Generate the Markdown summary:
+Generate and validate the frozen fake-holdout summary:
 
 ```bash
 python scripts/collect_results.py
+python scripts/validate_reference_results.py
 ```
 
-The generated summary is stored in:
+Read:
 
-```text
-results/summary_fake_holdout.md
-```
+- [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md)
+- [`results/fake_holdout_reference.json`](results/fake_holdout_reference.json)
 
-Current reference backends:
+Interpret these as adapter sanity diagnostics only.
 
-- `chronos2`
-- `timesfm`
-- `moirai2`
+## Validation utilities
 
-This benchmark is an adapter sanity benchmark, not a general model-quality
-leaderboard.
-
-## Validation Utilities
-
-Check backend environment health:
+Check backend environment health in the corresponding backend environment:
 
 ```bash
 python scripts/check_backend_env.py --backend chronos2
@@ -180,105 +86,36 @@ python scripts/check_backend_env.py --backend timesfm
 python scripts/check_backend_env.py --backend moirai2
 ```
 
-Validate the reference result registry:
-
-```bash
-python scripts/validate_reference_results.py
-```
-
-Regenerate the fake holdout summary:
+Run core checks:
 
 ```bash
 python scripts/collect_results.py
+python scripts/validate_reference_results.py
+pytest
+ruff check .
 ```
 
-See [docs/release_checklist.md](docs/release_checklist.md) before creating a release tag.
+## Where to start
 
-## TimesFM 2.5 Backend Warning
+| Goal | Read this |
+|---|---|
+| 10-15 minute code review | [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) |
+| Documentation map | [`docs/index.md`](docs/index.md) |
+| Architecture and backend contract | [`docs/developer_guide.md`](docs/developer_guide.md) |
+| Backend environments | [`docs/envs.md`](docs/envs.md) |
+| Model-family capability matrix | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
+| Frozen benchmark summary | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
 
-TimesFM 2.5 support requires a Transformers build that provides:
+## Repository hygiene
 
-```python
-from transformers import TimesFm2_5ModelForPrediction
-```
+This cleanup version keeps the public API stable while moving shared contracts
+and benchmark governance into package code:
 
-Install optional dependencies:
+- `src/tsfm_lab/core/contracts.py`: adapter modes, metadata keys, reference schema constants.
+- `src/tsfm_lab/adapters/_common.py`: common input preparation and result construction.
+- `src/tsfm_lab/benchmark/reference.py`: fake-holdout registry loading, summary generation, and validation.
+- `scripts/`: thin CLI wrappers only.
+- `constraints/`: backend-specific constraints and install hints.
+- `.github/workflows/ci.yml`: core unit tests, reference validation, and lint gate.
 
-```bash
-pip install -e ".[timesfm]"
-```
-
-This installs `transformers>=5.6.2`, which has been validated to expose
-`TimesFm2_5ModelForPrediction`.
-
-Run TimesFM in a separate environment from Chronos-2. AutoGluon Chronos-2 currently
-requires `transformers<4.58`, while TimesFM 2.5 requires the newer TimesFM 2.5
-Transformers API.
-
-Do not use `TimesFmModelForPrediction` as a fallback. It can instantiate a
-`timesfm2_5` checkpoint with the older `timesfm` model class and randomly initialize
-many weights.
-
-Run:
-
-```bash
-python examples/02_quickstart_timesfm.py
-```
-
-Or benchmark:
-
-```bash
-python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
-```
-
-Current TimesFM reference metrics:
-
-```text
-mae: 0.440561
-rmse: 0.557569
-mean_pinball_loss: 0.138593
-coverage_80: 0.756944
-width_80: 1.345539
-```
-
-## Moirai2 Backend
-
-Install optional dependencies in a dedicated environment:
-
-```bash
-pip install -e ".[moirai2]"
-```
-
-Run:
-
-```bash
-python examples/03_quickstart_moirai2.py
-```
-
-Or benchmark:
-
-```bash
-python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
-```
-
-Current Moirai2 reference metrics:
-
-```text
-mae: 0.475525
-rmse: 0.592789
-mean_pinball_loss: 0.155168
-coverage_80: 0.833333
-width_80: 1.804883
-```
-
-## Design contract
-
-Every adapter must return `ForecastResult`.
-
-```text
-ForecastResult.mean:      [H, F]
-ForecastResult.quantiles: [Q, H, F]
-```
-
-No adapter should expose backend-specific objects such as AutoGluon `TimeSeriesDataFrame`,
-GluonTS forecast objects, or raw torch tensors to the public API.
+The backend behavior and public `forecast_zero_shot(...)` API are unchanged.

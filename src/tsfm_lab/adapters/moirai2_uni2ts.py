@@ -1,15 +1,25 @@
+"""Moirai2 Uni2TS/GluonTS adapter.
+
+Input mode:
+    X[T,F] -> F independent GluonTS univariate series.
+
+Output:
+    GluonTS QuantileForecast objects -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+
+Important:
+    Moirai2 treats multivariate data as independent univariate tasks; this
+    adapter is not native multivariate.
+"""
+
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
+from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.result import ForecastResult
-from tsfm_lab.core.validation import (
-    coerce_X_and_feature_names,
-    validate_pred_len,
-    validate_quantiles,
-)
 
 
 def _as_1d_forecast(values, *, pred_len: int, label: str) -> np.ndarray:
@@ -142,30 +152,28 @@ def _forecast_objects_to_result(
                 feature_name=feature_name,
             )
 
-    result = ForecastResult(
+    return build_adapter_result(
         mean=mean,
         quantiles=q_arr,
         quantile_levels=quantiles,
         model_name=model_name,
         feature_names=feature_names,
-        metadata={
-            "backend": "uni2ts_gluonts",
-            "model_id": model_id,
-            "pred_len": pred_len,
-            "context_length": context_length,
-            "freq": freq,
-            "requested_quantiles": quantiles,
-            "input_contract": "X[T,F] -> F univariate GluonTS series",
-            "uses_future_covariates": False,
-            "native_multivariate_mode": False,
-            "forecast_object_types": sorted(set(forecast_types)),
-            "point_forecast_source": "forecast.quantile(0.5)",
-            "point_forecast_note": "Moirai2 QuantileForecast does not store a separate mean.",
-        },
+        backend="uni2ts_gluonts",
+        model_id=model_id,
+        adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+        input_contract="X[T,F] -> F univariate GluonTS series",
+        uses_future_covariates=False,
+        native_multivariate_mode=False,
+        model_family="moirai2",
+        current_adapter_variant="uni2ts_gluonts_univariate_panel",
+        pred_len=pred_len,
+        context_length=context_length,
+        freq=freq,
+        requested_quantiles=quantiles,
+        forecast_object_types=sorted(set(forecast_types)),
+        point_forecast_source="forecast.quantile(0.5)",
+        point_forecast_note="Moirai2 QuantileForecast does not store a separate mean.",
     )
-
-    result.validate()
-    return result
 
 
 class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
@@ -206,21 +214,19 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
-        X, feature_names = coerce_X_and_feature_names(X)
-        quantiles = validate_quantiles(quantiles)
-        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+        prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
         PandasDataset, Moirai2Forecast, Moirai2Module = self._import_dependencies()
 
-        timestamps = pd.date_range("2000-01-01", periods=X.shape[0], freq=self.freq)
-        df = pd.DataFrame(X, index=timestamps, columns=feature_names)
+        timestamps = pd.date_range("2000-01-01", periods=prepared.X.shape[0], freq=self.freq)
+        df = pd.DataFrame(prepared.X, index=timestamps, columns=prepared.feature_names)
         ds = PandasDataset(dict(df))
 
-        effective_context_length = min(int(self.context_length), X.shape[0])
+        effective_context_length = min(int(self.context_length), prepared.X.shape[0])
 
         model = Moirai2Forecast(
             module=Moirai2Module.from_pretrained(self.model_id),
-            prediction_length=pred_len,
+            prediction_length=prepared.pred_len,
             context_length=effective_context_length,
             target_dim=1,
             feat_dynamic_real_dim=0,
@@ -232,9 +238,9 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
 
         return _forecast_objects_to_result(
             forecasts=forecasts,
-            quantiles=quantiles,
-            pred_len=pred_len,
-            feature_names=feature_names,
+            quantiles=prepared.quantiles,
+            pred_len=prepared.pred_len,
+            feature_names=prepared.feature_names,
             model_name=self.model_name,
             model_id=self.model_id,
             context_length=effective_context_length,

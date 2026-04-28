@@ -20,6 +20,17 @@
       "backend": "AutoGluon TimeSeriesPredictor",
       "environment": "zero",
       "model_id": "autogluon/chronos-2",
+      "adapter_input_mode": "feature_as_item_univariate",
+      "model_family_capabilities": {
+        "native_multivariate": "yes_direct_pipeline",
+        "covariates": "yes_direct_pipeline",
+        "probabilistic": "quantile",
+        "current_adapter_uses_family_capability": {
+          "native_multivariate": false,
+          "covariates": false
+        },
+        "notes": "Current AutoGluon adapter uses feature-as-item mode. Chronos2Pipeline supports direct multivariate/covariate-informed paths, but those are not exposed in this adapter."
+      },
       "validated_versions": {
         "autogluon.timeseries": "1.5.0",
         "transformers": "4.57.6"
@@ -40,6 +51,17 @@
       "backend": "Hugging Face Transformers",
       "environment": "zero-timesfm25",
       "model_id": "google/timesfm-2.5-200m-transformers",
+      "adapter_input_mode": "feature_as_item_univariate",
+      "model_family_capabilities": {
+        "native_multivariate": "not_current_hf_route",
+        "covariates": "xreg_repo_route_not_current_hf_adapter",
+        "probabilistic": "quantile",
+        "current_adapter_uses_family_capability": {
+          "native_multivariate": false,
+          "covariates": false
+        },
+        "notes": "Current Transformers adapter uses a list of univariate past_values. TimesFM repo has XReg covariate support, but this HF adapter does not use it."
+      },
       "validated_versions": {
         "transformers": "5.6.2"
       },
@@ -59,6 +81,17 @@
       "backend": "Uni2TS + GluonTS",
       "environment": "zero-moirai2",
       "model_id": "Salesforce/moirai-2.0-R-small",
+      "adapter_input_mode": "feature_as_item_univariate",
+      "model_family_capabilities": {
+        "native_multivariate": "no",
+        "covariates": "no",
+        "probabilistic": "quantile",
+        "current_adapter_uses_family_capability": {
+          "native_multivariate": false,
+          "covariates": false
+        },
+        "notes": "Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting."
+      },
       "validated_versions": {
         "uni2ts": "2.0.0",
         "gluonts": "0.14.4",

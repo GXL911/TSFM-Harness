@@ -1,14 +1,24 @@
+"""TimesFM 2.5 Transformers adapter.
+
+Input mode:
+    X[T,F] -> F univariate TimesFM `past_values` series.
+
+Output:
+    TimesFM mean/full predictions -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+
+Important:
+    This adapter requires TimesFm2_5ModelForPrediction and rejects wrong model
+    classes or incomplete checkpoint loading.
+"""
+
 from __future__ import annotations
 
 import numpy as np
 
+from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.result import ForecastResult
-from tsfm_lab.core.validation import (
-    coerce_X_and_feature_names,
-    validate_pred_len,
-    validate_quantiles,
-)
 
 
 DEFAULT_TIMESFM_QUANTILES = [
@@ -127,27 +137,25 @@ def _convert_timesfm_outputs_to_result(
         src_idx = source_to_index[q]
         q_arr[qi] = quantile_block[:, :, src_idx].T
 
-    result = ForecastResult(
+    return build_adapter_result(
         mean=mean,
         quantiles=q_arr,
         quantile_levels=requested_quantiles,
         model_name=model_name,
         feature_names=feature_names,
-        metadata={
-            "backend": "transformers",
-            "model_id": model_id,
-            "pred_len": pred_len,
-            "requested_quantiles": requested_quantiles,
-            "input_contract": "X[T,F] -> F univariate TimesFM series",
-            "uses_future_covariates": False,
-            "native_multivariate_mode": False,
-            "quantile_policy": "model_config_quantiles_only",
-            "source_quantiles": source_quantiles,
-        },
+        backend="transformers",
+        model_id=model_id,
+        adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
+        input_contract="X[T,F] -> F univariate TimesFM series",
+        uses_future_covariates=False,
+        native_multivariate_mode=False,
+        model_family="timesfm2_5",
+        current_adapter_variant="hf_transformers_univariate_list",
+        pred_len=pred_len,
+        requested_quantiles=requested_quantiles,
+        quantile_policy="model_config_quantiles_only",
+        source_quantiles=source_quantiles,
     )
-
-    result.validate()
-    return result
 
 
 class TimesFMTransformersForecaster(BaseZeroShotForecaster):
@@ -188,9 +196,7 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
-        X, feature_names = coerce_X_and_feature_names(X)
-        quantiles = validate_quantiles(quantiles)
-        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+        prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
         torch, model_cls = self._import_dependencies()
 
@@ -205,10 +211,11 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         model = model.to(torch_dtype).to(device).eval()
 
         source_quantiles = [float(q) for q in model.config.quantiles]
-        requested_quantiles = _validate_timesfm_quantiles(quantiles, source_quantiles)
+        requested_quantiles = _validate_timesfm_quantiles(prepared.quantiles, source_quantiles)
 
         past_values = [
-            torch.tensor(X[:, j], dtype=torch_dtype, device=device) for j in range(X.shape[1])
+            torch.tensor(prepared.X[:, j], dtype=torch_dtype, device=device)
+            for j in range(prepared.X.shape[1])
         ]
 
         forward_kwargs = {
@@ -230,8 +237,8 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
             full_predictions=full_predictions,
             requested_quantiles=requested_quantiles,
             source_quantiles=source_quantiles,
-            pred_len=pred_len,
-            feature_names=feature_names,
+            pred_len=prepared.pred_len,
+            feature_names=prepared.feature_names,
             model_name=self.model_name,
             model_id=self.model_id,
         )

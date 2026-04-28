@@ -90,6 +90,23 @@ def interval_width(
     return float(np.mean(hi - lo))
 
 
+def quantile_crossing_rate(result: ForecastResult) -> float:
+    """
+    Fraction of adjacent quantile pairs that cross.
+
+    This is a diagnostic, not a hard validator: some backend quantile forecasts
+    can cross, and the harness should report that rather than silently reorder
+    backend outputs.
+    """
+    result.validate()
+
+    if result.quantiles.shape[0] < 2:
+        return 0.0
+
+    crossings = result.quantiles[1:] < result.quantiles[:-1]
+    return float(np.mean(crossings))
+
+
 def evaluate_forecast(
     y_true: np.ndarray,
     result: ForecastResult,

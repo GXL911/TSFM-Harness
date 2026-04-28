@@ -1,10 +1,8 @@
 # Release Checklist
 
-Use this checklist before creating a release tag or clean archive.
+Run these before creating a tag or release archive.
 
-## Core Checks
-
-Run in the core development environment:
+## Core checks
 
 ```bash
 python scripts/collect_results.py
@@ -13,9 +11,27 @@ pytest
 ruff check .
 ```
 
-## Chronos-2 Backend Checks
+Confirm `collect_results.py` leaves no stale summary diff.
 
-Run in the Chronos-2 environment:
+## Repository hygiene
+
+Confirm the release contains:
+
+```text
+.gitignore
+LICENSE
+.github/workflows/ci.yml
+constraints/
+src/tsfm_lab/core/contracts.py
+src/tsfm_lab/adapters/_common.py
+src/tsfm_lab/benchmark/reference.py
+```
+
+## Backend checks
+
+Run each block in the corresponding backend environment.
+
+### Chronos-2
 
 ```bash
 python -m pip check
@@ -24,39 +40,27 @@ python examples/00_quickstart_chronos2.py
 python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
 ```
 
-## TimesFM 2.5 Backend Checks
-
-Run in the TimesFM 2.5 environment:
+### TimesFM 2.5
 
 ```bash
 python -m pip check
 python scripts/check_backend_env.py --backend timesfm
-python scripts/spikes/check_timesfm_transformers.py
+python scripts/backend_diagnostics/check_timesfm_transformers.py
 python examples/02_quickstart_timesfm.py
 python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
 ```
 
-## Moirai2 Backend Checks
-
-Run in the Moirai2 environment:
+### Moirai2
 
 ```bash
 python -m pip check
 python scripts/check_backend_env.py --backend moirai2
-python scripts/spikes/check_moirai2_uni2ts.py
+python scripts/backend_diagnostics/check_moirai2_uni2ts.py
 python examples/03_quickstart_moirai2.py
 python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
 ```
 
-## Reference Results
-
-After backend checks, ensure the frozen reference registry and generated summary
-are current:
-
-```bash
-python scripts/collect_results.py
-python scripts/validate_reference_results.py
-```
+## Reference registry
 
 If a metric changes intentionally, update:
 
@@ -67,12 +71,11 @@ results/summary_fake_holdout.md
 docs/envs.md
 ```
 
-## Archive
+Every reference result must include `adapter_input_mode` and `model_family_capabilities`.
 
-Create clean release archives from git tags:
+## Archive
 
 ```bash
 git tag vX.Y.Z
 git archive --format=zip --output benchmark_vX.Y.Z.zip vX.Y.Z
 ```
-
