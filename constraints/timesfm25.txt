@@ -1,0 +1,10 @@
+# TimesFM 2.5 HF Transformers backend install hint.
+#
+# Only transformers is pinned because this release package has not recorded a
+# validated torch/accelerate pair for TimesFM 2.5. Treat torch and accelerate
+# below as backend-specific install hints, not fully pinned reproducibility
+# constraints. When a validated backend env is captured, replace them with
+# exact versions.
+transformers==5.6.2
+torch
+accelerate

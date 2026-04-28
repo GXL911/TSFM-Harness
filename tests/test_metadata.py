@@ -18,6 +18,7 @@ def test_make_adapter_metadata_contains_core_keys():
     )
 
     assert CORE_METADATA_KEYS <= set(metadata)
+    assert metadata["model_id"] == "dummy-model"
     assert metadata["extra_field"] == 123
 
 

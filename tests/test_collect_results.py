@@ -1,21 +1,11 @@
-import importlib.util
 import json
 import shutil
 from pathlib import Path
 
-
-def load_collect_results_module():
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "collect_results.py"
-    spec = importlib.util.spec_from_file_location("collect_results", script_path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
+from tsfm_lab.benchmark import reference as reference_module
 
 
 def test_generate_summary_contains_models():
-    module = load_collect_results_module()
-
     payload = {
         "benchmark_name": "fake_holdout",
         "input_contract": "X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])",
@@ -65,7 +55,7 @@ def test_generate_summary_contains_models():
         ],
     }
 
-    text = module.generate_summary(payload)
+    text = reference_module.generate_summary(payload)
 
     assert "Dummy" in text
     assert "DummyBackend" in text
@@ -75,8 +65,6 @@ def test_generate_summary_contains_models():
 
 
 def test_collect_results_script_writes_markdown():
-    module = load_collect_results_module()
-
     payload = {
         "benchmark_name": "fake_holdout",
         "input_contract": "X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])",
@@ -104,8 +92,8 @@ def test_collect_results_script_writes_markdown():
 
     input_path.write_text(json.dumps(payload), encoding="utf-8")
 
-    loaded = module.load_reference_results(input_path)
-    summary = module.generate_summary(loaded)
+    loaded = reference_module.load_reference_results(input_path)
+    summary = reference_module.generate_summary(loaded)
     output_path.write_text(summary, encoding="utf-8")
 
     assert output_path.exists()

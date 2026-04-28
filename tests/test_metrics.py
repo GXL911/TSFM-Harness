@@ -9,6 +9,7 @@ from tsfm_lab.evaluation.metrics import (
     mae,
     mean_pinball_loss,
     pinball_loss,
+    quantile_crossing_rate,
     rmse,
 )
 
@@ -97,3 +98,23 @@ def test_evaluate_forecast_rejects_y_true_shape_mismatch():
 
     with pytest.raises(ValueError, match="y_true shape"):
         evaluate_forecast(y_true, result)
+
+
+def test_quantile_crossing_rate_reports_crossings_without_reordering():
+    result = ForecastResult(
+        mean=np.zeros((2, 1), dtype=np.float32),
+        quantiles=np.array(
+            [
+                [[1.0], [3.0]],
+                [[0.0], [4.0]],
+                [[2.0], [2.0]],
+            ],
+            dtype=np.float32,
+        ),
+        quantile_levels=[0.1, 0.5, 0.9],
+        model_name="dummy",
+        feature_names=["a"],
+        metadata={},
+    )
+
+    assert quantile_crossing_rate(result) == pytest.approx(0.5)

@@ -1,17 +1,12 @@
 from typing import Any
 
-from tsfm_lab.core.input_modes import VALID_ADAPTER_INPUT_MODES
+from tsfm_lab.core.contracts import CORE_METADATA_KEYS, VALID_ADAPTER_INPUT_MODES
 
 
-CORE_METADATA_KEYS = {
-    "backend",
-    "adapter_input_mode",
-    "input_contract",
-    "uses_future_covariates",
-    "native_multivariate_mode",
-    "model_family",
-    "current_adapter_variant",
-}
+__all__ = [
+    "CORE_METADATA_KEYS",
+    "make_adapter_metadata",
+]
 
 
 def make_adapter_metadata(

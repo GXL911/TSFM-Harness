@@ -12,6 +12,19 @@ backend dependencies do not currently fit cleanly into one Python environment.
 | Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
 | Combined | `.[chronos2,timesfm,moirai2]` | single env | backend-specific dependency ranges | not supported |
 
+## Constraint files
+
+Backend-specific dependency boundaries are recorded under:
+
+```text
+constraints/chronos2.txt
+constraints/timesfm25.txt
+constraints/moirai2.txt
+```
+
+These files are lightweight documentation/installation anchors. They do not mean
+a single combined backend environment is supported.
+
 ## Why Separate Environments?
 
 Chronos-2 via AutoGluon currently depends on:
@@ -74,7 +87,7 @@ Checks:
 
 ```bash
 python -m pip check
-python scripts/spikes/check_timesfm_transformers.py
+python scripts/backend_diagnostics/check_timesfm_transformers.py
 python examples/02_quickstart_timesfm.py
 python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
 ```
@@ -111,7 +124,7 @@ Checks:
 
 ```bash
 python -m pip check
-python scripts/spikes/check_moirai2_uni2ts.py
+python scripts/backend_diagnostics/check_moirai2_uni2ts.py
 python examples/03_quickstart_moirai2.py
 python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
 ```

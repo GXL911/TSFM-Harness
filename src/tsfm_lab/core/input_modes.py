@@ -1,14 +1,23 @@
-FEATURE_AS_ITEM_UNIVARIATE = "feature_as_item_univariate"
-NATIVE_MULTIVARIATE = "native_multivariate"
-TARGET_WITH_COVARIATES = "target_with_covariates"
-API_MULTISERIES = "api_multiseries"
-POINT_ONLY_FEATURE_AS_ITEM = "point_only_feature_as_item"
+"""Adapter input mode constants.
 
+Kept as a compatibility import layer. The source of truth lives in
+``tsfm_lab.core.contracts`` so validators and metadata share one contract.
+"""
 
-VALID_ADAPTER_INPUT_MODES = {
+from tsfm_lab.core.contracts import (
+    API_MULTISERIES,
     FEATURE_AS_ITEM_UNIVARIATE,
     NATIVE_MULTIVARIATE,
-    TARGET_WITH_COVARIATES,
-    API_MULTISERIES,
     POINT_ONLY_FEATURE_AS_ITEM,
-}
+    TARGET_WITH_COVARIATES,
+    VALID_ADAPTER_INPUT_MODES,
+)
+
+__all__ = [
+    "API_MULTISERIES",
+    "FEATURE_AS_ITEM_UNIVARIATE",
+    "NATIVE_MULTIVARIATE",
+    "POINT_ONLY_FEATURE_AS_ITEM",
+    "TARGET_WITH_COVARIATES",
+    "VALID_ADAPTER_INPUT_MODES",
+]
