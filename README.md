@@ -139,6 +139,35 @@ coverage_80: 0.722222
 width_80: 1.213862
 ```
 
+## Reference Fake Holdout Benchmark
+
+The frozen reference benchmark is stored in:
+
+```text
+results/fake_holdout_reference.json
+```
+
+Generate the Markdown summary:
+
+```bash
+python scripts/collect_results.py
+```
+
+The generated summary is stored in:
+
+```text
+results/summary_fake_holdout.md
+```
+
+Current reference backends:
+
+- `chronos2`
+- `timesfm`
+- `moirai2`
+
+This benchmark is an adapter sanity benchmark, not a general model-quality
+leaderboard.
+
 ## TimesFM 2.5 Backend Warning
 
 TimesFM 2.5 support requires a Transformers build that provides:
