@@ -103,6 +103,29 @@ coverage_80: 0.722222
 width_80: 1.213862
 ```
 
+## TimesFM 2.5 Backend Warning
+
+TimesFM 2.5 support is in progress for v0.2.
+
+Real TimesFM 2.5 inference requires a Transformers build that provides:
+
+```python
+from transformers import TimesFm2_5ModelForPrediction
+```
+
+Do not use `TimesFmModelForPrediction` as a fallback. It can instantiate a
+`timesfm2_5` checkpoint with the older `timesfm` model class and randomly initialize
+many weights.
+
+Install optional dependencies with:
+
+```bash
+pip install -e ".[timesfm]"
+```
+
+The adapter will refuse to run if the installed Transformers package does not expose
+the correct TimesFM 2.5 model class.
+
 ## Design contract
 
 Every adapter must return `ForecastResult`.

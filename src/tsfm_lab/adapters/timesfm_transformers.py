@@ -1,0 +1,294 @@
+from __future__ import annotations
+
+import numpy as np
+
+from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.validation import (
+    coerce_X_and_feature_names,
+    validate_pred_len,
+    validate_quantiles,
+)
+
+
+DEFAULT_TIMESFM_QUANTILES = [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+]
+
+
+def _normalize_quantiles(quantiles: list[float]) -> list[float]:
+    return sorted(float(q) for q in quantiles)
+
+
+def _validate_timesfm_quantiles(
+    requested_quantiles: list[float],
+    source_quantiles: list[float] | None = None,
+) -> list[float]:
+    requested = _normalize_quantiles(requested_quantiles)
+    source = _normalize_quantiles(source_quantiles or DEFAULT_TIMESFM_QUANTILES)
+
+    unsupported = [q for q in requested if q not in source]
+
+    if unsupported:
+        raise ValueError(
+            "TimesFM adapter only supports quantiles exposed by the model config. "
+            f"Supported quantiles: {source}. "
+            f"Unsupported requested quantiles: {unsupported}."
+        )
+
+    return requested
+
+
+def _convert_timesfm_outputs_to_result(
+    *,
+    mean_predictions,
+    full_predictions,
+    requested_quantiles: list[float],
+    source_quantiles: list[float],
+    pred_len: int,
+    feature_names: list[str],
+    model_name: str,
+    model_id: str,
+) -> ForecastResult:
+    """
+    Convert TimesFM backend output into ForecastResult.
+
+    Expected backend shapes:
+        mean_predictions: [F, L]
+        full_predictions: [F, L, C]
+
+    Project output shapes:
+        mean: [H, F]
+        quantiles: [Q, H, F]
+    """
+    mean_np = np.asarray(mean_predictions, dtype=np.float32)
+    full_np = np.asarray(full_predictions, dtype=np.float32)
+
+    if mean_np.ndim != 2:
+        raise ValueError(f"mean_predictions must have shape [F, L], got {mean_np.shape}.")
+
+    if full_np.ndim != 3:
+        raise ValueError(f"full_predictions must have shape [F, L, C], got {full_np.shape}.")
+
+    feature_count, returned_len = mean_np.shape
+
+    if returned_len < pred_len:
+        raise ValueError(
+            f"TimesFM mean_predictions returned length L={returned_len}, "
+            f"but pred_len={pred_len} was requested."
+        )
+
+    if full_np.shape[0] != feature_count:
+        raise ValueError(
+            f"full_predictions feature dimension {full_np.shape[0]} does not match "
+            f"mean_predictions feature dimension {feature_count}."
+        )
+
+    if full_np.shape[1] < pred_len:
+        raise ValueError(
+            f"TimesFM full_predictions returned length L={full_np.shape[1]}, "
+            f"but pred_len={pred_len} was requested."
+        )
+
+    if len(feature_names) != feature_count:
+        raise ValueError(f"len(feature_names)={len(feature_names)} must match F={feature_count}.")
+
+    source_quantiles = _normalize_quantiles(source_quantiles)
+    requested_quantiles = _validate_timesfm_quantiles(requested_quantiles, source_quantiles)
+
+    channel_count = full_np.shape[2]
+
+    if channel_count == len(source_quantiles) + 1:
+        quantile_block = full_np[:, :pred_len, 1:]
+    elif channel_count == len(source_quantiles):
+        quantile_block = full_np[:, :pred_len, :]
+    else:
+        raise ValueError(
+            "Unexpected TimesFM full_predictions channel count. "
+            f"Got C={channel_count}, expected {len(source_quantiles)} "
+            f"or {len(source_quantiles) + 1}."
+        )
+
+    source_to_index = {q: i for i, q in enumerate(source_quantiles)}
+
+    mean = mean_np[:, :pred_len].T.copy()
+
+    q_arr = np.zeros((len(requested_quantiles), pred_len, feature_count), dtype=np.float32)
+
+    for qi, q in enumerate(requested_quantiles):
+        src_idx = source_to_index[q]
+        q_arr[qi] = quantile_block[:, :, src_idx].T
+
+    result = ForecastResult(
+        mean=mean,
+        quantiles=q_arr,
+        quantile_levels=requested_quantiles,
+        model_name=model_name,
+        feature_names=feature_names,
+        metadata={
+            "backend": "transformers",
+            "model_id": model_id,
+            "pred_len": pred_len,
+            "requested_quantiles": requested_quantiles,
+            "input_contract": "X[T,F] -> F univariate TimesFM series",
+            "uses_future_covariates": False,
+            "native_multivariate_mode": False,
+            "quantile_policy": "model_config_quantiles_only",
+            "source_quantiles": source_quantiles,
+        },
+    )
+
+    result.validate()
+    return result
+
+
+class TimesFMTransformersForecaster(BaseZeroShotForecaster):
+    """
+    TimesFM 2.5 zero-shot adapter via Hugging Face Transformers.
+
+    Public contract
+    ---------------
+    Input:
+        X: [T, F]
+
+    Internal representation:
+        Each feature column becomes one univariate TimesFM input series.
+
+    Output:
+        ForecastResult
+            mean: [H, F]
+            quantiles: [Q, H, F]
+    """
+
+    model_name = "timesfm"
+
+    def __init__(
+        self,
+        model_id: str = "google/timesfm-2.5-200m-transformers",
+        forecast_context_len: int | None = None,
+        device: str = "auto",
+        dtype: str = "float32",
+    ) -> None:
+        self.model_id = model_id
+        self.forecast_context_len = forecast_context_len
+        self.device = device
+        self.dtype = dtype
+
+    def forecast(
+        self,
+        X,
+        quantiles: list[float],
+        pred_len: int,
+    ) -> ForecastResult:
+        X, feature_names = coerce_X_and_feature_names(X)
+        quantiles = validate_quantiles(quantiles)
+        pred_len = validate_pred_len(pred_len, T=X.shape[0])
+
+        torch, model_cls = self._import_dependencies()
+
+        torch_dtype = self._resolve_torch_dtype(torch)
+        model, loading_info = model_cls.from_pretrained(
+            self.model_id,
+            output_loading_info=True,
+        )
+        self._validate_loaded_model(model, loading_info)
+
+        device = self._resolve_device(torch)
+        model = model.to(torch_dtype).to(device).eval()
+
+        source_quantiles = [float(q) for q in model.config.quantiles]
+        requested_quantiles = _validate_timesfm_quantiles(quantiles, source_quantiles)
+
+        past_values = [
+            torch.tensor(X[:, j], dtype=torch_dtype, device=device) for j in range(X.shape[1])
+        ]
+
+        forward_kwargs = {
+            "past_values": past_values,
+            "return_dict": True,
+        }
+
+        if self.forecast_context_len is not None:
+            forward_kwargs["forecast_context_len"] = self.forecast_context_len
+
+        with torch.no_grad():
+            outputs = model(**forward_kwargs)
+
+        mean_predictions = outputs.mean_predictions.detach().cpu().float().numpy()
+        full_predictions = outputs.full_predictions.detach().cpu().float().numpy()
+
+        return _convert_timesfm_outputs_to_result(
+            mean_predictions=mean_predictions,
+            full_predictions=full_predictions,
+            requested_quantiles=requested_quantiles,
+            source_quantiles=source_quantiles,
+            pred_len=pred_len,
+            feature_names=feature_names,
+            model_name=self.model_name,
+            model_id=self.model_id,
+        )
+
+    @staticmethod
+    def _import_dependencies():
+        try:
+            import torch
+            from transformers import TimesFm2_5ModelForPrediction
+        except ImportError as exc:
+            raise ImportError(
+                "TimesFM 2.5 adapter requires a Transformers build that exposes "
+                "`TimesFm2_5ModelForPrediction`.\n\n"
+                "Do not use `TimesFmModelForPrediction` as a fallback: it can "
+                "instantiate a `timesfm2_5` checkpoint with the old `timesfm` class "
+                "and randomly initialize many weights.\n"
+                "Install optional dependencies with:\n\n"
+                "    pip install -e '.[timesfm]'\n"
+            ) from exc
+
+        return torch, TimesFm2_5ModelForPrediction
+
+    def _resolve_torch_dtype(self, torch):
+        if self.dtype == "float32":
+            return torch.float32
+        if self.dtype == "bfloat16":
+            return torch.bfloat16
+        if self.dtype == "float16":
+            return torch.float16
+
+        raise ValueError(
+            f"Unsupported dtype={self.dtype!r}. Use 'float32', 'bfloat16', or 'float16'."
+        )
+
+    def _resolve_device(self, torch):
+        if self.device == "auto":
+            return "cuda" if torch.cuda.is_available() else "cpu"
+
+        return self.device
+
+    @staticmethod
+    def _validate_loaded_model(model, loading_info: dict) -> None:
+        if model.__class__.__name__ != "TimesFm2_5ModelForPrediction":
+            raise RuntimeError(
+                f"Expected TimesFm2_5ModelForPrediction, got {model.__class__.__name__}."
+            )
+
+        model_type = getattr(model.config, "model_type", None)
+        if model_type != "timesfm2_5":
+            raise RuntimeError(
+                f"Expected model.config.model_type='timesfm2_5', got {model_type!r}."
+            )
+
+        missing = loading_info.get("missing_keys", [])
+        if missing:
+            raise RuntimeError(
+                "TimesFM 2.5 checkpoint did not fully load. "
+                f"Missing keys count={len(missing)}. "
+                "Do not use this run as a baseline."
+            )

@@ -7,6 +7,10 @@ FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
         "tsfm_lab.adapters.chronos2_autogluon",
         "Chronos2AutoGluonForecaster",
     ),
+    "timesfm": (
+        "tsfm_lab.adapters.timesfm_transformers",
+        "TimesFMTransformersForecaster",
+    ),
 }
 
 

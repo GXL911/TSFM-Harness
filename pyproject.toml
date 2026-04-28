@@ -17,6 +17,11 @@ dependencies = [
 chronos2 = [
     "autogluon.timeseries>=1.5.0",
 ]
+timesfm = [
+    "torch",
+    "transformers",
+    "accelerate",
+]
 viz = [
     "matplotlib>=3.7",
 ]
