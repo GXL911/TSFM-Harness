@@ -170,6 +170,30 @@ Current reference backends:
 This benchmark is an adapter sanity benchmark, not a general model-quality
 leaderboard.
 
+## Validation Utilities
+
+Check backend environment health:
+
+```bash
+python scripts/check_backend_env.py --backend chronos2
+python scripts/check_backend_env.py --backend timesfm
+python scripts/check_backend_env.py --backend moirai2
+```
+
+Validate the reference result registry:
+
+```bash
+python scripts/validate_reference_results.py
+```
+
+Regenerate the fake holdout summary:
+
+```bash
+python scripts/collect_results.py
+```
+
+See [docs/release_checklist.md](docs/release_checklist.md) before creating a release tag.
+
 ## TimesFM 2.5 Backend Warning
 
 TimesFM 2.5 support requires a Transformers build that provides:
