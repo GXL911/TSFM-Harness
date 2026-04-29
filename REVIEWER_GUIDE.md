@@ -43,12 +43,7 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 | `chronos2` | `feature_as_item_univariate` | no |
 | `timesfm` | `feature_as_item_univariate` | no |
 | `moirai2` | `feature_as_item_univariate` | no |
-
-Planned:
-
-| Backend | Adapter input mode |
-|---|---|
-| `toto2` | `native_multivariate` |
+| `toto2` | `native_multivariate` | yes |
 
 ## What to verify
 

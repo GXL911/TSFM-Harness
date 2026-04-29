@@ -35,6 +35,7 @@ Y_true = X_full[-H:]
 | Chronos-2 | AutoGluon TimeSeriesPredictor | feature_as_item_univariate | yes_direct_pipeline | zero | 0.424320 | 0.533790 | 0.133247 | 0.722222 | 1.213862 |
 | TimesFM 2.5 | Hugging Face Transformers | feature_as_item_univariate | not_current_hf_route | zero-timesfm25 | 0.440561 | 0.557569 | 0.138593 | 0.756944 | 1.345539 |
 | Moirai2-small | Uni2TS + GluonTS | feature_as_item_univariate | no | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 |
+| Toto2-4m | Toto2 native multivariate | native_multivariate | yes | zero-toto2 | 0.470952 | 0.586333 | 0.148357 | 0.788194 | 1.485510 |
 
 ## Environment matrix
 
@@ -43,19 +44,21 @@ Y_true = X_full[-H:]
 | Chronos-2 | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` |
 | TimesFM 2.5 | `zero-timesfm25` | `transformers==5.6.2` |
 | Moirai2-small | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` |
+| Toto2-4m | `zero-toto2` | `python==3.12.13`, `toto-2==0.2.0`, `torch==2.11.0+cpu` |
 
 ## Adapter mode and model-family capability notes
 
 - `chronos2`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`yes_direct_pipeline`; covariates=`yes_direct_pipeline`; probabilistic=`quantile`. Current AutoGluon adapter uses feature-as-item mode. Chronos2Pipeline supports direct multivariate/covariate-informed paths, but those are not exposed in this adapter.
 - `timesfm`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`not_current_hf_route`; covariates=`xreg_repo_route_not_current_hf_adapter`; probabilistic=`quantile`. Current Transformers adapter uses a list of univariate past_values. TimesFM repo has XReg covariate support, but this HF adapter does not use it.
 - `moirai2`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`no`; covariates=`no`; probabilistic=`quantile`. Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting.
+- `toto2`: adapter_input_mode=`native_multivariate`; family_native_multivariate=`yes`; covariates=`not_current_2_0_zero_shot_adapter`; probabilistic=`quantile`. Toto2 uses target[1,F,T] and outputs quantiles[9,1,F,H]. This adapter does not use fine-tuning or exogenous covariates.
 
 ## Diagnostic notes
 
 - Lowest MAE on this fake holdout run: `chronos2` (0.424320).
 - Lowest RMSE on this fake holdout run: `chronos2` (0.533790).
 - Lowest mean pinball loss on this fake holdout run: `chronos2` (0.133247).
-- Closest 80% interval coverage to nominal 0.8: `moirai2` (0.833333).
+- Closest 80% interval coverage to nominal 0.8: `toto2` (0.788194).
 
 These notes are adapter sanity diagnostics, not a general model ranking.
 
@@ -71,3 +74,4 @@ These notes are adapter sanity diagnostics, not a general model ranking.
 - `chronos2`: `results/chronos2_fake_holdout.md`
 - `timesfm`: `results/timesfm_fake_holdout.md`
 - `moirai2`: `results/moirai2_fake_holdout.md`
+- `toto2`: `results/toto2_fake_holdout.md`

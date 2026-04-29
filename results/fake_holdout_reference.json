@@ -106,6 +106,38 @@
       },
       "result_file": "results/moirai2_fake_holdout.md",
       "status": "validated"
+    },
+    {
+      "model_name": "toto2",
+      "display_name": "Toto2-4m",
+      "backend": "Toto2 native multivariate",
+      "environment": "zero-toto2",
+      "model_id": "Datadog/Toto-2.0-4m",
+      "adapter_input_mode": "native_multivariate",
+      "model_family_capabilities": {
+        "native_multivariate": "yes",
+        "covariates": "not_current_2_0_zero_shot_adapter",
+        "probabilistic": "quantile",
+        "current_adapter_uses_family_capability": {
+          "native_multivariate": true,
+          "covariates": false
+        },
+        "notes": "Toto2 uses target[1,F,T] and outputs quantiles[9,1,F,H]. This adapter does not use fine-tuning or exogenous covariates."
+      },
+      "validated_versions": {
+        "python": "3.12.13",
+        "toto-2": "0.2.0",
+        "torch": "2.11.0+cpu"
+      },
+      "metrics": {
+        "mae": 0.470952,
+        "rmse": 0.586333,
+        "mean_pinball_loss": 0.148357,
+        "coverage_80": 0.788194,
+        "width_80": 1.48551
+      },
+      "result_file": "results/toto2_fake_holdout.md",
+      "status": "validated"
     }
   ],
   "interpretation_policy": [
