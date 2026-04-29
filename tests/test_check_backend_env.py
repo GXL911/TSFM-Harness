@@ -95,12 +95,16 @@ def test_check_moirai2_accepts_expected_modules(monkeypatch):
 def test_check_toto2_accepts_expected_module(monkeypatch):
     module = load_check_backend_env_module()
     fake_toto2 = SimpleNamespace(Toto2Model=object)
+    fake_torch = SimpleNamespace(
+        __version__="2.11.0+cpu",
+        cuda=SimpleNamespace(is_available=lambda: False),
+    )
 
     def fake_import(name):
         if name == "toto2":
             return fake_toto2
         if name == "torch":
-            return SimpleNamespace()
+            return fake_torch
         raise ImportError(name)
 
     def fake_version(package_name):
@@ -112,11 +116,48 @@ def test_check_toto2_accepts_expected_module(monkeypatch):
 
     monkeypatch.setattr(module.importlib, "import_module", fake_import)
     monkeypatch.setattr(module.metadata, "version", fake_version)
+    monkeypatch.setattr(
+        module,
+        "_get_direct_url_info",
+        lambda package_name: {
+            "vcs_info": {
+                "commit_id": module.EXPECTED_TOTO2_SOURCE_COMMIT,
+            }
+        },
+    )
 
     report = module.check_toto2()
 
     assert "Toto2Model: ok" in report
+    assert "cuda_available: False" in report
+    assert f"toto-2 source commit: {module.EXPECTED_TOTO2_SOURCE_COMMIT}" in report
     assert "backend toto2: ok" in report
+
+
+def test_check_toto2_rejects_unpinned_source_commit(monkeypatch):
+    module = load_check_backend_env_module()
+    fake_toto2 = SimpleNamespace(Toto2Model=object)
+    fake_torch = SimpleNamespace(
+        __version__="2.11.0+cpu",
+        cuda=SimpleNamespace(is_available=lambda: False),
+    )
+
+    def fake_import(name):
+        if name == "toto2":
+            return fake_toto2
+        if name == "torch":
+            return fake_torch
+        raise ImportError(name)
+
+    monkeypatch.setattr(module.importlib, "import_module", fake_import)
+    monkeypatch.setattr(
+        module,
+        "_get_direct_url_info",
+        lambda package_name: {"vcs_info": {"commit_id": "wrong"}},
+    )
+
+    with pytest.raises(RuntimeError, match="DataDog/toto commit"):
+        module.check_toto2()
 
 
 def test_check_backend_rejects_unknown_backend():

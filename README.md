@@ -31,6 +31,9 @@ For the currently implemented backends, each feature column is treated as one
 independent univariate series, except `toto2`, which preserves the whole
 `X[T,F]` matrix as a native multivariate target.
 
+`toto2` uses a dedicated `zero-toto2` environment and a pinned Git dependency in
+[`constraints/toto2.txt`](constraints/toto2.txt).
+
 ## Quickstart
 
 Install the core package and exactly one backend extra in a backend-specific

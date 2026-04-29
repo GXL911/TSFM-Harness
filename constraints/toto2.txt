@@ -1,6 +1,10 @@
-# Toto2 validated backend environment.
-# Toto2 is installed from the DataDog/toto GitHub subdirectory.
-# Pin to a commit hash after the first validated v0.4 run if the upstream main branch changes.
+# Toto2 validated backend environment for TSFM-Harness v0.4.1.
+#
+# Toto2 is installed from the DataDog/toto GitHub repository because the
+# Toto2 package is distributed through the `toto2` subdirectory.
+#
+# Keep this commit pinned. Do not use the moving `main` branch for
+# reproducible benchmark runs.
 
-toto-2 @ git+https://github.com/DataDog/toto.git#subdirectory=toto2
+toto-2 @ git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
 

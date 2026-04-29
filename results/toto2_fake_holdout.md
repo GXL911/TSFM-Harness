@@ -18,6 +18,26 @@ This is the v0.4 Toto2 zero-shot native multivariate baseline.
 - Native multivariate target mode: used
 - Fine-tuning: not used
 
+## Reproducibility
+
+```text
+toto2_source = git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
+toto-2 = 0.2.0
+python = 3.12.13
+torch = 2.11.0+cpu
+device = cpu
+cuda_available = False
+model_id = Datadog/Toto-2.0-4m
+adapter_input_mode = native_multivariate
+input_contract = X[T,F] -> target[1,F,T]
+decode_block_size = None
+has_missing_values = False
+context_patch_size = 32
+original_context_len = 552
+effective_context_len = 544
+raw_output_shape = [9, 1, 6, 48]
+```
+
 ## API Diagnostic
 
 The Toto2 native tensor path was validated:

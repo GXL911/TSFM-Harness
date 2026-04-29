@@ -1,10 +1,13 @@
 import argparse
 import importlib
+import json
+import sys
 from importlib import metadata
 from typing import Callable
 
 
 BACKENDS = ("chronos2", "timesfm", "moirai2", "toto2")
+EXPECTED_TOTO2_SOURCE_COMMIT = "c5dab989dfa06c97d515a290bb696911c7fddd2b"
 
 
 def _parse_version(version: str) -> tuple[int, ...]:
@@ -34,6 +37,22 @@ def _get_package_version(package_name: str) -> str:
         return metadata.version(package_name)
     except metadata.PackageNotFoundError:
         return "unknown"
+
+
+def _get_direct_url_info(package_name: str) -> dict:
+    try:
+        dist = metadata.distribution(package_name)
+    except metadata.PackageNotFoundError:
+        return {}
+
+    direct = dist.read_text("direct_url.json")
+    if not direct:
+        return {}
+
+    try:
+        return json.loads(direct)
+    except json.JSONDecodeError:
+        return {}
 
 
 def _check_import(module_name: str, report: list[str]) -> object:
@@ -128,15 +147,38 @@ def check_moirai2() -> list[str]:
 def check_toto2() -> list[str]:
     report: list[str] = []
 
+    python_version = sys.version.split()[0]
+    report.append(f"python version: {python_version}")
+
+    if sys.version_info < (3, 12):
+        raise RuntimeError(f"Toto2 backend should use Python >=3.12, got {python_version}.")
+
     toto2_module = _check_import("toto2", report)
-    _check_import("torch", report)
+    torch = _check_import("torch", report)
 
     if not hasattr(toto2_module, "Toto2Model"):
         raise RuntimeError("toto2 does not expose Toto2Model.")
 
     report.append("Toto2Model: ok")
     report.append(f"toto-2 version: {_get_package_version('toto-2')}")
-    report.append(f"torch version: {_get_package_version('torch')}")
+    torch_version = getattr(torch, "__version__", _get_package_version("torch"))
+    report.append(f"torch version: {torch_version}")
+    cuda_available = bool(torch.cuda.is_available())
+    report.append(f"cuda_available: {cuda_available}")
+    if cuda_available:
+        report.append(f"cuda_device: {torch.cuda.get_device_name(0)}")
+
+    direct_url = _get_direct_url_info("toto-2")
+    vcs_info = direct_url.get("vcs_info", {})
+    commit_id = vcs_info.get("commit_id")
+    if commit_id != EXPECTED_TOTO2_SOURCE_COMMIT:
+        raise RuntimeError(
+            "Toto2 backend is validated with DataDog/toto commit "
+            f"{EXPECTED_TOTO2_SOURCE_COMMIT}. Found commit_id={commit_id!r}."
+        )
+
+    report.append(f"toto-2 source commit: {commit_id}")
+
     report.append("backend toto2: ok")
     return report
 
