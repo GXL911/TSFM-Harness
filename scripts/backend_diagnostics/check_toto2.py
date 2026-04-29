@@ -29,7 +29,7 @@ def main() -> None:
         print("cuda_device:", torch.cuda.get_device_name(0))
 
     print("loading:", MODEL_ID)
-    model = Toto2Model.from_pretrained(MODEL_ID)
+    model = Toto2Model.from_pretrained(MODEL_ID, map_location=device)
     model = model.to(device).eval()
 
     t_len = 256
