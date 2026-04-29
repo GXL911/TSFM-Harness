@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tsfm-harness"
-version = "0.3.7"
+version = "0.4.0"
 description = "A clean adapter and benchmark harness for zero-shot time-series foundation models."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -26,6 +26,9 @@ timesfm = [
 moirai2 = [
     "uni2ts==2.0.0",
 ]
+toto2 = [
+    "toto-2 @ git+https://github.com/DataDog/toto.git#subdirectory=toto2",
+]
 viz = [
     "matplotlib>=3.7",
 ]
@@ -38,6 +41,9 @@ dev = [
 line-length = 100
 target-version = "py310"
 extend-exclude = ["pytest-cache-files-*"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tsfm_lab"]

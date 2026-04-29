@@ -4,7 +4,7 @@ from importlib import metadata
 from typing import Callable
 
 
-BACKENDS = ("chronos2", "timesfm", "moirai2")
+BACKENDS = ("chronos2", "timesfm", "moirai2", "toto2")
 
 
 def _parse_version(version: str) -> tuple[int, ...]:
@@ -125,10 +125,27 @@ def check_moirai2() -> list[str]:
     return report
 
 
+def check_toto2() -> list[str]:
+    report: list[str] = []
+
+    toto2_module = _check_import("toto2", report)
+    _check_import("torch", report)
+
+    if not hasattr(toto2_module, "Toto2Model"):
+        raise RuntimeError("toto2 does not expose Toto2Model.")
+
+    report.append("Toto2Model: ok")
+    report.append(f"toto-2 version: {_get_package_version('toto-2')}")
+    report.append(f"torch version: {_get_package_version('torch')}")
+    report.append("backend toto2: ok")
+    return report
+
+
 CHECKERS: dict[str, Callable[[], list[str]]] = {
     "chronos2": check_chronos2,
     "timesfm": check_timesfm,
     "moirai2": check_moirai2,
+    "toto2": check_toto2,
 }
 
 

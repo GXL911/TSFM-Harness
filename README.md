@@ -19,17 +19,17 @@ Current backends are validated in separate Python environments.
 | `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | `yes_direct_pipeline` | validated |
 | `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | `not_current_hf_route` | validated |
 | `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | `no` | validated |
+| `toto2` | Toto2-4m native multivariate | `native_multivariate` | `yes` | validated |
 
 Planned:
 
 | Backend | Adapter input mode | Purpose |
 |---|---|---|
-| `toto2` | `native_multivariate` | first native multivariate tensor backend |
 | `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
 
 For the currently implemented backends, each feature column is treated as one
-independent univariate series. Future backends such as `toto2` may preserve the
-whole `X[T,F]` matrix as a native multivariate target.
+independent univariate series, except `toto2`, which preserves the whole
+`X[T,F]` matrix as a native multivariate target.
 
 ## Quickstart
 
@@ -84,6 +84,7 @@ Check backend environment health in the corresponding backend environment:
 python scripts/check_backend_env.py --backend chronos2
 python scripts/check_backend_env.py --backend timesfm
 python scripts/check_backend_env.py --backend moirai2
+python scripts/check_backend_env.py --backend toto2
 ```
 
 Run core checks:

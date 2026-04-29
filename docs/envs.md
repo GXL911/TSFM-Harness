@@ -10,7 +10,8 @@ backend dependencies do not currently fit cleanly into one Python environment.
 | Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
 | TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
 | Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
-| Combined | `.[chronos2,timesfm,moirai2]` | single env | backend-specific dependency ranges | not supported |
+| Toto2-4m | `.[toto2]` | `zero-toto2` | `toto-2==0.2.0`, `torch==2.11.0+cpu` | validated |
+| Combined | `.[chronos2,timesfm,moirai2,toto2]` | single env | backend-specific dependency ranges | not supported |
 
 ## Constraint files
 
@@ -20,6 +21,7 @@ Backend-specific dependency boundaries are recorded under:
 constraints/chronos2.txt
 constraints/timesfm25.txt
 constraints/moirai2.txt
+constraints/toto2.txt
 ```
 
 These files are lightweight documentation/installation anchors. They do not mean
@@ -151,6 +153,53 @@ rmse: 0.592789
 mean_pinball_loss: 0.155168
 coverage_80: 0.833333
 width_80: 1.804883
+```
+
+## Toto2-4m Validation
+
+Environment:
+
+```bash
+conda create -n zero-toto2 python=3.12 -y
+conda activate zero-toto2
+```
+
+Install:
+
+```bash
+python -m pip install -U pip setuptools wheel
+python -m pip install -e .
+python -m pip install "toto-2 @ git+https://github.com/DataDog/toto.git#subdirectory=toto2"
+python -m pip check
+```
+
+Checks:
+
+```bash
+python scripts/check_backend_env.py --backend toto2
+python scripts/backend_diagnostics/check_toto2.py
+python examples/04_quickstart_toto2.py
+python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
+```
+
+Expected adapter metadata:
+
+```text
+model_id = Datadog/Toto-2.0-4m
+adapter_input_mode = native_multivariate
+input_contract = X[T,F] -> target[1,F,T]
+native_multivariate_mode = True
+point_forecast_source = q0.5_median
+```
+
+Reference metrics:
+
+```text
+mae: 0.470952
+rmse: 0.586333
+mean_pinball_loss: 0.148357
+coverage_80: 0.788194
+width_80: 1.485510
 ```
 
 ## Release Packaging

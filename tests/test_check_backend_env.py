@@ -92,6 +92,33 @@ def test_check_moirai2_accepts_expected_modules(monkeypatch):
     assert "backend moirai2: ok" in report
 
 
+def test_check_toto2_accepts_expected_module(monkeypatch):
+    module = load_check_backend_env_module()
+    fake_toto2 = SimpleNamespace(Toto2Model=object)
+
+    def fake_import(name):
+        if name == "toto2":
+            return fake_toto2
+        if name == "torch":
+            return SimpleNamespace()
+        raise ImportError(name)
+
+    def fake_version(package_name):
+        versions = {
+            "toto-2": "0.2.0",
+            "torch": "2.5.0",
+        }
+        return versions[package_name]
+
+    monkeypatch.setattr(module.importlib, "import_module", fake_import)
+    monkeypatch.setattr(module.metadata, "version", fake_version)
+
+    report = module.check_toto2()
+
+    assert "Toto2Model: ok" in report
+    assert "backend toto2: ok" in report
+
+
 def test_check_backend_rejects_unknown_backend():
     module = load_check_backend_env_module()
 

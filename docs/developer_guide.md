@@ -26,7 +26,7 @@ Backend-specific objects must not leak into the public API.
 | Mode | Meaning | Example |
 |---|---|---|
 | `feature_as_item_univariate` | Each feature column is one independent univariate series. | current `chronos2`, `timesfm`, `moirai2` |
-| `native_multivariate` | The whole matrix is one multivariate target. | planned `toto2` |
+| `native_multivariate` | The whole matrix is one multivariate target. | current `toto2` |
 | `target_with_covariates` | Target columns and covariate columns are separated. | planned `chronos2_direct_covariate` |
 | `api_multiseries` | External API backend accepting multiple series. | future API backend |
 | `point_only_feature_as_item` | Feature-as-item backend with point forecasts only. | possible `timemoe` variant |
