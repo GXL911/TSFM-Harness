@@ -127,7 +127,10 @@
       "validated_versions": {
         "python": "3.12.13",
         "toto-2": "0.2.0",
-        "torch": "2.11.0+cpu"
+        "torch": "2.11.0+cpu",
+        "toto2_source": "git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2",
+        "device": "cpu",
+        "cuda_available": "False"
       },
       "metrics": {
         "mae": 0.470952,

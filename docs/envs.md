@@ -164,12 +164,16 @@ conda create -n zero-toto2 python=3.12 -y
 conda activate zero-toto2
 ```
 
+Toto2 must use a dedicated Python environment. Do not install Toto2 into the
+Chronos-2, TimesFM, or Moirai2 environments. The Toto2 package is installed from
+the DataDog/toto GitHub repository and pinned through `constraints/toto2.txt`.
+
 Install:
 
 ```bash
 python -m pip install -U pip setuptools wheel
 python -m pip install -e .
-python -m pip install "toto-2 @ git+https://github.com/DataDog/toto.git#subdirectory=toto2"
+python -m pip install -r constraints/toto2.txt
 python -m pip check
 ```
 
@@ -190,6 +194,7 @@ adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> target[1,F,T]
 native_multivariate_mode = True
 point_forecast_source = q0.5_median
+toto2_source = git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
 ```
 
 Reference metrics:

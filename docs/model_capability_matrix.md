@@ -12,6 +12,10 @@ capabilities of each model family.
 | `moirai2` | `feature_as_item_univariate` | `no` | `no` | `quantile` | Moirai2 treats multivariate data as independent univariate tasks. |
 | `toto2` | `native_multivariate` | `yes` | `not_current_2_0_zero_shot_adapter` | `quantile` | Uses `target[1,F,T]` and outputs `quantiles[9,1,F,H]`. |
 
+The v0.4.1 Toto2 backend is pinned through `constraints/toto2.txt`. It uses
+Toto2 zero-shot inference only and does not expose Toto 1.0 fine-tuning or
+exogenous covariates.
+
 ## Planned Adapters
 
 | Adapter | Planned input mode | Why |

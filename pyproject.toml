@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tsfm-harness"
-version = "0.4.0"
+version = "0.4.1"
 description = "A clean adapter and benchmark harness for zero-shot time-series foundation models."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -27,7 +27,7 @@ moirai2 = [
     "uni2ts==2.0.0",
 ]
 toto2 = [
-    "toto-2 @ git+https://github.com/DataDog/toto.git#subdirectory=toto2",
+    "toto-2 @ git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2",
 ]
 viz = [
     "matplotlib>=3.7",
