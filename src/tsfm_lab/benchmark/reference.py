@@ -152,6 +152,29 @@ def make_environment_table(results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def build_backend_mode_rows(payload: dict[str, Any]) -> list[dict[str, str]]:
+    """Build a compact backend-mode table from the reference registry."""
+
+    rows = []
+
+    for item in payload["results"]:
+        capabilities = item.get("model_family_capabilities", {})
+        rows.append(
+            {
+                "model_name": item["model_name"],
+                "display_name": item["display_name"],
+                "adapter_input_mode": item["adapter_input_mode"],
+                "family_native_multivariate": capabilities.get(
+                    "native_multivariate",
+                    "unknown",
+                ),
+                "environment": item["environment"],
+            }
+        )
+
+    return rows
+
+
 def generate_summary(payload: dict[str, Any]) -> str:
     setup = payload["setup"]
     results = payload["results"]
