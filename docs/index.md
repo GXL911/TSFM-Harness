@@ -5,6 +5,7 @@
 | 10-minute review path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
 | Maintainer/developer guide | [`developer_guide.md`](developer_guide.md) |
 | Backend environments | [`envs.md`](envs.md) |
+| Understand native multivariate mode | [`native_multivariate_notes.md`](native_multivariate_notes.md) |
 | Model-family capabilities | [`model_capability_matrix.md`](model_capability_matrix.md) |
 | Release checks | [`release_checklist.md`](release_checklist.md) |
 | v0.3.7 cleanup notes | [`cleanup_v0.3.7.md`](cleanup_v0.3.7.md) |

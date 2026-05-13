@@ -34,6 +34,10 @@ independent univariate series, except `toto2`, which preserves the whole
 `toto2` uses a dedicated `zero-toto2` environment and a pinned Git dependency in
 [`constraints/toto2.txt`](constraints/toto2.txt).
 
+`toto2` is the first native multivariate backend. See
+[`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) for how
+to interpret feature-as-item versus native-multivariate results.
+
 ## Quickstart
 
 Install the core package and exactly one backend extra in a backend-specific
@@ -107,6 +111,7 @@ ruff check .
 | Documentation map | [`docs/index.md`](docs/index.md) |
 | Architecture and backend contract | [`docs/developer_guide.md`](docs/developer_guide.md) |
 | Backend environments | [`docs/envs.md`](docs/envs.md) |
+| Native multivariate interpretation | [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) |
 | Model-family capability matrix | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
 | Frozen benchmark summary | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
 

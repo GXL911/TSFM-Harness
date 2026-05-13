@@ -45,6 +45,9 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 | `moirai2` | `feature_as_item_univariate` | no |
 | `toto2` | `native_multivariate` | yes |
 
+For details on why `toto2` is not directly comparable to feature-as-item
+backends as a pure leaderboard entry, see `docs/native_multivariate_notes.md`.
+
 ## What to verify
 
 ### 1. Public API is small

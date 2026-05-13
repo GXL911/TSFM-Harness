@@ -7,11 +7,13 @@ Run these before creating a tag or release archive.
 ```bash
 python scripts/collect_results.py
 python scripts/validate_reference_results.py
+python scripts/inspect_backend_modes.py
 pytest
 ruff check .
 ```
 
 Confirm `collect_results.py` leaves no stale summary diff.
+Confirm `inspect_backend_modes.py` matches the intended backend input modes.
 
 ## Repository hygiene
 
@@ -58,6 +60,16 @@ python scripts/check_backend_env.py --backend moirai2
 python scripts/backend_diagnostics/check_moirai2_uni2ts.py
 python examples/03_quickstart_moirai2.py
 python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
+```
+
+### Toto2
+
+```bash
+python -m pip check
+python scripts/check_backend_env.py --backend toto2
+python scripts/backend_diagnostics/check_toto2.py
+python examples/04_quickstart_toto2.py
+python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
 ```
 
 ## Reference registry
