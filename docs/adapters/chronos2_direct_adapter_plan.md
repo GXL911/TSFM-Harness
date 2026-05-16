@@ -2,7 +2,14 @@
 
 ## Status
 
-Spike planned for v0.5. No official adapter is implemented in this version.
+Runtime spike completed in v0.5 with a **GO** verdict. No official adapter is
+implemented in this version.
+
+See:
+
+```text
+docs/adapters/chronos2_direct_spike_report.md
+```
 
 ## Why This Spike Exists
 
