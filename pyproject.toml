@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tsfm-harness"
-version = "0.4.2"
+version = "0.5.0"
 description = "A clean adapter and benchmark harness for zero-shot time-series foundation models."
 readme = "README.md"
 license = { file = "LICENSE" }
