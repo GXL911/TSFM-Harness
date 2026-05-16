@@ -8,6 +8,7 @@ capabilities of each model family.
 | Adapter | Current adapter input mode | Family native multivariate | Family covariates | Probabilistic output | Notes |
 |---|---|---|---|---|---|
 | `chronos2` | `feature_as_item_univariate` | `yes_direct_pipeline` | `yes_direct_pipeline` | `quantile` | Current adapter uses AutoGluon panel path, not direct pipeline. |
+| `chronos2_direct` | `native_multivariate` | `yes` | `not_current_direct_tensor_adapter` | `quantile` | Uses `predict_quantiles(inputs=[X.T.copy()])`; does not use `predict_df`, `future_df`, or covariates. |
 | `timesfm` | `feature_as_item_univariate` | `not_current_hf_route` | `xreg_repo_route_not_current_hf_adapter` | `quantile` | HF adapter uses univariate `past_values` list. |
 | `moirai2` | `feature_as_item_univariate` | `no` | `no` | `quantile` | Moirai2 treats multivariate data as independent univariate tasks. |
 | `toto2` | `native_multivariate` | `yes` | `not_current_2_0_zero_shot_adapter` | `quantile` | Uses `target[1,F,T]` and outputs `quantiles[9,1,F,H]`. |

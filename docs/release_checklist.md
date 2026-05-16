@@ -42,6 +42,16 @@ python examples/00_quickstart_chronos2.py
 python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
 ```
 
+### Chronos2 Direct
+
+```bash
+python -m pip check
+python scripts/check_backend_env.py --backend chronos2_direct
+python scripts/backend_diagnostics/check_chronos2_direct.py
+python examples/05_quickstart_chronos2_direct.py
+python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 --seed 42
+```
+
 ### TimesFM 2.5
 
 ```bash

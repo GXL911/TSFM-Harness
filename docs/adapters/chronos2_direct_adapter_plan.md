@@ -1,9 +1,16 @@
-# Chronos2 Direct / Covariate Spike Plan
+# Chronos2 Direct / Covariate Adapter Plan
 
 ## Status
 
-Runtime spike completed in v0.5 with a **GO** verdict. No official adapter is
-implemented in this version.
+Runtime spike completed in v0.5 with a **GO** verdict.
+
+Implemented in v0.6.0 as:
+
+```text
+chronos2_direct
+```
+
+Only Route A is implemented in v0.6. Route B remains deferred.
 
 See:
 
@@ -43,7 +50,7 @@ mean[0]:      [F,H]
 Candidate future backend:
 
 ```text
-chronos2_direct_multivariate
+chronos2_direct
 ```
 
 ### Route B: Pandas `predict_df` API
@@ -67,6 +74,9 @@ Candidate future backend:
 ```text
 chronos2_direct_covariate
 ```
+
+This route was validated by the v0.5 diagnostic script, but it is not exposed by
+the v0.6 `chronos2_direct` adapter.
 
 ## Questions To Answer
 
@@ -139,13 +149,13 @@ future_df accepted and outputs remain convertible to ForecastResult.
 ### GO
 
 If tensor multivariate, multi-target DataFrame, and future-covariate cases pass,
-v0.6 can consider `chronos2_direct_multivariate` and begin designing
+v0.6 can implement `chronos2_direct` and begin designing
 `chronos2_direct_covariate`.
 
 ### PARTIAL GO
 
 If tensor multivariate passes but covariate cases fail, v0.6 should only
-consider `chronos2_direct_multivariate`.
+consider `chronos2_direct`.
 
 If single-target future covariates pass but multi-target future covariates fail,
 a future `chronos2_direct_univariate_covariate` variant may be viable, but native
@@ -159,7 +169,6 @@ direct adapter yet.
 
 ## Non-Goals
 
-- Do not register a new backend.
+- Do not register a covariate backend.
 - Do not modify the current `chronos2` backend.
-- Do not add reference benchmark metrics.
-- Do not update `fake_holdout_reference.json`.
+- Do not expose `predict_df`, `future_df`, or covariates through the v0.6 adapter.

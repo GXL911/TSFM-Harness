@@ -8,10 +8,11 @@ backend dependencies do not currently fit cleanly into one Python environment.
 | Backend | Extra | Validated Env | Key Packages | Status |
 |---|---|---|---|---|
 | Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
+| Chronos2 Direct | `.[chronos2_direct]` | `zero-chronos2-direct` | `chronos-forecasting==2.2.2`, `torch==2.12.0` | validated |
 | TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
 | Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
 | Toto2-4m | `.[toto2]` | `zero-toto2` | `toto-2==0.2.0`, `torch==2.11.0+cpu` | validated |
-| Combined | `.[chronos2,timesfm,moirai2,toto2]` | single env | backend-specific dependency ranges | not supported |
+| Combined | `.[chronos2,chronos2_direct,timesfm,moirai2,toto2]` | single env | backend-specific dependency ranges | not supported |
 
 ## Constraint files
 
@@ -19,6 +20,7 @@ Backend-specific dependency boundaries are recorded under:
 
 ```text
 constraints/chronos2.txt
+constraints/chronos2_direct.txt
 constraints/timesfm25.txt
 constraints/moirai2.txt
 constraints/toto2.txt
@@ -207,10 +209,9 @@ coverage_80: 0.788194
 width_80: 1.485510
 ```
 
-## Chronos2 Direct Diagnostic Environment
+## Chronos2 Direct Validation
 
-This environment is for the v0.5 API spike only. It does not define a supported
-TSFM-Harness backend yet.
+This environment is used by the validated `chronos2_direct` backend.
 
 ```bash
 conda create -n zero-chronos2-direct python=3.11 -y
@@ -225,16 +226,44 @@ python -m pip check
 Run:
 
 ```bash
+python scripts/check_backend_env.py --backend chronos2_direct
 python scripts/backend_diagnostics/check_chronos2_direct.py
+python examples/05_quickstart_chronos2_direct.py
+python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 --seed 42
 ```
 
-The script writes a local report to:
+Expected adapter metadata:
+
+```text
+model_id = amazon/chronos-2
+adapter_input_mode = native_multivariate
+input_contract = X[T,F] -> inputs=[X.T.copy()]
+native_multivariate_mode = True
+uses_future_covariates = False
+point_forecast_source = q0.5_median
+raw_quantiles_shape = [6, 48, 3]
+raw_mean_shape = [6, 48]
+```
+
+Reference metrics:
+
+```text
+mae: 0.424320
+rmse: 0.533790
+mean_pinball_loss: 0.133247
+coverage_80: 0.722222
+width_80: 1.213862
+```
+
+The v0.5 diagnostic script writes a local report to:
 
 ```text
 results/runs/chronos2_direct_spike_report.json
 ```
 
-This report is not a frozen benchmark result and should not be committed.
+That report is generated output and should not be committed. The covariate
+DataFrame path was validated in v0.5 but is not exposed by the
+`chronos2_direct` adapter.
 
 ## Release Packaging
 

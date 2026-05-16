@@ -15,6 +15,7 @@ pure model-quality leaderboard.
 | Backend | Adapter input mode | Meaning |
 |---|---|---|
 | `chronos2` | `feature_as_item_univariate` | each column is one independent univariate series |
+| `chronos2_direct` | `native_multivariate` | the whole `X[T,F]` matrix is one Chronos2 direct multivariate task |
 | `timesfm` | `feature_as_item_univariate` | each column is one independent univariate series |
 | `moirai2` | `feature_as_item_univariate` | each column is one independent univariate series |
 | `toto2` | `native_multivariate` | the whole `X[T,F]` matrix is one multivariate sequence |
@@ -40,6 +41,16 @@ X[T,F] -> target[1,F,T]
 This mode preserves cross-feature structure inside one model input tensor.
 
 In v0.4+, `toto2` is the first backend using this mode.
+
+Native multivariate backends now include:
+
+- `toto2`
+- `chronos2_direct`
+
+Both preserve `X[T,F]` as a multivariate input, but their model APIs differ:
+
+- Toto2 uses `target[1,F,T]`.
+- Chronos2 direct uses `inputs=[X.T.copy()]`.
 
 ## Interpretation Policy
 
