@@ -67,7 +67,10 @@
         "chronos-forecasting": "2.2.2",
         "transformers": "4.57.6",
         "torch": "2.12.0",
-        "device_map": "cpu"
+        "device_map": "cpu",
+        "cuda_available": false,
+        "uses_predict_df": false,
+        "uses_future_covariates": false
       },
       "metrics": {
         "mae": 0.42432,

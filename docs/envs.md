@@ -8,7 +8,7 @@ backend dependencies do not currently fit cleanly into one Python environment.
 | Backend | Extra | Validated Env | Key Packages | Status |
 |---|---|---|---|---|
 | Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
-| Chronos2 Direct | `.[chronos2_direct]` | `zero-chronos2-direct` | `chronos-forecasting==2.2.2`, `torch==2.12.0` | validated |
+| Chronos2 Direct | `.[chronos2_direct]` | `zero-chronos2-direct` | `chronos-forecasting==2.2.2`, `transformers==4.57.6`, `torch==2.12.0` | validated |
 | TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
 | Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
 | Toto2-4m | `.[toto2]` | `zero-toto2` | `toto-2==0.2.0`, `torch==2.11.0+cpu` | validated |
@@ -209,7 +209,7 @@ coverage_80: 0.788194
 width_80: 1.485510
 ```
 
-## Chronos2 Direct Validation
+## Chronos2 Direct Environment
 
 This environment is used by the validated `chronos2_direct` backend.
 
@@ -221,6 +221,20 @@ python -m pip install -U pip setuptools wheel
 python -m pip install -e .
 python -m pip install -r constraints/chronos2_direct.txt
 python -m pip check
+```
+
+This backend uses:
+
+```text
+Chronos2Pipeline.predict_quantiles(inputs=[X.T.copy()])
+```
+
+It does not expose:
+
+```text
+predict_df
+future_df
+covariates
 ```
 
 Run:
@@ -243,6 +257,8 @@ uses_future_covariates = False
 point_forecast_source = q0.5_median
 raw_quantiles_shape = [6, 48, 3]
 raw_mean_shape = [6, 48]
+uses_predict_df = False
+uses_future_covariates = False
 ```
 
 Reference metrics:

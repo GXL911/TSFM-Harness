@@ -43,7 +43,7 @@ Y_true = X_full[-H:]
 | Model | Environment | Validated versions |
 |---|---|---|
 | Chronos-2 | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` |
-| Chronos2 Direct | `zero-chronos2-direct` | `python==3.11.15`, `chronos-forecasting==2.2.2`, `transformers==4.57.6`, `torch==2.12.0`, `device_map==cpu` |
+| Chronos2 Direct | `zero-chronos2-direct` | `python==3.11.15`, `chronos-forecasting==2.2.2`, `transformers==4.57.6`, `torch==2.12.0`, `device_map==cpu`, `cuda_available==False`, `uses_predict_df==False`, `uses_future_covariates==False` |
 | TimesFM 2.5 | `zero-timesfm25` | `transformers==5.6.2` |
 | Moirai2-small | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` |
 | Toto2-4m | `zero-toto2` | `python==3.12.13`, `toto-2==0.2.0`, `torch==2.11.0+cpu`, `toto2_source==git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2`, `device==cpu`, `cuda_available==False` |

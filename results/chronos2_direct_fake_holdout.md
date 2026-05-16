@@ -19,6 +19,27 @@ This is the v0.6 Chronos2 direct tensor/list native multivariate baseline.
 - Native multivariate target mode: used
 - `predict_df`: not used
 
+## Reproducibility
+
+```text
+model_name = chronos2_direct
+model_id = amazon/chronos-2
+adapter_input_mode = native_multivariate
+input_contract = X[T,F] -> inputs=[X.T.copy()]
+environment = zero-chronos2-direct
+
+python = 3.11.15
+chronos-forecasting = 2.2.2
+transformers = 4.57.6
+torch = 2.12.0
+device_map = cpu
+cuda_available = False
+
+point_forecast_source = q0.5_median
+uses_future_covariates = False
+uses_predict_df = False
+```
+
 ## API Diagnostic
 
 The v0.5 runtime spike validated the direct tensor/list path:
@@ -99,6 +120,7 @@ raw_quantiles_shape = [6, 48, 3]
 raw_mean_shape = [6, 48]
 device_map = cpu
 batch_size = 256
+uses_predict_df = False
 ```
 
 ## Interpretation
