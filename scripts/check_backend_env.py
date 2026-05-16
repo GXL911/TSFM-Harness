@@ -8,6 +8,9 @@ from typing import Callable
 
 BACKENDS = ("chronos2", "chronos2_direct", "timesfm", "moirai2", "toto2")
 EXPECTED_TOTO2_SOURCE_COMMIT = "c5dab989dfa06c97d515a290bb696911c7fddd2b"
+EXPECTED_CHRONOS2_DIRECT_CHRONOS_VERSION = "2.2.2"
+EXPECTED_CHRONOS2_DIRECT_TRANSFORMERS_VERSION = "4.57.6"
+EXPECTED_CHRONOS2_DIRECT_TORCH_VERSION = "2.12.0"
 
 
 def _parse_version(version: str) -> tuple[int, ...]:
@@ -30,6 +33,10 @@ def _version_lt(version: str, upper_bound: str) -> bool:
 
 def _version_gte(version: str, lower_bound: str) -> bool:
     return _parse_version(version) >= _parse_version(lower_bound)
+
+
+def _base_version(version: str) -> str:
+    return version.split("+", maxsplit=1)[0]
 
 
 def _get_package_version(package_name: str) -> str:
@@ -95,19 +102,48 @@ def check_chronos2_direct() -> list[str]:
     python_version = sys.version.split()[0]
     report.append(f"python version: {python_version}")
 
+    if sys.version_info < (3, 11):
+        raise RuntimeError(
+            f"Chronos2 direct backend should use Python >=3.11, got {python_version}."
+        )
+
     chronos_module = _check_import("chronos", report)
     torch = _check_import("torch", report)
-    transformers = _check_import("transformers", report)
+    _check_import("transformers", report)
 
     if not hasattr(chronos_module, "Chronos2Pipeline"):
         raise RuntimeError("chronos does not expose Chronos2Pipeline.")
 
     report.append("Chronos2Pipeline: ok")
-    report.append(f"chronos-forecasting version: {_get_package_version('chronos-forecasting')}")
 
+    chronos_version = _get_package_version("chronos-forecasting")
+    transformers_version = _get_package_version("transformers")
     torch_version = getattr(torch, "__version__", _get_package_version("torch"))
+
+    if chronos_version != EXPECTED_CHRONOS2_DIRECT_CHRONOS_VERSION:
+        raise RuntimeError(
+            "Chronos2 direct backend is validated with "
+            f"chronos-forecasting=={EXPECTED_CHRONOS2_DIRECT_CHRONOS_VERSION}. "
+            f"Found chronos-forecasting=={chronos_version}."
+        )
+
+    if transformers_version != EXPECTED_CHRONOS2_DIRECT_TRANSFORMERS_VERSION:
+        raise RuntimeError(
+            "Chronos2 direct backend is validated with "
+            f"transformers=={EXPECTED_CHRONOS2_DIRECT_TRANSFORMERS_VERSION}. "
+            f"Found transformers=={transformers_version}."
+        )
+
+    if _base_version(torch_version) != EXPECTED_CHRONOS2_DIRECT_TORCH_VERSION:
+        raise RuntimeError(
+            "Chronos2 direct backend is validated with "
+            f"torch=={EXPECTED_CHRONOS2_DIRECT_TORCH_VERSION}. "
+            f"Found torch=={torch_version}."
+        )
+
+    report.append(f"chronos-forecasting version: {chronos_version}")
     report.append(f"torch version: {torch_version}")
-    report.append(f"transformers version: {getattr(transformers, '__version__', 'unknown')}")
+    report.append(f"transformers version: {transformers_version}")
 
     cuda_available = bool(torch.cuda.is_available())
     report.append(f"cuda_available: {cuda_available}")
