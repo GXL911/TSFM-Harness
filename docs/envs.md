@@ -207,6 +207,35 @@ coverage_80: 0.788194
 width_80: 1.485510
 ```
 
+## Chronos2 Direct Diagnostic Environment
+
+This environment is for the v0.5 API spike only. It does not define a supported
+TSFM-Harness backend yet.
+
+```bash
+conda create -n zero-chronos2-direct python=3.11 -y
+conda activate zero-chronos2-direct
+
+python -m pip install -U pip setuptools wheel
+python -m pip install -e .
+python -m pip install -r constraints/chronos2_direct.txt
+python -m pip check
+```
+
+Run:
+
+```bash
+python scripts/backend_diagnostics/check_chronos2_direct.py
+```
+
+The script writes a local report to:
+
+```text
+results/runs/chronos2_direct_spike_report.json
+```
+
+This report is not a frozen benchmark result and should not be committed.
+
 ## Release Packaging
 
 Create clean release archives from git tags:

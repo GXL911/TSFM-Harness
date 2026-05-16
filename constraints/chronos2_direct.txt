@@ -1,0 +1,6 @@
+# Chronos2 direct pipeline diagnostic environment.
+# Used only for the v0.5 API spike. This does not define a supported backend yet.
+
+chronos-forecasting>=2.1,<3
+pandas>=2.0
+torch
