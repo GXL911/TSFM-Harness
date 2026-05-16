@@ -65,6 +65,41 @@ def test_check_chronos2_rejects_new_transformers(monkeypatch):
         module.check_chronos2()
 
 
+def test_check_chronos2_direct_accepts_expected_modules(monkeypatch):
+    module = load_check_backend_env_module()
+    fake_chronos = SimpleNamespace(Chronos2Pipeline=object)
+    fake_torch = SimpleNamespace(
+        __version__="2.12.0",
+        cuda=SimpleNamespace(is_available=lambda: False),
+    )
+    fake_transformers = SimpleNamespace(__version__="4.57.6")
+
+    def fake_import(name):
+        if name == "chronos":
+            return fake_chronos
+        if name == "torch":
+            return fake_torch
+        if name == "transformers":
+            return fake_transformers
+        raise ImportError(name)
+
+    def fake_version(package_name):
+        versions = {
+            "chronos-forecasting": "2.2.2",
+            "torch": "2.12.0",
+        }
+        return versions[package_name]
+
+    monkeypatch.setattr(module.importlib, "import_module", fake_import)
+    monkeypatch.setattr(module.metadata, "version", fake_version)
+
+    report = module.check_chronos2_direct()
+
+    assert "Chronos2Pipeline: ok" in report
+    assert "cuda_available: False" in report
+    assert "backend chronos2_direct: ok" in report
+
+
 def test_check_moirai2_accepts_expected_modules(monkeypatch):
     module = load_check_backend_env_module()
     fake_moirai2 = SimpleNamespace(Moirai2Forecast=object, Moirai2Module=object)

@@ -41,9 +41,14 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 | Backend | Adapter input mode | Native multivariate used? |
 |---|---|---|
 | `chronos2` | `feature_as_item_univariate` | no |
+| `chronos2_direct` | `native_multivariate` | yes |
 | `timesfm` | `feature_as_item_univariate` | no |
 | `moirai2` | `feature_as_item_univariate` | no |
 | `toto2` | `native_multivariate` | yes |
+
+For details on why native multivariate backends such as `toto2` and
+`chronos2_direct` are not directly comparable to feature-as-item backends as a
+pure leaderboard entry, see `docs/native_multivariate_notes.md`.
 
 ## What to verify
 

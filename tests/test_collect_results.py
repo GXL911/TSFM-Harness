@@ -1,6 +1,4 @@
 import json
-import shutil
-from pathlib import Path
 
 from tsfm_lab.benchmark import reference as reference_module
 
@@ -64,7 +62,7 @@ def test_generate_summary_contains_models():
     assert "results/dummy.md" in text
 
 
-def test_collect_results_script_writes_markdown():
+def test_collect_results_script_writes_markdown(tmp_path):
     payload = {
         "benchmark_name": "fake_holdout",
         "input_contract": "X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])",
@@ -83,12 +81,8 @@ def test_collect_results_script_writes_markdown():
         "interpretation_policy": [],
     }
 
-    test_dir = Path(__file__).resolve().parents[1] / ".test_tmp" / "collect_results_test"
-    shutil.rmtree(test_dir, ignore_errors=True)
-    test_dir.mkdir(parents=True, exist_ok=True)
-
-    input_path = test_dir / "reference.json"
-    output_path = test_dir / "summary.md"
+    input_path = tmp_path / "reference.json"
+    output_path = tmp_path / "summary.md"
 
     input_path.write_text(json.dumps(payload), encoding="utf-8")
 
@@ -98,5 +92,3 @@ def test_collect_results_script_writes_markdown():
 
     assert output_path.exists()
     assert "Fake Holdout Reference Summary" in output_path.read_text(encoding="utf-8")
-
-    shutil.rmtree(test_dir, ignore_errors=True)

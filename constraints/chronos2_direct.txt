@@ -1,0 +1,7 @@
+# Chronos2 direct multivariate backend environment.
+# Used by the validated `chronos2_direct` backend and by the v0.5
+# direct/covariate API diagnostic script.
+
+chronos-forecasting>=2.1,<3
+pandas>=2.0
+torch

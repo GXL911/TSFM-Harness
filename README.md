@@ -17,6 +17,7 @@ Current backends are validated in separate Python environments.
 | Backend | Model family | Adapter input mode | Family native MV | Status |
 |---|---|---|---|---|
 | `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | `yes_direct_pipeline` | validated |
+| `chronos2_direct` | Chronos2 direct tensor multivariate | `native_multivariate` | `yes` | validated |
 | `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | `not_current_hf_route` | validated |
 | `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | `no` | validated |
 | `toto2` | Toto2-4m native multivariate | `native_multivariate` | `yes` | validated |
@@ -27,12 +28,19 @@ Planned:
 |---|---|---|
 | `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
 
-For the currently implemented backends, each feature column is treated as one
-independent univariate series, except `toto2`, which preserves the whole
-`X[T,F]` matrix as a native multivariate target.
+For the feature-as-item backends, each feature column is treated as one
+independent univariate series. `toto2` and `chronos2_direct` preserve the whole
+`X[T,F]` matrix as a native multivariate input.
 
 `toto2` uses a dedicated `zero-toto2` environment and a pinned Git dependency in
 [`constraints/toto2.txt`](constraints/toto2.txt).
+
+`chronos2_direct` uses the Chronos2 tensor/list API and does not use covariates
+or `predict_df`.
+
+See
+[`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) for how
+to interpret feature-as-item versus native-multivariate results.
 
 ## Quickstart
 
@@ -85,6 +93,7 @@ Check backend environment health in the corresponding backend environment:
 
 ```bash
 python scripts/check_backend_env.py --backend chronos2
+python scripts/check_backend_env.py --backend chronos2_direct
 python scripts/check_backend_env.py --backend timesfm
 python scripts/check_backend_env.py --backend moirai2
 python scripts/check_backend_env.py --backend toto2
@@ -107,6 +116,7 @@ ruff check .
 | Documentation map | [`docs/index.md`](docs/index.md) |
 | Architecture and backend contract | [`docs/developer_guide.md`](docs/developer_guide.md) |
 | Backend environments | [`docs/envs.md`](docs/envs.md) |
+| Native multivariate interpretation | [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) |
 | Model-family capability matrix | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
 | Frozen benchmark summary | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
 
