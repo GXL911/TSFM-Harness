@@ -6,7 +6,7 @@ from importlib import metadata
 from typing import Callable
 
 
-BACKENDS = ("chronos2", "timesfm", "moirai2", "toto2")
+BACKENDS = ("chronos2", "chronos2_direct", "timesfm", "moirai2", "toto2")
 EXPECTED_TOTO2_SOURCE_COMMIT = "c5dab989dfa06c97d515a290bb696911c7fddd2b"
 
 
@@ -86,6 +86,35 @@ def check_chronos2() -> list[str]:
 
     report.append(f"autogluon.timeseries version: {_get_package_version('autogluon.timeseries')}")
     report.append("backend chronos2: ok")
+    return report
+
+
+def check_chronos2_direct() -> list[str]:
+    report: list[str] = []
+
+    python_version = sys.version.split()[0]
+    report.append(f"python version: {python_version}")
+
+    chronos_module = _check_import("chronos", report)
+    torch = _check_import("torch", report)
+    transformers = _check_import("transformers", report)
+
+    if not hasattr(chronos_module, "Chronos2Pipeline"):
+        raise RuntimeError("chronos does not expose Chronos2Pipeline.")
+
+    report.append("Chronos2Pipeline: ok")
+    report.append(f"chronos-forecasting version: {_get_package_version('chronos-forecasting')}")
+
+    torch_version = getattr(torch, "__version__", _get_package_version("torch"))
+    report.append(f"torch version: {torch_version}")
+    report.append(f"transformers version: {getattr(transformers, '__version__', 'unknown')}")
+
+    cuda_available = bool(torch.cuda.is_available())
+    report.append(f"cuda_available: {cuda_available}")
+    if cuda_available:
+        report.append(f"cuda_device: {torch.cuda.get_device_name(0)}")
+
+    report.append("backend chronos2_direct: ok")
     return report
 
 
@@ -185,6 +214,7 @@ def check_toto2() -> list[str]:
 
 CHECKERS: dict[str, Callable[[], list[str]]] = {
     "chronos2": check_chronos2,
+    "chronos2_direct": check_chronos2_direct,
     "timesfm": check_timesfm,
     "moirai2": check_moirai2,
     "toto2": check_toto2,
