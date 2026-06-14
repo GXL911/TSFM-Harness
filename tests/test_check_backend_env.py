@@ -14,7 +14,7 @@ def load_check_backend_env_module():
     return module
 
 
-def patch_toto2_python(monkeypatch, module):
+def patch_toto2_python_312(monkeypatch, module):
     monkeypatch.setattr(module.sys, "version", "3.12.0 (test)")
     monkeypatch.setattr(module.sys, "version_info", (3, 12, 0))
 
@@ -217,7 +217,7 @@ def test_check_moirai2_accepts_expected_modules(monkeypatch):
 
 def test_check_toto2_accepts_expected_module(monkeypatch):
     module = load_check_backend_env_module()
-    patch_toto2_python(monkeypatch, module)
+    patch_toto2_python_312(monkeypatch, module)
     fake_toto2 = SimpleNamespace(Toto2Model=object)
     fake_torch = SimpleNamespace(
         __version__="2.11.0+cpu",
@@ -270,7 +270,7 @@ def test_check_toto2_rejects_python_below_312(monkeypatch):
 
 def test_check_toto2_rejects_unpinned_source_commit(monkeypatch):
     module = load_check_backend_env_module()
-    patch_toto2_python(monkeypatch, module)
+    patch_toto2_python_312(monkeypatch, module)
     fake_toto2 = SimpleNamespace(Toto2Model=object)
     fake_torch = SimpleNamespace(
         __version__="2.11.0+cpu",
@@ -284,7 +284,15 @@ def test_check_toto2_rejects_unpinned_source_commit(monkeypatch):
             return fake_torch
         raise ImportError(name)
 
+    def fake_version(package_name):
+        versions = {
+            "toto-2": "0.2.0",
+            "torch": "2.5.0",
+        }
+        return versions[package_name]
+
     monkeypatch.setattr(module.importlib, "import_module", fake_import)
+    monkeypatch.setattr(module.metadata, "version", fake_version)
     monkeypatch.setattr(
         module,
         "_get_direct_url_info",
