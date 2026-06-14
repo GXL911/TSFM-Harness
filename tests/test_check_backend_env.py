@@ -14,6 +14,11 @@ def load_check_backend_env_module():
     return module
 
 
+def patch_toto2_python(monkeypatch, module):
+    monkeypatch.setattr(module.sys, "version", "3.12.0 (test)")
+    monkeypatch.setattr(module.sys, "version_info", (3, 12, 0))
+
+
 def test_check_timesfm_accepts_required_class(monkeypatch):
     module = load_check_backend_env_module()
     fake_transformers = SimpleNamespace(
@@ -212,6 +217,7 @@ def test_check_moirai2_accepts_expected_modules(monkeypatch):
 
 def test_check_toto2_accepts_expected_module(monkeypatch):
     module = load_check_backend_env_module()
+    patch_toto2_python(monkeypatch, module)
     fake_toto2 = SimpleNamespace(Toto2Model=object)
     fake_torch = SimpleNamespace(
         __version__="2.11.0+cpu",
@@ -252,8 +258,19 @@ def test_check_toto2_accepts_expected_module(monkeypatch):
     assert "backend toto2: ok" in report
 
 
+def test_check_toto2_rejects_python_below_312(monkeypatch):
+    module = load_check_backend_env_module()
+
+    monkeypatch.setattr(module.sys, "version", "3.11.15 (test)")
+    monkeypatch.setattr(module.sys, "version_info", (3, 11, 15))
+
+    with pytest.raises(RuntimeError, match=r"Python >=3\.12"):
+        module.check_toto2()
+
+
 def test_check_toto2_rejects_unpinned_source_commit(monkeypatch):
     module = load_check_backend_env_module()
+    patch_toto2_python(monkeypatch, module)
     fake_toto2 = SimpleNamespace(Toto2Model=object)
     fake_torch = SimpleNamespace(
         __version__="2.11.0+cpu",
