@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tsfm-harness"
-version = "0.6.1"
-description = "A clean adapter and benchmark harness for zero-shot time-series foundation models."
+version = "0.6.3"
+description = "A clean adapter and benchmark harness for zero-shot TSFMs and non-trained baseline controls."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10,<3.13"

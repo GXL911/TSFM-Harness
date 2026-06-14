@@ -86,6 +86,21 @@ coverage_80: 0.833333
 width_80: 1.804883
 ```
 
+## Adapter metadata
+
+```text
+model_name = moirai2
+model_id = Salesforce/moirai-2.0-R-small
+model_family = moirai2
+current_adapter_variant = uni2ts_gluonts_univariate_panel
+adapter_input_mode = feature_as_item_univariate
+input_contract = X[T,F] -> F univariate GluonTS series
+environment = zero-moirai2
+native_multivariate_mode = False
+uses_future_covariates = False
+point_forecast_source = forecast.quantile(0.5)
+```
+
 ## Interpretation
 
 This result verifies that the v0.3 Moirai2 adapter can run through the same

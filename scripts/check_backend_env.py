@@ -73,6 +73,8 @@ def _check_import(module_name: str, report: list[str]) -> object:
 
 
 def check_chronos2() -> list[str]:
+    """Validate imports and version bounds for the AutoGluon Chronos-2 backend."""
+
     report: list[str] = []
 
     ag_module = _check_import("autogluon.timeseries", report)
@@ -97,6 +99,8 @@ def check_chronos2() -> list[str]:
 
 
 def check_chronos2_direct() -> list[str]:
+    """Validate imports and exact pinned versions for the direct Chronos2 backend."""
+
     report: list[str] = []
 
     python_version = sys.version.split()[0]
@@ -155,6 +159,8 @@ def check_chronos2_direct() -> list[str]:
 
 
 def check_timesfm() -> list[str]:
+    """Validate that Transformers exposes the TimesFM 2.5 prediction class."""
+
     report: list[str] = []
 
     transformers = _check_import("transformers", report)
@@ -180,6 +186,8 @@ def check_timesfm() -> list[str]:
 
 
 def check_moirai2() -> list[str]:
+    """Validate imports and Uni2TS version for the Moirai2 backend."""
+
     report: list[str] = []
 
     _check_import("uni2ts", report)
@@ -200,7 +208,7 @@ def check_moirai2() -> list[str]:
 
     if uni2ts_version != "unknown" and uni2ts_version != "2.0.0":
         raise RuntimeError(
-            "Moirai2 baseline is validated with uni2ts==2.0.0. "
+            "Moirai2 backend is validated with uni2ts==2.0.0. "
             f"Found uni2ts=={uni2ts_version}."
         )
 
@@ -210,6 +218,8 @@ def check_moirai2() -> list[str]:
 
 
 def check_toto2() -> list[str]:
+    """Validate imports, Python version, and source commit for the Toto2 backend."""
+
     report: list[str] = []
 
     python_version = sys.version.split()[0]
@@ -258,6 +268,8 @@ CHECKERS: dict[str, Callable[[], list[str]]] = {
 
 
 def check_backend(backend: str) -> list[str]:
+    """Run one backend environment checker and return its diagnostic lines."""
+
     if backend not in CHECKERS:
         available = ", ".join(BACKENDS)
         raise ValueError(f"Unknown backend={backend!r}. Available backends: {available}.")
@@ -266,6 +278,8 @@ def check_backend(backend: str) -> list[str]:
 
 
 def main() -> None:
+    """CLI entry point for backend environment diagnostics."""
+
     parser = argparse.ArgumentParser(description="Check backend-specific environment health.")
     parser.add_argument("--backend", required=True, choices=BACKENDS)
     args = parser.parse_args()

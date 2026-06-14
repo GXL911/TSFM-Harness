@@ -4,7 +4,8 @@ Input mode:
     X[T,F] -> F independent GluonTS univariate series.
 
 Output:
-    GluonTS QuantileForecast objects -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+    GluonTS QuantileForecast objects
+    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
     Moirai2 treats multivariate data as independent univariate tasks; this
@@ -207,6 +208,26 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         self.context_length = context_length
         self.batch_size = batch_size
         self.freq = freq
+        self._PandasDataset = None
+        self._Moirai2Forecast = None
+        self._module = None
+
+    def load(self):
+        """Load and cache Uni2TS classes plus the Moirai2 module."""
+
+        if self._module is None:
+            PandasDataset, Moirai2Forecast, Moirai2Module = self._import_dependencies()
+            self._PandasDataset = PandasDataset
+            self._Moirai2Forecast = Moirai2Forecast
+            self._module = Moirai2Module.from_pretrained(self.model_id)
+        return self
+
+    def unload(self) -> None:
+        """Release cached Uni2TS classes and module references."""
+
+        self._PandasDataset = None
+        self._Moirai2Forecast = None
+        self._module = None
 
     def forecast(
         self,
@@ -214,9 +235,13 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
+        """Forecast each feature as an independent GluonTS univariate series."""
+
         prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
-        PandasDataset, Moirai2Forecast, Moirai2Module = self._import_dependencies()
+        self.load()
+        PandasDataset = self._PandasDataset
+        Moirai2Forecast = self._Moirai2Forecast
 
         timestamps = pd.date_range("2000-01-01", periods=prepared.X.shape[0], freq=self.freq)
         df = pd.DataFrame(prepared.X, index=timestamps, columns=prepared.feature_names)
@@ -225,7 +250,7 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         effective_context_length = min(int(self.context_length), prepared.X.shape[0])
 
         model = Moirai2Forecast(
-            module=Moirai2Module.from_pretrained(self.model_id),
+            module=self._module,
             prediction_length=prepared.pred_len,
             context_length=effective_context_length,
             target_dim=1,

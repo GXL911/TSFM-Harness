@@ -64,6 +64,21 @@ coverage_80: 0.722222
 width_80: 1.213862
 ```
 
+## Adapter metadata
+
+```text
+model_name = chronos2
+model_id = autogluon/chronos-2
+model_family = chronos2
+current_adapter_variant = autogluon_panel
+adapter_input_mode = feature_as_item_univariate
+input_contract = X[T,F] -> F item_id series
+environment = zero
+native_multivariate_mode = False
+uses_future_covariates = False
+point_forecast_source = backend_mean
+```
+
 ## Interpretation
 
 This result verifies that the v0.1 Chronos-2 adapter can:

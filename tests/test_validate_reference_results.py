@@ -11,7 +11,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def make_payload(result_file: str = "results/dummy.md"):
     return {
         "benchmark_name": "fake_holdout",
-        "input_contract": "X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])",
+        "input_contract": (
+            "X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, "
+            "quantiles[Q,H,F])"
+        ),
         "setup": {
             "T_full": 100,
             "F": 2,
@@ -47,6 +50,7 @@ def make_payload(result_file: str = "results/dummy.md"):
                     "coverage_80": 0.75,
                     "width_80": 3.0,
                 },
+                "point_forecast_source": "backend_mean",
                 "validated_versions": {
                     "dummy-package": "0.1.0",
                 },

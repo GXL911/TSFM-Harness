@@ -8,6 +8,7 @@ Run these before creating a tag or release archive.
 python scripts/collect_results.py
 python scripts/validate_reference_results.py
 python scripts/inspect_backend_modes.py
+python -m pip install -e ".[dev]"
 pytest
 ruff check .
 ```
@@ -93,9 +94,17 @@ results/summary_fake_holdout.md
 docs/envs.md
 ```
 
-Every reference result must include `adapter_input_mode` and `model_family_capabilities`.
+Every reference result must include `adapter_input_mode`, `model_family_capabilities`, and `point_forecast_source`. The validator also checks committed `results/*.md` metrics and optional `results/runs/*.json` artifacts when those run artifacts are present.
 
 ## Archive
+
+Preferred clean archive path when working from a copied folder or uploaded zip:
+
+```bash
+python scripts/make_release_zip.py --output ../benchmark_vX.Y.Z.zip
+```
+
+Git-based alternative after tagging:
 
 ```bash
 git tag vX.Y.Z

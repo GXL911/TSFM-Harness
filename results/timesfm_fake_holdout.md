@@ -81,6 +81,21 @@ coverage_80: 0.756944
 width_80: 1.345539
 ```
 
+## Adapter metadata
+
+```text
+model_name = timesfm
+model_id = google/timesfm-2.5-200m-transformers
+model_family = timesfm2_5
+current_adapter_variant = hf_transformers_univariate_list
+adapter_input_mode = feature_as_item_univariate
+input_contract = X[T,F] -> F univariate TimesFM series
+environment = zero-timesfm25
+native_multivariate_mode = False
+uses_future_covariates = False
+point_forecast_source = backend_mean
+```
+
 ## Interpretation
 
 This result verifies that the v0.2 TimesFM adapter can run through the same

@@ -84,7 +84,7 @@ the v0.6 `chronos2_direct` adapter.
 2. Does `predict_df(target=list[str])` work?
 3. Does `future_df` work for known future covariates?
 4. Does multi-target + `future_df` work?
-5. Can output be converted to `ForecastResult(mean[H,F], quantiles[Q,H,F])`?
+5. Can output be converted to `ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F])`?
 6. Which adapter variant should be implemented next?
 
 ## Micro-Experiments

@@ -4,7 +4,8 @@ Input mode:
     X[T,F] -> F univariate TimesFM `past_values` series.
 
 Output:
-    TimesFM mean/full predictions -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+    TimesFM mean/full predictions
+    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
     This adapter requires TimesFm2_5ModelForPrediction and rejects wrong model
@@ -189,6 +190,39 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         self.forecast_context_len = forecast_context_len
         self.device = device
         self.dtype = dtype
+        self._torch = None
+        self._model = None
+        self._device = None
+        self._torch_dtype = None
+
+    def load(self):
+        """Load and cache the validated Hugging Face TimesFM 2.5 model."""
+
+        if self._model is None:
+            torch, model_cls = self._import_dependencies()
+            torch_dtype = self._resolve_torch_dtype(torch)
+            model, loading_info = model_cls.from_pretrained(
+                self.model_id,
+                output_loading_info=True,
+            )
+            self._validate_loaded_model(model, loading_info)
+
+            device = self._resolve_device(torch)
+            model = model.to(torch_dtype).to(device).eval()
+
+            self._torch = torch
+            self._model = model
+            self._device = device
+            self._torch_dtype = torch_dtype
+        return self
+
+    def unload(self) -> None:
+        """Release cached model/device references."""
+
+        self._torch = None
+        self._model = None
+        self._device = None
+        self._torch_dtype = None
 
     def forecast(
         self,
@@ -196,19 +230,15 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
+        """Forecast each feature as an independent TimesFM univariate series."""
+
         prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
-        torch, model_cls = self._import_dependencies()
-
-        torch_dtype = self._resolve_torch_dtype(torch)
-        model, loading_info = model_cls.from_pretrained(
-            self.model_id,
-            output_loading_info=True,
-        )
-        self._validate_loaded_model(model, loading_info)
-
-        device = self._resolve_device(torch)
-        model = model.to(torch_dtype).to(device).eval()
+        self.load()
+        torch = self._torch
+        model = self._model
+        torch_dtype = self._torch_dtype
+        device = self._device
 
         source_quantiles = [float(q) for q in model.config.quantiles]
         requested_quantiles = _validate_timesfm_quantiles(prepared.quantiles, source_quantiles)

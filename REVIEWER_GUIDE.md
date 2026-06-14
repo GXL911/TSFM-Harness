@@ -1,6 +1,6 @@
 # Reviewer Guide
 
-TSFM-Harness is a small adapter harness for zero-shot time-series foundation models.
+TSFM-Harness is a small adapter harness for zero-shot time-series foundation models and non-trained classical baseline controls.
 This file is the shortest path for a 10-15 minute code review.
 
 ## 10-minute review path
@@ -8,26 +8,27 @@ This file is the shortest path for a 10-15 minute code review.
 Read these files in order:
 
 1. `README.md`
-2. `src/tsfm_lab/core/contracts.py`
-3. `src/tsfm_lab/core/result.py`
-4. `src/tsfm_lab/core/registry.py`
-5. `src/tsfm_lab/core/metadata.py`
-6. `src/tsfm_lab/adapters/_common.py`
-7. One adapter example: `src/tsfm_lab/adapters/timesfm_transformers.py`
-8. `src/tsfm_lab/benchmark/reference.py`
-9. `results/fake_holdout_reference.json`
-10. `scripts/validate_reference_results.py`
+2. `src/tsfm_lab/core/result.py`
+3. `src/tsfm_lab/core/registry.py`
+4. `src/tsfm_lab/adapters/baselines.py`
+5. One TSFM adapter example: `src/tsfm_lab/adapters/timesfm_transformers.py`
+6. `results/summary_fake_holdout.md`
 
-Optional follow-up:
+That is enough for a first pass. For a deeper review, add:
 
-- `docs/developer_guide.md`
+- `src/tsfm_lab/core/contracts.py`
+- `src/tsfm_lab/core/metadata.py`
+- `src/tsfm_lab/adapters/_common.py`
+- `src/tsfm_lab/benchmark/reference.py`
+- `results/fake_holdout_reference.json`
+- `scripts/validate_reference_results.py`
 - `docs/model_capability_matrix.md`
 - `docs/envs.md`
 
 ## Core contract
 
 ```text
-X[T,F] -> ForecastResult(mean[H,F], quantiles[Q,H,F])
+X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F])
 ```
 
 The public API stays small:
@@ -40,6 +41,9 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 
 | Backend | Adapter input mode | Native multivariate used? |
 |---|---|---|
+| `last_value` | `native_multivariate` | rule-based same-shape control |
+| `seasonal_naive` | `native_multivariate` | rule-based same-shape control |
+| `moving_average` | `native_multivariate` | rule-based same-shape control |
 | `chronos2` | `feature_as_item_univariate` | no |
 | `chronos2_direct` | `native_multivariate` | yes |
 | `timesfm` | `feature_as_item_univariate` | no |
@@ -49,6 +53,16 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 For details on why native multivariate backends such as `toto2` and
 `chronos2_direct` are not directly comparable to feature-as-item backends as a
 pure leaderboard entry, see `docs/native_multivariate_notes.md`.
+
+Baseline controls are deliberately non-trained. They do not introduce a
+train/validation split, learned parameters, or a real-data protocol. They verify
+that classical controls and TSFM adapters share the same `ForecastResult`
+contract, metadata keys, reference registry, and metric pipeline.
+
+The key review question is not whether these baselines are strong. The key
+question is whether a rule baseline and a TSFM backend are normalized into the
+same auditable result object without special-case evaluation code.
+
 
 ## What to verify
 
@@ -72,7 +86,8 @@ Heavy dependencies should only be imported inside adapter runtime paths, not fro
 Every adapter must return:
 
 ```text
-ForecastResult.mean      [H,F]
+ForecastResult.point     [H,F]
+ForecastResult.mean      [H,F] legacy alias for point
 ForecastResult.quantiles [Q,H,F]
 ```
 
@@ -116,3 +131,4 @@ source of truth for contracts or schema validation.
 - Not a real-world model-quality leaderboard.
 - Not evidence that synthetic fake-data metrics imply real-world superiority.
 - Not a single-environment install for all backends; backend environments are isolated.
+- Not a supervised learned-baseline benchmark yet; MLP/DLinear/NLinear require a future real-data training protocol.

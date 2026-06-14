@@ -3,6 +3,18 @@ from typing import Any
 
 
 FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
+    "last_value": (
+        "tsfm_lab.adapters.baselines",
+        "LastValueForecaster",
+    ),
+    "seasonal_naive": (
+        "tsfm_lab.adapters.baselines",
+        "SeasonalNaiveForecaster",
+    ),
+    "moving_average": (
+        "tsfm_lab.adapters.baselines",
+        "MovingAverageForecaster",
+    ),
     "chronos2": (
         "tsfm_lab.adapters.chronos2_autogluon",
         "Chronos2AutoGluonForecaster",
@@ -27,6 +39,8 @@ FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
 
 
 def get_forecaster(model_name: str, **kwargs: Any):
+    """Instantiate a registered forecaster by stable public model name."""
+
     if model_name not in FORECASTER_REGISTRY:
         available = ", ".join(sorted(FORECASTER_REGISTRY))
         raise ValueError(
@@ -47,6 +61,8 @@ def forecast_zero_shot(
     model_name="chronos2",
     **forecaster_kwargs: Any,
 ):
+    """Convenience wrapper around ``get_forecaster(...).forecast(...)``."""
+
     forecaster = get_forecaster(model_name, **forecaster_kwargs)
 
     return forecaster.forecast(

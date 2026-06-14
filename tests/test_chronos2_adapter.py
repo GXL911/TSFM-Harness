@@ -49,6 +49,7 @@ def test_from_autogluon_forecast_converts_to_forecast_result():
     np.testing.assert_allclose(result.quantiles[1], [[1.5, 10.5], [2.5, 20.5]])
     assert result.metadata["uses_future_covariates"] is False
     assert result.metadata["native_multivariate_mode"] is False
+    assert result.metadata["model_id"] == "autogluon/chronos-2"
     assert result.metadata["pred_len"] == 2
     assert result.metadata["requested_quantiles"] == [0.1, 0.9]
 

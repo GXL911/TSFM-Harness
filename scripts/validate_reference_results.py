@@ -5,6 +5,8 @@ from tsfm_lab.benchmark.reference import validate_reference_results
 
 
 def main() -> None:
+    """CLI wrapper for validating reference JSON, result files, and summary."""
+
     parser = argparse.ArgumentParser(description="Validate reference benchmark result files.")
     parser.add_argument(
         "--reference",

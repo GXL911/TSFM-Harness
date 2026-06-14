@@ -35,12 +35,15 @@ def test_write_markdown_report(tmp_path):
             "rmse": 0.2,
         },
         result_metadata={
+            "backend": "autogluon",
+            "model_id": "autogluon/chronos-2",
             "model_family": "chronos2",
             "current_adapter_variant": "autogluon_panel",
             "adapter_input_mode": "feature_as_item_univariate",
             "input_contract": "X[T,F] -> F item_id series",
             "native_multivariate_mode": False,
             "uses_future_covariates": False,
+            "point_forecast_source": "backend_mean",
         },
     )
 
@@ -49,5 +52,8 @@ def test_write_markdown_report(tmp_path):
     assert "chronos2" in text
     assert "mae: 0.100000" in text
     assert "rmse: 0.200000" in text
+    assert "backend = autogluon" in text
+    assert "model_id = autogluon/chronos-2" in text
     assert "adapter_input_mode = feature_as_item_univariate" in text
     assert "input_contract = X[T,F] -> F item_id series" in text
+    assert "point_forecast_source = backend_mean" in text

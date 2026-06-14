@@ -9,6 +9,8 @@ def plot_feature_forecast(
     lower: float = 0.1,
     upper: float = 0.9,
 ):
+    """Plot one feature's history, point forecast, and optional quantile interval."""
+
     try:
         import matplotlib.pyplot as plt
     except ImportError as exc:
@@ -20,7 +22,8 @@ def plot_feature_forecast(
     result.validate()
 
     T, F = X.shape
-    H = result.mean.shape[0]
+    point = result.point
+    H = point.shape[0]
 
     if not 0 <= feature_id < F:
         raise ValueError(f"feature_id must be in [0, {F - 1}], got {feature_id}.")
@@ -31,7 +34,7 @@ def plot_feature_forecast(
 
     plt.figure(figsize=(12, 4))
     plt.plot(hist_x, X[hist_start:T, feature_id], label="history")
-    plt.plot(fut_x, result.mean[:, feature_id], label="forecast mean")
+    plt.plot(fut_x, point[:, feature_id], label="forecast point")
 
     if lower in result.quantile_levels and upper in result.quantile_levels:
         lower_idx = result.quantile_levels.index(lower)

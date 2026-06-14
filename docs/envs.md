@@ -7,6 +7,7 @@ backend dependencies do not currently fit cleanly into one Python environment.
 
 | Backend | Extra | Validated Env | Key Packages | Status |
 |---|---|---|---|---|
+| Classical baselines | base install | `core` | `numpy` only | validated |
 | Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
 | Chronos2 Direct | `.[chronos2_direct]` | `zero-chronos2-direct` | `chronos-forecasting==2.2.2`, `transformers==4.57.6`, `torch==2.12.0` | validated |
 | TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
@@ -52,6 +53,27 @@ transformers == 5.6.2
 Installing all backend extras into the same environment is not a v0 goal. Keep
 backend validation isolated unless a combined environment has been explicitly
 validated.
+
+
+## Classical Baseline Controls
+
+Environment:
+
+```bash
+python -m pip install -e .
+```
+
+Validated baseline adapters:
+
+```text
+last_value
+seasonal_naive
+moving_average
+```
+
+These adapters use only the core harness dependencies and require no backend-specific
+model environment. They are non-trained sanity controls for the shared
+`ForecastResult` contract and fake-holdout metric pipeline.
 
 ## Chronos-2 Validation
 
@@ -191,6 +213,7 @@ python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
 Expected adapter metadata:
 
 ```text
+python = 3.12.13
 model_id = Datadog/Toto-2.0-4m
 adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> target[1,F,T]
@@ -249,6 +272,7 @@ python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 
 Expected adapter metadata:
 
 ```text
+python = 3.11.15
 model_id = amazon/chronos-2
 adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> inputs=[X.T.copy()]

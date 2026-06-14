@@ -5,6 +5,8 @@ from tsfm_lab.benchmark.reference import generate_summary, load_reference_result
 
 
 def main() -> None:
+    """Generate the committed fake-holdout Markdown summary."""
+
     parser = argparse.ArgumentParser(
         description="Generate fake-holdout benchmark summary from reference JSON."
     )

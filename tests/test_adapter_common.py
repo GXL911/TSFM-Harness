@@ -42,6 +42,7 @@ def test_build_adapter_result_adds_standard_metadata_and_validates_shapes():
 
     assert result.metadata["backend"] == "dummy_backend"
     assert result.metadata["adapter_input_mode"] == FEATURE_AS_ITEM_UNIVARIATE
+    assert result.metadata["point_forecast_source"] == "backend_mean"
     assert result.metadata["pred_len"] == 2
 
 

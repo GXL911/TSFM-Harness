@@ -7,6 +7,8 @@ REFERENCE_PATH = Path("results/fake_holdout_reference.json")
 
 
 def main() -> None:
+    """Print a compact table of registered backend input modes."""
+
     payload = load_reference_results(REFERENCE_PATH)
     rows = build_backend_mode_rows(payload)
 

@@ -93,9 +93,18 @@ def build_adapter_result(
     model_family: str,
     current_adapter_variant: str,
     model_id: str | None = None,
+    point_forecast_source: str = "backend_mean",
     **metadata_extra: Any,
 ) -> ForecastResult:
-    """Build a ``ForecastResult`` with standardized adapter metadata."""
+    """Build a ``ForecastResult`` with standardized adapter metadata.
+
+    ``ForecastResult.mean`` remains the backward-compatible storage field, but
+    adapter authors must record where that point forecast came from. For
+    probabilistic-only backends this is often ``q0.5_median`` rather than a
+    statistical expectation.
+    """
+
+    metadata_extra.setdefault("point_forecast_source", point_forecast_source)
 
     metadata = make_adapter_metadata(
         backend=backend,

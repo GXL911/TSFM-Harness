@@ -4,7 +4,8 @@ Input mode:
     X[T,F] -> F AutoGluon item_id univariate series.
 
 Output:
-    AutoGluon prediction dataframe -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+    AutoGluon prediction dataframe
+    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
     This adapter does not expose Chronos2Pipeline direct multivariate or
@@ -22,6 +23,9 @@ from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_inp
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.result import ForecastResult
+
+
+DEFAULT_CHRONOS2_AUTOGLUON_MODEL_ID = "autogluon/chronos-2"
 
 
 class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
@@ -46,6 +50,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
 
     def __init__(
         self,
+        model_id: str = DEFAULT_CHRONOS2_AUTOGLUON_MODEL_ID,
         freq: str = "h",
         preset: str = "chronos2",
         eval_metric: str = "WQL",
@@ -54,6 +59,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         path: str | Path | None = None,
         temp_dir: str | Path | None = None,
     ) -> None:
+        self.model_id = model_id
         self.freq = freq
         self.preset = preset
         self.eval_metric = eval_metric
@@ -68,6 +74,8 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
+        """Fit the AutoGluon Chronos-2 preset on the context panel and predict."""
+
         prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
 
         ts_data = self._to_autogluon_panel(
@@ -270,7 +278,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=feature_names,
             backend="autogluon",
-            model_id=None,
+            model_id=self.model_id,
             adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
             input_contract="X[T,F] -> F item_id series",
             uses_future_covariates=False,

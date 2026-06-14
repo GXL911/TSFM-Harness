@@ -11,8 +11,15 @@ class ForecastResult:
 
     Shape contract
     --------------
+    point:
+        [H, F]. Canonical point forecast exposed through the ``point`` property.
+
     mean:
-        [H, F]
+        [H, F]. Backward-compatible storage field and legacy alias for
+        ``point``. This is not guaranteed to be a statistical expectation:
+        some probabilistic backends expose q0.5/median as their central point
+        forecast. Check ``metadata['point_forecast_source']`` before making
+        statistical claims about this field.
 
     quantiles:
         [Q, H, F]
@@ -28,7 +35,21 @@ class ForecastResult:
     feature_names: list[str]
     metadata: dict[str, Any]
 
+    @property
+    def point(self) -> np.ndarray:
+        """Canonical point forecast with shape [H, F].
+
+        This property intentionally returns ``mean`` for backward
+        compatibility. New code should prefer ``result.point`` and inspect
+        ``result.metadata['point_forecast_source']`` to distinguish a backend
+        mean from a q0.5/median-derived central forecast.
+        """
+
+        return self.mean
+
     def validate(self) -> None:
+        """Validate array ranks, aligned dimensions, finite values, and quantile levels."""
+
         if not isinstance(self.mean, np.ndarray):
             raise TypeError("mean must be a numpy array.")
 

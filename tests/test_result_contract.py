@@ -127,3 +127,17 @@ def test_forecast_result_rejects_unsorted_quantiles():
 
     with pytest.raises(ValueError, match="quantile_levels must be sorted"):
         result.validate()
+
+
+def test_forecast_result_point_property_is_backward_compatible_alias():
+    mean = np.zeros((2, 1), dtype=np.float32)
+    result = ForecastResult(
+        mean=mean,
+        quantiles=np.zeros((1, 2, 1), dtype=np.float32),
+        quantile_levels=[0.5],
+        model_name="dummy",
+        feature_names=["target"],
+        metadata={"point_forecast_source": "q0.5_median"},
+    )
+
+    assert result.point is mean

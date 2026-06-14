@@ -5,7 +5,7 @@ Input mode:
 
 Output:
     Chronos2 quantiles[0][F,H,Q] and mean[0][F,H]
-    -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
     This adapter uses the direct tensor/list Chronos2Pipeline API.
@@ -107,6 +107,23 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
         self.model_id = model_id
         self.device_map = device_map
         self.batch_size = batch_size
+        self._pipeline = None
+
+    def load(self):
+        """Load and cache the Chronos2Pipeline for repeated forecasts."""
+
+        if self._pipeline is None:
+            Chronos2Pipeline = _lazy_import_chronos2()
+            self._pipeline = Chronos2Pipeline.from_pretrained(
+                self.model_id,
+                device_map=self.device_map,
+            )
+        return self
+
+    def unload(self) -> None:
+        """Release the cached Chronos2Pipeline reference."""
+
+        self._pipeline = None
 
     def forecast(
         self,
@@ -114,17 +131,15 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ):
+        """Run the direct tensor/list Chronos2 multivariate prediction path."""
+
         prepared = prepare_forecast_input(
             X=X,
             quantiles=quantiles,
             pred_len=pred_len,
         )
 
-        Chronos2Pipeline = _lazy_import_chronos2()
-        pipeline = Chronos2Pipeline.from_pretrained(
-            self.model_id,
-            device_map=self.device_map,
-        )
+        pipeline = self.load()._pipeline
 
         chronos_input = np.asarray(prepared.X.T, dtype=np.float32).copy()
 

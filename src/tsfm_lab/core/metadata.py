@@ -19,8 +19,15 @@ def make_adapter_metadata(
     model_family: str,
     current_adapter_variant: str,
     model_id: str | None = None,
+    point_forecast_source: str = "backend_mean",
     **extra: Any,
 ) -> dict[str, Any]:
+    """Build standardized metadata recorded on every ``ForecastResult``.
+
+    The shared keys are intentionally machine-checkable so reference validators,
+    result artifacts, and docs can agree on adapter semantics.
+    """
+
     if adapter_input_mode not in VALID_ADAPTER_INPUT_MODES:
         raise ValueError(
             f"Invalid adapter_input_mode={adapter_input_mode!r}. "
@@ -36,6 +43,7 @@ def make_adapter_metadata(
         "native_multivariate_mode": native_multivariate_mode,
         "model_family": model_family,
         "current_adapter_variant": current_adapter_variant,
+        "point_forecast_source": point_forecast_source,
     }
     metadata.update(extra)
     return metadata

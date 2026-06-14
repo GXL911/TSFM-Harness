@@ -62,6 +62,8 @@ def validate_X(X) -> np.ndarray:
 
 
 def validate_quantiles(quantiles) -> list[float]:
+    """Normalize quantile levels into a sorted unique list in the open interval (0, 1)."""
+
     qs = sorted(float(q) for q in quantiles)
 
     if len(qs) == 0:
@@ -77,6 +79,8 @@ def validate_quantiles(quantiles) -> list[float]:
 
 
 def validate_pred_len(pred_len: int, T: int) -> int:
+    """Validate a positive forecast horizon that leaves at least one context row."""
+
     if isinstance(pred_len, bool):
         raise ValueError("pred_len must be a positive integer, not bool.")
 

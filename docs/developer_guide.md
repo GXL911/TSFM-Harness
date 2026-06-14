@@ -13,11 +13,12 @@ X: [T, F]
 Every backend returns `ForecastResult`:
 
 ```text
-ForecastResult.mean:      [H, F]
+ForecastResult.point:     [H, F]
+ForecastResult.mean:      [H, F] legacy alias for point
 ForecastResult.quantiles: [Q, H, F]
 ```
 
-Backend-specific objects must not leak into the public API.
+Backend-specific objects must not leak into the public API. `ForecastResult.mean` is retained for backward compatibility, but adapter authors must set `metadata["point_forecast_source"]` because some backends expose q0.5/median instead of a statistical expectation.
 
 ## 2. Adapter input modes
 
@@ -65,9 +66,10 @@ uses_future_covariates
 native_multivariate_mode
 model_family
 current_adapter_variant
+point_forecast_source
 ```
 
-Use `tsfm_lab.core.metadata.make_adapter_metadata(...)` to build this consistently.
+Use `tsfm_lab.core.metadata.make_adapter_metadata(...)` through `tsfm_lab.adapters._common.build_adapter_result(...)` to build this consistently. Use `point_forecast_source="backend_mean"` only when the backend exposes a true point/mean forecast; use values such as `q0.5_median` or `forecast.quantile(0.5)` when the central forecast is median-derived.
 Shared contract constants live in `tsfm_lab.core.contracts`; do not duplicate
 adapter-mode or reference-schema constants inside scripts.
 
@@ -122,4 +124,4 @@ result_file
 status
 ```
 
-The fake holdout benchmark is an adapter sanity check, not a general model leaderboard.
+The fake holdout benchmark is an adapter sanity check, not a general model leaderboard. The validator checks committed result Markdown files, optional `results/runs/*.json` artifacts if present, and documented backend environment/version evidence.

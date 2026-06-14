@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from tsfm_lab.core.contracts import (
+    CORE_METADATA_KEYS,
     FAKE_HOLDOUT_BENCHMARK_NAME,
     REQUIRED_CAPABILITY_FIELDS,
     REQUIRED_METRICS,
@@ -22,6 +23,8 @@ from tsfm_lab.core.contracts import (
 
 
 def load_reference_results(path: Path) -> dict[str, Any]:
+    """Load the reference-result JSON registry and check its top-level shape."""
+
     with path.open("r", encoding="utf-8") as f:
         payload = json.load(f)
 
@@ -35,10 +38,14 @@ def load_reference_results(path: Path) -> dict[str, Any]:
 
 
 def format_float(value: float) -> str:
+    """Format reference metric values with the committed six-decimal convention."""
+
     return f"{value:.6f}"
 
 
 def make_markdown_table(results: list[dict[str, Any]]) -> str:
+    """Render the reference metric table used in ``summary_fake_holdout.md``."""
+
     header = [
         "Model",
         "Backend",
@@ -50,6 +57,7 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
         "Mean pinball",
         "Coverage 80",
         "Width 80",
+        "Point source",
     ]
 
     lines = [
@@ -72,6 +80,7 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
             format_float(metrics["mean_pinball_loss"]),
             format_float(metrics["coverage_80"]),
             format_float(metrics["width_80"]),
+            item.get("point_forecast_source", "unknown"),
         ]
 
         lines.append("| " + " | ".join(row) + " |")
@@ -80,6 +89,8 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
 
 
 def make_capability_notes(results: list[dict[str, Any]]) -> str:
+    """Render adapter-mode and model-family capability notes for the summary."""
+
     lines = []
 
     for item in results:
@@ -136,6 +147,8 @@ def make_ranked_notes(results: list[dict[str, Any]]) -> str:
 
 
 def make_environment_table(results: list[dict[str, Any]]) -> str:
+    """Render the validated environment/version matrix for reference results."""
+
     lines = [
         "| Model | Environment | Validated versions |",
         "|---|---|---|",
@@ -176,6 +189,8 @@ def build_backend_mode_rows(payload: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def generate_summary(payload: dict[str, Any]) -> str:
+    """Generate the canonical fake-holdout summary from the JSON registry."""
+
     setup = payload["setup"]
     results = payload["results"]
 
@@ -190,8 +205,8 @@ def generate_summary(payload: dict[str, Any]) -> str:
         "results/fake_holdout_reference.json",
         "```",
         "",
-        "It summarizes the frozen fake-data holdout baselines for the currently supported "
-        "zero-shot forecasting backends.",
+        "It summarizes the frozen fake-data holdout controls for non-trained "
+        "classical baselines and the currently supported zero-shot TSFM adapters.",
         "",
         "## Input contract",
         "",
@@ -257,7 +272,252 @@ def _require_fields(item: dict[str, Any], required: set[str], *, label: str) -> 
         raise ValueError(f"{label} is missing required fields: {missing}.")
 
 
+def _extract_markdown_section(text: str, heading: str) -> str:
+    marker = f"## {heading}"
+    start = text.find(marker)
+    if start < 0:
+        raise ValueError(f"Markdown result file is missing section {marker!r}.")
+
+    body_start = text.find("\n", start)
+    if body_start < 0:
+        return ""
+
+    next_heading = text.find("\n## ", body_start + 1)
+    if next_heading < 0:
+        return text[body_start:]
+
+    return text[body_start:next_heading]
+
+
+def _extract_first_text_block(section: str) -> str:
+    start_marker = "```text"
+    start = section.find(start_marker)
+    if start < 0:
+        raise ValueError("Markdown section is missing a ```text block.")
+
+    body_start = section.find("\n", start)
+    end = section.find("```", body_start + 1)
+    if body_start < 0 or end < 0:
+        raise ValueError("Markdown ```text block is not closed.")
+
+    return section[body_start + 1 : end]
+
+
+def _parse_key_value_block(block: str) -> dict[str, str]:
+    parsed: dict[str, str] = {}
+
+    for raw_line in block.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        if ":" in line:
+            key, value = line.split(":", 1)
+        elif "=" in line:
+            key, value = line.split("=", 1)
+        else:
+            continue
+
+        parsed[key.strip()] = value.strip()
+
+    return parsed
+
+
+def _assert_close(
+    *,
+    observed: float,
+    expected: float,
+    label: str,
+    tolerance: float = 5e-6,
+) -> None:
+    if abs(observed - expected) > tolerance:
+        raise ValueError(
+            f"{label} mismatch: markdown/run value {observed} != "
+            f"reference value {expected}."
+        )
+
+
+def _should_deep_validate_result_file(result_file: Path, repo_root: Path) -> bool:
+    try:
+        rel_parts = result_file.relative_to(repo_root).parts
+    except ValueError:
+        return False
+
+    return len(rel_parts) >= 2 and rel_parts[0] == "results" and result_file.suffix == ".md"
+
+
+def _validate_result_markdown(item: dict[str, Any], *, result_file: Path, repo_root: Path) -> None:
+    """Validate frozen Markdown result files against reference JSON.
+
+    This intentionally only applies to committed files under ``results/*.md``.
+    Unit tests may point dummy payloads at README.md, and those should only
+    exercise schema/path validation.
+    """
+
+    if not _should_deep_validate_result_file(result_file, repo_root):
+        return
+
+    text = result_file.read_text(encoding="utf-8")
+
+    metrics_section = _extract_markdown_section(text, "Results")
+    metrics_block = _extract_first_text_block(metrics_section)
+    markdown_metrics = _parse_key_value_block(metrics_block)
+
+    for metric_name, expected in item["metrics"].items():
+        if metric_name not in markdown_metrics:
+            raise ValueError(
+                f"{item['result_file']} is missing metric {metric_name!r} "
+                "in its ## Results block."
+            )
+        observed = float(markdown_metrics[metric_name])
+        _assert_close(
+            observed=observed,
+            expected=float(expected),
+            label=f"{item['result_file']}::{metric_name}",
+        )
+
+    required_literals = [
+        item["model_name"],
+        item["environment"],
+        item["adapter_input_mode"],
+        item.get("point_forecast_source", ""),
+    ]
+
+    model_id = item.get("model_id")
+    if model_id:
+        required_literals.append(model_id)
+
+    for literal in required_literals:
+        if literal and literal not in text:
+            raise ValueError(
+                f"{item['result_file']} does not contain required reference literal "
+                f"{literal!r}."
+            )
+
+
+def _is_runtime_version_key(key: str) -> bool:
+    return key in {
+        "device",
+        "device_map",
+        "cuda_available",
+        "uses_predict_df",
+        "uses_future_covariates",
+    }
+
+
+def _validate_env_docs_versions(item: dict[str, Any], *, repo_root: Path) -> None:
+    result_file = repo_root / item.get("result_file", "")
+    if not _should_deep_validate_result_file(result_file, repo_root):
+        return
+
+    env_doc = repo_root / "docs" / "envs.md"
+    if not env_doc.exists():
+        return
+
+    text = env_doc.read_text(encoding="utf-8")
+
+    environment = item["environment"]
+    if environment not in text:
+        raise ValueError(f"docs/envs.md does not mention environment {environment!r}.")
+
+    for key, value in item.get("validated_versions", {}).items():
+        if _is_runtime_version_key(key) or isinstance(value, bool):
+            continue
+
+        value_text = str(value)
+        patterns = [
+            f"{key}=={value_text}",
+            f"{key}: {value_text}",
+            f"{key} = {value_text}",
+            f"{key}: `{value_text}`",
+            f"{key} = `{value_text}`",
+            value_text,
+        ]
+        if not any(pattern in text for pattern in patterns):
+            raise ValueError(
+                "docs/envs.md does not appear to document validated version "
+                f"{key}={value_text!r} for model {item['model_name']!r}."
+            )
+
+
+def _validate_matching_run_artifacts(
+    item: dict[str, Any],
+    *,
+    repo_root: Path,
+    setup: dict[str, Any],
+) -> None:
+    runs_dir = repo_root / "results" / "runs"
+    if not runs_dir.exists():
+        return
+
+    stem = (
+        f"{item['model_name']}_fake_T{setup['T_full']}_F{setup['F']}_"
+        f"H{setup['H']}_seed{setup['seed']}"
+    )
+
+    run_json = runs_dir / f"{stem}.json"
+    if not run_json.exists():
+        return
+
+    payload = json.loads(run_json.read_text(encoding="utf-8"))
+
+    expected_fields = {
+        "model_name": item["model_name"],
+        "T": setup["T_full"],
+        "F": setup["F"],
+        "H": setup["H"],
+        "seed": setup["seed"],
+        "quantiles": setup["quantiles"],
+    }
+
+    for key, expected in expected_fields.items():
+        observed = payload.get(key)
+        if observed != expected:
+            raise ValueError(
+                f"{run_json} field {key!r} mismatch: {observed!r} != {expected!r}."
+            )
+
+    scores = payload.get("scores")
+    if not isinstance(scores, dict):
+        raise ValueError(f"{run_json} must contain a scores dict.")
+
+    for metric_name, expected in item["metrics"].items():
+        if metric_name not in scores:
+            raise ValueError(f"{run_json} is missing score {metric_name!r}.")
+        _assert_close(
+            observed=float(scores[metric_name]),
+            expected=float(expected),
+            label=f"{run_json}::{metric_name}",
+        )
+
+    metadata = payload.get("result_metadata")
+    if not isinstance(metadata, dict):
+        raise ValueError(f"{run_json} must contain a result_metadata dict.")
+
+    missing_metadata = sorted(CORE_METADATA_KEYS - set(metadata))
+    if missing_metadata:
+        raise ValueError(
+            f"{run_json} result_metadata is missing core keys: {missing_metadata}."
+        )
+
+    comparable_metadata = {
+        "adapter_input_mode": item["adapter_input_mode"],
+        "point_forecast_source": item.get("point_forecast_source"),
+        "model_id": item.get("model_id"),
+    }
+    for key, expected in comparable_metadata.items():
+        if expected is None:
+            continue
+        if metadata.get(key) != expected:
+            raise ValueError(
+                f"{run_json} result_metadata.{key} mismatch: "
+                f"{metadata.get(key)!r} != {expected!r}."
+            )
+
+
 def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> None:
+    """Validate reference registry schema, result files, docs, and optional run artifacts."""
+
     _require_fields(payload, REQUIRED_REFERENCE_TOP_LEVEL_FIELDS, label="reference payload")
 
     if payload["benchmark_name"] != FAKE_HOLDOUT_BENCHMARK_NAME:
@@ -337,12 +597,18 @@ def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> N
         if not result_file.exists():
             raise ValueError(f"{label}.result_file does not exist: {item['result_file']}.")
 
+        _validate_result_markdown(item, result_file=result_file, repo_root=repo_root)
+        _validate_env_docs_versions(item, repo_root=repo_root)
+        _validate_matching_run_artifacts(item, repo_root=repo_root, setup=payload["setup"])
+
 
 def validate_summary_is_current(
     *,
     payload: dict[str, Any],
     summary_path: Path,
 ) -> None:
+    """Fail if the committed Markdown summary differs from generated content."""
+
     expected = generate_summary(payload)
 
     if not summary_path.exists():
@@ -363,6 +629,8 @@ def validate_reference_results(
     summary_path: Path,
     repo_root: Path,
 ) -> None:
+    """Validate the reference JSON and generated Markdown summary as one contract."""
+
     payload = load_reference_results(reference_path)
     validate_reference_payload(payload, repo_root=repo_root)
     validate_summary_is_current(payload=payload, summary_path=summary_path)

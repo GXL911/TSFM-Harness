@@ -92,6 +92,14 @@ def test_evaluate_forecast_returns_expected_scores():
     assert scores["width_80"] == pytest.approx(2.0)
 
 
+def test_evaluate_forecast_error_uses_point_contract_language():
+    result = make_result()
+    y_true = np.zeros((3, 2), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="result.point shape"):
+        evaluate_forecast(y_true, result)
+
+
 def test_evaluate_forecast_rejects_y_true_shape_mismatch():
     result = make_result()
     y_true = np.zeros((3, 2), dtype=np.float32)

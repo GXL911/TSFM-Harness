@@ -4,7 +4,8 @@ Input mode:
     X[T,F] -> target[1,F,T] native multivariate tensor.
 
 Output:
-    Toto2 quantiles[9,1,F,H] -> ForecastResult(mean[H,F], quantiles[Q,H,F]).
+    Toto2 quantiles[9,1,F,H]
+    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
     This is the first native_multivariate backend in TSFM-Harness.
@@ -201,6 +202,35 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         self.dtype = dtype
         self.decode_block_size = decode_block_size
         self.has_missing_values = has_missing_values
+        self._torch = None
+        self._model = None
+        self._device = None
+        self._torch_dtype = None
+
+    def load(self):
+        """Load and cache the Toto2 model after validating its quantile knots."""
+
+        if self._model is None:
+            torch, Toto2Model = _lazy_import_toto2()
+            device = _resolve_device(self.device, torch)
+            torch_dtype = _resolve_dtype(self.dtype, torch)
+            model = Toto2Model.from_pretrained(self.model_id, map_location=device)
+            model = model.to(device).eval()
+            _validate_toto2_model_quantiles(model)
+
+            self._torch = torch
+            self._model = model
+            self._device = device
+            self._torch_dtype = torch_dtype
+        return self
+
+    def unload(self) -> None:
+        """Release cached Toto2 model/device references."""
+
+        self._torch = None
+        self._model = None
+        self._device = None
+        self._torch_dtype = None
 
     def forecast(
         self,
@@ -208,6 +238,8 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         quantiles: list[float],
         pred_len: int,
     ):
+        """Run Toto2 native multivariate forecasting on a patch-aligned context."""
+
         prepared = prepare_forecast_input(
             X=X,
             quantiles=quantiles,
@@ -216,15 +248,11 @@ class Toto2Forecaster(BaseZeroShotForecaster):
 
         _validate_toto2_requested_quantiles(prepared.quantiles)
 
-        torch, Toto2Model = _lazy_import_toto2()
-
-        device = _resolve_device(self.device, torch)
-        torch_dtype = _resolve_dtype(self.dtype, torch)
-
-        model = Toto2Model.from_pretrained(self.model_id, map_location=device)
-        model = model.to(device).eval()
-
-        _validate_toto2_model_quantiles(model)
+        self.load()
+        torch = self._torch
+        model = self._model
+        device = self._device
+        torch_dtype = self._torch_dtype
 
         patch_size = int(getattr(model.config, "patch_size", TOTO2_CONTEXT_PATCH_SIZE))
         context_X, effective_context_len = _trim_context_to_patch_multiple(

@@ -4,10 +4,14 @@ from tsfm_lab.core.result import ForecastResult
 
 
 def mae(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    """Mean absolute error for two aligned ``[H, F]`` arrays."""
+
     return float(np.mean(np.abs(y_true - y_pred)))
 
 
 def rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    """Root mean squared error for two aligned ``[H, F]`` arrays."""
+
     return float(np.sqrt(np.mean((y_true - y_pred) ** 2)))
 
 
@@ -34,6 +38,8 @@ def mean_pinball_loss(
     y_true: np.ndarray,
     result: ForecastResult,
 ) -> float:
+    """Average pinball loss across every quantile channel in ``result``."""
+
     losses = []
 
     for qi, q in enumerate(result.quantile_levels):
@@ -54,6 +60,8 @@ def interval_coverage(
     lower: float = 0.1,
     upper: float = 0.9,
 ) -> float:
+    """Fraction of observations inside the requested prediction interval."""
+
     if lower not in result.quantile_levels:
         raise ValueError(f"lower={lower} not found in quantile_levels={result.quantile_levels}")
 
@@ -75,6 +83,8 @@ def interval_width(
     lower: float = 0.1,
     upper: float = 0.9,
 ) -> float:
+    """Average width of the requested prediction interval."""
+
     if lower not in result.quantile_levels:
         raise ValueError(f"lower={lower} not found in quantile_levels={result.quantile_levels}")
 
@@ -111,16 +121,19 @@ def evaluate_forecast(
     y_true: np.ndarray,
     result: ForecastResult,
 ) -> dict[str, float]:
-    result.validate()
+    """Compute the standard fake-holdout score set for a forecast result."""
 
-    if y_true.shape != result.mean.shape:
+    result.validate()
+    point = result.point
+
+    if y_true.shape != point.shape:
         raise ValueError(
-            f"y_true shape {y_true.shape} must match result.mean shape {result.mean.shape}."
+            f"y_true shape {y_true.shape} must match result.point shape {point.shape}."
         )
 
     scores = {
-        "mae": mae(y_true, result.mean),
-        "rmse": rmse(y_true, result.mean),
+        "mae": mae(y_true, point),
+        "rmse": rmse(y_true, point),
         "mean_pinball_loss": mean_pinball_loss(y_true, result),
     }
 

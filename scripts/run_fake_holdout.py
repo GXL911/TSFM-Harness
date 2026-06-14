@@ -8,6 +8,8 @@ from tsfm_lab.evaluation.metrics import evaluate_forecast
 
 
 def parse_quantiles(raw: str) -> list[float]:
+    """Parse comma-separated quantile levels from the CLI."""
+
     return [float(x.strip()) for x in raw.split(",") if x.strip()]
 
 
@@ -23,12 +25,18 @@ def write_markdown_report(
     scores: dict[str, float],
     result_metadata: dict[str, Any],
 ) -> None:
+    """Write a human-readable run artifact matching the JSON scores/metadata."""
+
+    backend = result_metadata.get("backend", "unknown")
+    model_id = result_metadata.get("model_id", "unknown")
     adapter_input_mode = result_metadata.get("adapter_input_mode", "unknown")
     input_contract = result_metadata.get("input_contract", "unknown")
     native_multivariate_mode = result_metadata.get("native_multivariate_mode", "unknown")
     uses_future_covariates = result_metadata.get("uses_future_covariates", "unknown")
     model_family = result_metadata.get("model_family", "unknown")
     adapter_variant = result_metadata.get("current_adapter_variant", "unknown")
+    point_forecast_source = result_metadata.get("point_forecast_source", "unknown")
+    training_mode = result_metadata.get("training_mode")
 
     lines = [
         f"# {model_name} Fake Holdout Run",
@@ -58,12 +66,16 @@ def write_markdown_report(
             "## Adapter metadata",
             "",
             "```text",
+            f"backend = {backend}",
+            f"model_id = {model_id}",
             f"model_family = {model_family}",
             f"current_adapter_variant = {adapter_variant}",
             f"adapter_input_mode = {adapter_input_mode}",
             f"input_contract = {input_contract}",
             f"native_multivariate_mode = {native_multivariate_mode}",
             f"uses_future_covariates = {uses_future_covariates}",
+            f"point_forecast_source = {point_forecast_source}",
+            *([f"training_mode = {training_mode}"] if training_mode is not None else []),
             "```",
             "",
             "The public input shape is always `X: [T, F]`; adapter metadata records "
@@ -76,6 +88,8 @@ def write_markdown_report(
 
 
 def main() -> None:
+    """Run one fake-holdout evaluation and write JSON plus Markdown artifacts."""
+
     parser = argparse.ArgumentParser(
         description="Run fake-data holdout evaluation for zero-shot TS foundation models."
     )

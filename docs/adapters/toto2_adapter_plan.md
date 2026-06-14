@@ -71,7 +71,7 @@ Output conversion:
 
 ```text
 raw_quantiles[9,1,F,H]
--> ForecastResult.mean[H,F] using q0.5
+-> ForecastResult.point[H,F] using q0.5, with ForecastResult.mean as the legacy alias
 -> ForecastResult.quantiles[Q,H,F]
 ```
 

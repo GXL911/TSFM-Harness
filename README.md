@@ -1,14 +1,20 @@
 # TSFM-Harness
 
-A clean adapter and benchmark harness for zero-shot time-series foundation models.
+A clean adapter and benchmark harness for zero-shot time-series foundation models and non-trained classical baseline controls.
 
 ```text
 Input:  X[T, F]
-Output: ForecastResult(mean[H, F], quantiles[Q, H, F])
+Output: ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F])
 ```
 
 TSFM-Harness is an adapter sanity benchmark harness. It is not a production
 forecasting system and not a model-quality leaderboard.
+
+**Collaborator scope for v0.6.3.** This release freezes the adapter contract,
+metadata governance, fake-holdout reference, and non-trained baseline controls.
+It deliberately does **not** introduce real datasets or learned baselines yet.
+Reviewers should judge whether the shared `ForecastResult` contract is clear
+enough before v0.7 adds real-data rolling backtests.
 
 ## Supported backends
 
@@ -16,6 +22,9 @@ Current backends are validated in separate Python environments.
 
 | Backend | Model family | Adapter input mode | Family native MV | Status |
 |---|---|---|---|---|
+| `last_value` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
+| `seasonal_naive` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
+| `moving_average` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
 | `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | `yes_direct_pipeline` | validated |
 | `chronos2_direct` | Chronos2 direct tensor multivariate | `native_multivariate` | `yes` | validated |
 | `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | `not_current_hf_route` | validated |
@@ -27,6 +36,13 @@ Planned:
 | Backend | Adapter input mode | Purpose |
 |---|---|---|
 | `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
+
+
+The classical baselines are non-trained controls. They require only the core
+package, use the same `ForecastResult` contract as TSFM adapters, and estimate
+quantile forecasts by adding empirical historical residual quantiles to their
+point forecasts. They are sanity controls for the harness and metric pipeline,
+not learned supervised baselines.
 
 For the feature-as-item backends, each feature column is treated as one
 independent univariate series. `toto2` and `chronos2_direct` preserve the whole
@@ -66,10 +82,40 @@ result = forecast_zero_shot(
     model_name="chronos2",
 )
 
-print(result.mean.shape)       # (48, 6)
+print(result.point.shape)      # (48, 6)
+print(result.mean.shape)       # (48, 6), legacy alias for point
 print(result.quantiles.shape)  # (3, 48, 6)
 print(result.metadata["adapter_input_mode"])
+print(result.metadata["point_forecast_source"])
 ```
+
+Run a core non-trained baseline without installing backend extras:
+
+```python
+baseline = forecast_zero_shot(
+    X=X,
+    pred_len=48,
+    quantiles=[0.1, 0.5, 0.9],
+    model_name="seasonal_naive",
+    seasonal_period=24,
+)
+print(baseline.point.shape)
+print(baseline.metadata["training_mode"])  # non_trained_rule
+```
+
+## Baseline controls
+
+The three baseline controls are intentionally minimal:
+
+| Baseline | Point forecast | Quantile policy | Why it exists |
+|---|---|---|---|
+| `last_value` | repeat the latest row | one-step residual quantiles | persistence floor |
+| `seasonal_naive` | repeat the latest seasonal cycle, default period 24 | seasonal-lag residual quantiles | seasonality floor |
+| `moving_average` | repeat the latest rolling-window mean, default window 24 | rolling-mean residual quantiles | smoothing / mean-reversion floor |
+
+They are not learned baselines. MLP, DLinear, NLinear, and TiDE-like baselines
+require a future real-data training protocol, so they are planned for a later
+benchmark stage rather than v0.6.3.
 
 ## Reference benchmark
 
@@ -102,6 +148,7 @@ python scripts/check_backend_env.py --backend toto2
 Run core checks:
 
 ```bash
+python -m pip install -e ".[dev]"
 python scripts/collect_results.py
 python scripts/validate_reference_results.py
 pytest
@@ -131,5 +178,6 @@ and benchmark governance into package code:
 - `scripts/`: thin CLI wrappers only.
 - `constraints/`: backend-specific constraints and install hints.
 - `.github/workflows/ci.yml`: core unit tests, reference validation, and lint gate.
+- `scripts/make_release_zip.py`: clean release packager that excludes caches, bytecode, temporary outputs, and `results/runs/`.
 
-The backend behavior and public `forecast_zero_shot(...)` API are unchanged.
+The public `forecast_zero_shot(...)` API remains backward-compatible. New code should prefer `result.point` over `result.mean` when it wants the adapter-normalized point forecast, and should inspect `result.metadata["point_forecast_source"]` before interpreting that forecast statistically.
