@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Self
+
+try:
+    from typing import Self
+except ImportError:  # Python 3.10 compatibility
+    from typing_extensions import Self
 
 import numpy as np
 
