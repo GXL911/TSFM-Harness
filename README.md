@@ -7,68 +7,78 @@ Input:  X[T, F]
 Output: ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F])
 ```
 
-TSFM-Harness is an adapter sanity benchmark harness. It is not a production
-forecasting system and not a model-quality leaderboard.
+TSFM-Harness is an adapter sanity benchmark harness. Its first job is to make
+backend outputs comparable through one small, reviewable forecast contract.
 
-**Collaborator scope for v0.6.3.** This release freezes the adapter contract,
-metadata governance, fake-holdout reference, and non-trained baseline controls.
-It deliberately does **not** introduce real datasets or learned baselines yet.
-Reviewers should judge whether the shared `ForecastResult` contract is clear
-enough before v0.7 adds real-data rolling backtests.
+## Status in v0.6.3
 
-## Supported backends
+This release is a discussion version for reviewing the adapter contract, not a
+real-data leaderboard.
 
-Current backends are validated in separate Python environments.
+It freezes:
 
-| Backend | Model family | Adapter input mode | Family native MV | Status |
-|---|---|---|---|---|
-| `last_value` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
-| `seasonal_naive` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
-| `moving_average` | Classical baseline | `native_multivariate` | `rule_based_same_shape_no_cross_feature_learning` | validated |
-| `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | `yes_direct_pipeline` | validated |
-| `chronos2_direct` | Chronos2 direct tensor multivariate | `native_multivariate` | `yes` | validated |
-| `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | `not_current_hf_route` | validated |
-| `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | `no` | validated |
-| `toto2` | Toto2-4m native multivariate | `native_multivariate` | `yes` | validated |
+- `ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F])`
+- standardized adapter metadata, including `adapter_input_mode` and `point_forecast_source`
+- a frozen fake-holdout reference used as a regression check
+- three non-trained classical baseline controls
 
-Planned:
+The next useful review question is whether this shared contract is clear enough
+before v0.7 adds real-data rolling backtests.
 
-| Backend | Adapter input mode | Purpose |
-|---|---|---|
-| `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
+## What this project is not
 
+TSFM-Harness is not:
 
-The classical baselines are non-trained controls. They require only the core
-package, use the same `ForecastResult` contract as TSFM adapters, and estimate
-quantile forecasts by adding empirical historical residual quantiles to their
-point forecasts. They are sanity controls for the harness and metric pipeline,
-not learned supervised baselines.
+- a production forecasting system
+- a real-world model-quality leaderboard
+- evidence that fake-data metrics imply real-world model superiority
+- a single Python environment that installs every backend at once
+- a supervised learned-baseline benchmark yet
 
-For the feature-as-item backends, each feature column is treated as one
-independent univariate series. `toto2` and `chronos2_direct` preserve the whole
-`X[T,F]` matrix as a native multivariate input.
+Real datasets, rolling-origin evaluation, and learned baselines are intentionally
+out of scope for v0.6.3.
 
-`toto2` uses a dedicated `zero-toto2` environment and a pinned Git dependency in
-[`constraints/toto2.txt`](constraints/toto2.txt).
+## Minimal quickstart
 
-`chronos2_direct` uses the Chronos2 tensor/list API and does not use covariates
-or `predict_df`.
-
-See
-[`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) for how
-to interpret feature-as-item versus native-multivariate results.
-
-## Quickstart
-
-Install the core package and exactly one backend extra in a backend-specific
-environment. See [`docs/envs.md`](docs/envs.md) for validated environments.
+Start with a core non-trained baseline. This requires no TSFM backend extras.
 
 ```bash
 pip install -e .
+```
+
+Run a simple baseline forecast:
+
+```python
+from tsfm_lab import make_fake_X, forecast_zero_shot
+
+X = make_fake_X(T=512, F=6, seed=42)
+
+result = forecast_zero_shot(
+    X=X,
+    pred_len=48,
+    quantiles=[0.1, 0.5, 0.9],
+    model_name="seasonal_naive",
+    seasonal_period=24,
+)
+
+print(result.point.shape)      # (48, 6)
+print(result.mean.shape)       # (48, 6), legacy alias for point
+print(result.quantiles.shape)  # (3, 48, 6)
+print(result.metadata["adapter_input_mode"])
+print(result.metadata["training_mode"])  # non_trained_rule
+print(result.metadata["point_forecast_source"])
+```
+
+## Run a TSFM backend
+
+Install exactly one backend extra in a backend-specific environment. See
+[`docs/envs.md`](docs/envs.md) for validated environments.
+
+```bash
 pip install -e ".[chronos2]"
 ```
 
-Run a simple forecast:
+Run the same public contract through a TSFM adapter:
 
 ```python
 from tsfm_lab import make_fake_X, forecast_zero_shot
@@ -82,26 +92,40 @@ result = forecast_zero_shot(
     model_name="chronos2",
 )
 
-print(result.point.shape)      # (48, 6)
-print(result.mean.shape)       # (48, 6), legacy alias for point
-print(result.quantiles.shape)  # (3, 48, 6)
+print(result.point.shape)
+print(result.quantiles.shape)
 print(result.metadata["adapter_input_mode"])
 print(result.metadata["point_forecast_source"])
 ```
 
-Run a core non-trained baseline without installing backend extras:
+## Supported adapters
 
-```python
-baseline = forecast_zero_shot(
-    X=X,
-    pred_len=48,
-    quantiles=[0.1, 0.5, 0.9],
-    model_name="seasonal_naive",
-    seasonal_period=24,
-)
-print(baseline.point.shape)
-print(baseline.metadata["training_mode"])  # non_trained_rule
-```
+Current adapters are validated in separate Python environments.
+
+| Adapter | Family | Adapter input mode | Status |
+|---|---|---|---|
+| `last_value` | Classical baseline | `native_multivariate` | validated |
+| `seasonal_naive` | Classical baseline | `native_multivariate` | validated |
+| `moving_average` | Classical baseline | `native_multivariate` | validated |
+| `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | validated |
+| `chronos2_direct` | Chronos2 direct tensor multivariate | `native_multivariate` | validated |
+| `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | validated |
+| `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | validated |
+| `toto2` | Toto2-4m native multivariate | `native_multivariate` | validated |
+
+Planned:
+
+| Adapter | Adapter input mode | Purpose |
+|---|---|---|
+| `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
+
+For the feature-as-item adapters, each feature column is treated as one
+independent univariate series. `toto2` and `chronos2_direct` preserve the whole
+`X[T, F]` matrix as a native multivariate input.
+
+Detailed capability notes live in
+[`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) and
+[`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md).
 
 ## Baseline controls
 
