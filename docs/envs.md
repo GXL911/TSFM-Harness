@@ -295,14 +295,14 @@ coverage_80: 0.722222
 width_80: 1.213862
 ```
 
-The v0.5 diagnostic script writes a local report to:
+The optional Chronos2 direct diagnostic script writes a local report to:
 
 ```text
-results/runs/chronos2_direct_spike_report.json
+results/runs/chronos2_direct_diagnostic_report.json
 ```
 
 That report is generated output and should not be committed. The covariate
-DataFrame path was validated in v0.5 but is not exposed by the
+DataFrame path was validated during adapter development but is not exposed by the
 `chronos2_direct` adapter.
 
 ## Release Packaging

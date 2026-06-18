@@ -22,7 +22,7 @@ The baseline controls preserve the public `X[T,F]` shape and return the same
 Their quantile forecasts are constructed from empirical historical residual
 quantiles around the rule-based point forecast.
 
-The v0.4.1 Toto2 backend is pinned through `constraints/toto2.txt`. It uses
+The current Toto2 adapter is pinned through `constraints/toto2.txt`. It uses
 Toto2 zero-shot inference only and does not expose Toto 1.0 fine-tuning or
 exogenous covariates.
 

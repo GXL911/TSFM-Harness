@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the v0.3 Moirai2 zero-shot baseline.
+This is the current Moirai2 zero-shot fake-holdout reference.
 
 ## Model
 
@@ -103,7 +103,7 @@ point_forecast_source = forecast.quantile(0.5)
 
 ## Interpretation
 
-This result verifies that the v0.3 Moirai2 adapter can run through the same
+This result verifies that the current Moirai2 adapter can run through the same
 `forecast_zero_shot` and `ForecastResult` contract used by Chronos-2 and TimesFM.
 
 This is not a claim that Moirai2 is optimal on the fake dataset.

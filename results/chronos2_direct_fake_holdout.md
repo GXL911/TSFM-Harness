@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the v0.6 Chronos2 direct tensor/list native multivariate baseline.
+This is the current Chronos2 direct tensor/list native multivariate fake-holdout reference.
 
 ## Model
 
@@ -42,7 +42,7 @@ uses_predict_df = False
 
 ## API Diagnostic
 
-The v0.5 runtime spike validated the direct tensor/list path:
+The runtime diagnostic validated the direct tensor/list path:
 
 ```text
 X[T,F] -> inputs=[X.T]
@@ -53,7 +53,7 @@ pipeline.predict_quantiles(...)
 
 The same environment also validated `predict_df` with single-target,
 multi-target, `future_df`, and multi-target `future_df` cases. Those paths are
-not exposed by this v0.6 adapter.
+not exposed by this adapter.
 
 ## Input contract
 

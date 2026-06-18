@@ -40,9 +40,8 @@ X[T,F] -> target[1,F,T]
 
 This mode preserves cross-feature structure inside one model input tensor.
 
-In v0.4+, `toto2` is the first backend using this mode.
-
-Native multivariate backends now include:
+Historically, `toto2` was the first backend using this mode. In v0.6.3, native
+multivariate adapter routes include:
 
 - `toto2`
 - `chronos2_direct`

@@ -19,7 +19,7 @@ T = 96
 F = 3
 H = 24
 QUANTILES = [0.1, 0.5, 0.9]
-OUT_PATH = Path("results/runs/chronos2_direct_spike_report.json")
+OUT_PATH = Path("results/runs/chronos2_direct_diagnostic_report.json")
 
 
 def make_X(seed: int = 42) -> np.ndarray:

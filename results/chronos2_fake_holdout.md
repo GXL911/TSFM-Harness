@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the v0.1 clean Chronos-2 zero-shot baseline.
+This is the current Chronos-2 AutoGluon zero-shot fake-holdout reference.
 
 ## Model
 
@@ -22,7 +22,7 @@ The input matrix has shape:
 X: [T, F]
 ```
 
-In this v0.1 baseline, each feature column is treated as one separate univariate time series:
+In this adapter route, each feature column is treated as one separate univariate time series:
 
 ```text
 X[:, 0] -> item_id = feature_0
@@ -81,7 +81,7 @@ point_forecast_source = backend_mean
 
 ## Interpretation
 
-This result verifies that the v0.1 Chronos-2 adapter can:
+This result verifies that the Chronos-2 AutoGluon adapter can:
 
 1. accept `X: [T, F]`;
 2. produce point forecasts with shape `[H, F]`;

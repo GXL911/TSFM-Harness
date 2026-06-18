@@ -41,6 +41,8 @@ Y_true = X_full[-H:]
 | Moirai2-small | Uni2TS + GluonTS | feature_as_item_univariate | no | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 | forecast.quantile(0.5) |
 | Toto2-4m | Toto2 native multivariate | native_multivariate | yes | zero-toto2 | 0.470952 | 0.586333 | 0.148357 | 0.788194 | 1.485510 | q0.5_median |
 
+Mode-reading note: baseline rows preserve the full `X[T,F]` shape, but they are rule-based controls and do not learn cross-feature interactions. `chronos2` and `chronos2_direct` are separate Chronos-2 adapter routes, not two independent model families.
+
 ## Environment matrix
 
 | Model | Environment | Validated versions |
@@ -65,14 +67,14 @@ Y_true = X_full[-H:]
 - `moirai2`: adapter_input_mode=`feature_as_item_univariate`; family_native_multivariate=`no`; covariates=`no`; probabilistic=`quantile`. Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting.
 - `toto2`: adapter_input_mode=`native_multivariate`; family_native_multivariate=`yes`; covariates=`not_current_2_0_zero_shot_adapter`; probabilistic=`quantile`. Toto2 uses target[1,F,T] and outputs quantiles[9,1,F,H]. This adapter does not use fine-tuning or exogenous covariates.
 
-## Diagnostic notes
+## Diagnostic extrema on frozen fake holdout
 
-- Lowest MAE on this fake holdout run: `chronos2` (0.424320).
-- Lowest RMSE on this fake holdout run: `chronos2` (0.533790).
-- Lowest mean pinball loss on this fake holdout run: `chronos2` (0.133247).
-- Closest 80% interval coverage to nominal 0.8: `moving_average` (0.798611).
+- Smallest MAE in this synthetic adapter check: `chronos2` (0.424320).
+- Smallest RMSE in this synthetic adapter check: `chronos2` (0.533790).
+- Smallest mean pinball loss in this synthetic adapter check: `chronos2` (0.133247).
+- Closest 80% interval coverage to nominal 0.8 in this synthetic adapter check: `moving_average` (0.798611).
 
-These notes are adapter sanity diagnostics, not a general model ranking.
+These extrema are adapter sanity diagnostics, not model-quality rankings.
 
 ## Interpretation policy
 

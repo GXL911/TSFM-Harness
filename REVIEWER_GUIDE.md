@@ -39,16 +39,20 @@ forecast_zero_shot(X, pred_len, quantiles, model_name)
 
 ## Current backend modes
 
-| Backend | Adapter input mode | Native multivariate used? |
-|---|---|---|
-| `last_value` | `native_multivariate` | rule-based same-shape control |
-| `seasonal_naive` | `native_multivariate` | rule-based same-shape control |
-| `moving_average` | `native_multivariate` | rule-based same-shape control |
-| `chronos2` | `feature_as_item_univariate` | no |
-| `chronos2_direct` | `native_multivariate` | yes |
-| `timesfm` | `feature_as_item_univariate` | no |
-| `moirai2` | `feature_as_item_univariate` | no |
-| `toto2` | `native_multivariate` | yes |
+These rows are adapter routes. Two rows can belong to the same model family
+when they exercise different API paths; `chronos2` is the AutoGluon panel route,
+while `chronos2_direct` is the direct tensor route.
+
+| Adapter | What this row represents | Adapter input semantics | Cross-feature learning in this adapter? |
+|---|---|---|---|
+| `last_value` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
+| `seasonal_naive` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
+| `moving_average` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
+| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item_univariate` | no in this adapter route |
+| `chronos2_direct` | Chronos-2 direct tensor route | `native_multivariate` | yes |
+| `timesfm` | TimesFM HF route | `feature_as_item_univariate` | no in this adapter route |
+| `moirai2` | Moirai2 Uni2TS/GluonTS route | `feature_as_item_univariate` | no in this adapter route |
+| `toto2` | Toto2 native tensor route | `native_multivariate` | yes |
 
 For details on why native multivariate backends such as `toto2` and
 `chronos2_direct` are not directly comparable to feature-as-item backends as a

@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the v0.4 Toto2 zero-shot native multivariate baseline.
+This is the current Toto2 zero-shot native multivariate reference result.
 
 ## Model
 
@@ -137,8 +137,8 @@ has_missing_values = False
 
 ## Interpretation
 
-This result verifies that the v0.4 Toto2 adapter can run through the same
-`forecast_zero_shot` and `ForecastResult` contract used by the earlier backends,
+This result verifies that the Toto2 adapter can run through the same
+`forecast_zero_shot` and `ForecastResult` contract used by the other adapters,
 while using native multivariate input internally.
 
 This is not a claim that Toto2 is optimal on the fake dataset.

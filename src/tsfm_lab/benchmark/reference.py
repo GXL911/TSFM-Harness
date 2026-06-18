@@ -129,18 +129,18 @@ def make_ranked_notes(results: list[dict[str, Any]]) -> str:
     )
 
     lines = [
-        "- Lowest MAE on this fake holdout run: "
+        "- Smallest MAE in this synthetic adapter check: "
         f"`{by_mae[0]['model_name']}` ({by_mae[0]['metrics']['mae']:.6f}).",
-        "- Lowest RMSE on this fake holdout run: "
+        "- Smallest RMSE in this synthetic adapter check: "
         f"`{by_rmse[0]['model_name']}` ({by_rmse[0]['metrics']['rmse']:.6f}).",
-        "- Lowest mean pinball loss on this fake holdout run: "
+        "- Smallest mean pinball loss in this synthetic adapter check: "
         f"`{by_pinball[0]['model_name']}` "
         f"({by_pinball[0]['metrics']['mean_pinball_loss']:.6f}).",
-        "- Closest 80% interval coverage to nominal 0.8: "
+        "- Closest 80% interval coverage to nominal 0.8 in this synthetic adapter check: "
         f"`{by_coverage_gap[0]['model_name']}` "
         f"({by_coverage_gap[0]['metrics']['coverage_80']:.6f}).",
         "",
-        "These notes are adapter sanity diagnostics, not a general model ranking.",
+        "These extrema are adapter sanity diagnostics, not model-quality rankings.",
     ]
 
     return "\n".join(lines)
@@ -230,6 +230,11 @@ def generate_summary(payload: dict[str, Any]) -> str:
         "",
         make_markdown_table(results),
         "",
+        "Mode-reading note: baseline rows preserve the full `X[T,F]` shape, "
+        "but they are rule-based controls and do not learn cross-feature "
+        "interactions. `chronos2` and `chronos2_direct` are separate "
+        "Chronos-2 adapter routes, not two independent model families.",
+        "",
         "## Environment matrix",
         "",
         make_environment_table(results),
@@ -238,7 +243,7 @@ def generate_summary(payload: dict[str, Any]) -> str:
         "",
         make_capability_notes(results),
         "",
-        "## Diagnostic notes",
+        "## Diagnostic extrema on frozen fake holdout",
         "",
         make_ranked_notes(results),
         "",

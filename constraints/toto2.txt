@@ -1,4 +1,4 @@
-# Toto2 validated backend environment for TSFM-Harness v0.4.1.
+# Toto2 validated backend environment for TSFM-Harness.
 #
 # Toto2 is installed from the DataDog/toto GitHub repository because the
 # Toto2 package is distributed through the `toto2` subdirectory.

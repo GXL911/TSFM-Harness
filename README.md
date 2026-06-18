@@ -100,18 +100,20 @@ print(result.metadata["point_forecast_source"])
 
 ## Supported adapters
 
-Current adapters are validated in separate Python environments.
+Current entries are adapter routes, not necessarily distinct model families.
+For example, `chronos2` and `chronos2_direct` are two Chronos-2 family routes:
+AutoGluon panel adaptation versus direct tensor adaptation.
 
-| Adapter | Family | Adapter input mode | Status |
+| Adapter | Family / control | Current contract role | Status |
 |---|---|---|---|
-| `last_value` | Classical baseline | `native_multivariate` | validated |
-| `seasonal_naive` | Classical baseline | `native_multivariate` | validated |
-| `moving_average` | Classical baseline | `native_multivariate` | validated |
-| `chronos2` | Chronos-2 via AutoGluon | `feature_as_item_univariate` | validated |
-| `chronos2_direct` | Chronos2 direct tensor multivariate | `native_multivariate` | validated |
-| `timesfm` | TimesFM 2.5 via HF Transformers | `feature_as_item_univariate` | validated |
-| `moirai2` | Moirai2-small via Uni2TS + GluonTS | `feature_as_item_univariate` | validated |
-| `toto2` | Toto2-4m native multivariate | `native_multivariate` | validated |
+| `last_value` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
+| `seasonal_naive` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
+| `moving_average` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
+| `chronos2` | Chronos-2 AutoGluon route | feature-as-item univariate adapter | validated |
+| `chronos2_direct` | Chronos-2 direct route | native multivariate tensor adapter | validated |
+| `timesfm` | TimesFM 2.5 HF route | feature-as-item univariate adapter | validated |
+| `moirai2` | Moirai2-small Uni2TS/GluonTS route | feature-as-item univariate adapter | validated |
+| `toto2` | Toto2-4m | native multivariate tensor adapter | validated |
 
 Planned:
 
@@ -121,7 +123,9 @@ Planned:
 
 For the feature-as-item adapters, each feature column is treated as one
 independent univariate series. `toto2` and `chronos2_direct` preserve the whole
-`X[T, F]` matrix as a native multivariate input.
+`X[T, F]` matrix as a native multivariate model input. Baseline controls also
+preserve the full `X[T, F]` shape, but they are rule-based controls and do not
+learn cross-feature interactions.
 
 Detailed capability notes live in
 [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) and
@@ -193,7 +197,7 @@ ruff check .
 
 ## Repository hygiene
 
-This cleanup version keeps the public API stable while moving shared contracts
+This release keeps the public API stable while moving shared contracts
 and benchmark governance into package code:
 
 - `src/tsfm_lab/core/contracts.py`: adapter modes, metadata keys, reference schema constants.

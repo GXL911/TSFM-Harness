@@ -2,7 +2,7 @@
 
 ## Status
 
-This is the v0.2 TimesFM zero-shot baseline.
+This is the current TimesFM zero-shot fake-holdout reference.
 
 ## Model
 
@@ -98,7 +98,7 @@ point_forecast_source = backend_mean
 
 ## Interpretation
 
-This result verifies that the v0.2 TimesFM adapter can run through the same
+This result verifies that the TimesFM adapter can run through the same
 `forecast_zero_shot` and `ForecastResult` contract used by Chronos-2.
 
 This is not a claim that TimesFM is optimal on the fake dataset.
