@@ -36,6 +36,8 @@ DEFAULT_TIMESFM_QUANTILES = [
 
 
 def _normalize_quantiles(quantiles: list[float]) -> list[float]:
+    """Normalize quantile keys before exact membership checks."""
+
     return sorted(float(q) for q in quantiles)
 
 
@@ -117,6 +119,9 @@ def _convert_timesfm_outputs_to_result(
 
     channel_count = full_np.shape[2]
 
+    # Some TimesFM builds include a leading point/mean channel before the
+    # quantile channels; others expose only quantile channels. Support both, but
+    # fail on ambiguous channel counts instead of silently shifting quantiles.
     if channel_count == len(source_quantiles) + 1:
         quantile_block = full_np[:, :pred_len, 1:]
     elif channel_count == len(source_quantiles):
@@ -243,6 +248,9 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         source_quantiles = [float(q) for q in model.config.quantiles]
         requested_quantiles = _validate_timesfm_quantiles(prepared.quantiles, source_quantiles)
 
+        # TimesFM Transformers consumes a list of univariate tensors. Each
+        # original feature is therefore evaluated independently, not as one
+        # native multivariate sequence.
         past_values = [
             torch.tensor(prepared.X[:, j], dtype=torch_dtype, device=device)
             for j in range(prepared.X.shape[1])

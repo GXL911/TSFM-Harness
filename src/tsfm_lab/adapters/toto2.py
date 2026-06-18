@@ -90,6 +90,8 @@ def _validate_toto2_requested_quantiles(quantiles: list[float]) -> None:
 
 
 def _normalize_toto2_knots(knots: Any) -> list[float]:
+    """Convert tensor/list knot values into comparable rounded float keys."""
+
     if hasattr(knots, "detach"):
         knots = knots.detach().cpu().float().numpy().tolist()
 
@@ -97,6 +99,8 @@ def _normalize_toto2_knots(knots: Any) -> list[float]:
 
 
 def _validate_toto2_model_quantiles(model: Any) -> None:
+    """Guard against silently mis-mapping Toto2 output channels to quantiles."""
+
     knots = getattr(getattr(model, "output_head", None), "knots", None)
 
     if knots is None:
@@ -165,6 +169,8 @@ def _toto2_quantiles_to_arrays(
 
     source_index = {q: i for i, q in enumerate(TOTO2_SOURCE_QUANTILES)}
 
+    # Toto2 exposes quantile channels only; use q0.5 as the canonical point
+    # forecast and record that provenance in ``point_forecast_source``.
     median_idx = source_index[0.5]
     mean = raw[median_idx, 0, :, :pred_len].T
 
@@ -260,6 +266,8 @@ class Toto2Forecaster(BaseZeroShotForecaster):
             patch_size=patch_size,
         )
 
+        # Toto2 expects batch-major native multivariate input ``[B, F, T]``.
+        # The harness forecasts one multivariate item at a time, hence B=1.
         target = torch.as_tensor(
             context_X.T,
             dtype=torch_dtype,

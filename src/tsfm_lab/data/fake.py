@@ -2,18 +2,11 @@ import numpy as np
 
 
 def make_fake_X(T: int = 512, F: int = 6, seed: int = 42) -> np.ndarray:
-    """
-    Generate fake Timestep x Feature data.
+    """Generate deterministic synthetic ``X[T, F]`` data for adapter smoke tests.
 
-    Shape:
-        X: [T, F]
-
-    The generated data contains:
-        - trend
-        - daily seasonality
-        - weekly seasonality
-        - lagged feature correlations
-        - Gaussian noise
+    The fake series contains trend, daily/weekly seasonality, lagged feature
+    correlations, and noise. It is a reference-control matrix for exercising
+    adapters and metric plumbing, not a real-data benchmark distribution.
     """
     if T <= 0:
         raise ValueError(f"T must be positive, got {T}.")
@@ -36,6 +29,8 @@ def make_fake_X(T: int = 512, F: int = 6, seed: int = 42) -> np.ndarray:
 
     X[:, 0] = base
 
+    # Remaining features are noisy, phase-shifted, lagged views of feature 0.
+    # This adds weak cross-feature structure without claiming a real domain.
     for j in range(1, F):
         phase = rng.uniform(0, 2 * np.pi)
         lag = min(2 * j, 12)

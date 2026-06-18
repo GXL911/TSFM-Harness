@@ -93,3 +93,6 @@ class ForecastResult:
 
         if sorted(self.quantile_levels) != list(self.quantile_levels):
             raise ValueError(f"quantile_levels must be sorted: {self.quantile_levels}")
+
+        # Do not reorder or repair crossing quantile arrays here. Crossing is a
+        # forecast diagnostic, not a shape-contract violation.

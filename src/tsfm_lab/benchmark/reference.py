@@ -446,6 +446,13 @@ def _validate_matching_run_artifacts(
     repo_root: Path,
     setup: dict[str, Any],
 ) -> None:
+    """Validate optional ad-hoc run artifacts if they exist locally.
+
+    ``results/runs`` is ignored by release packaging, but developers often keep
+    local JSON artifacts there. When a matching artifact exists, compare it
+    against the frozen reference entry so stale local runs are caught early.
+    """
+
     runs_dir = repo_root / "results" / "runs"
     if not runs_dir.exists():
         return

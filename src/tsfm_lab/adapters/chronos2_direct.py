@@ -50,6 +50,14 @@ def _chronos2_direct_outputs_to_arrays(
     pred_len: int,
     n_features: int,
 ) -> tuple[np.ndarray, np.ndarray]:
+    """Convert Chronos2 direct outputs to project arrays.
+
+    The direct API returns one entry per batch item. This harness submits one
+    multivariate item, whose backend layout is ``quantiles[0][F, H, Q]`` and
+    ``mean[0][F, H]``; the project contract is ``point[H, F]`` and
+    ``quantiles[Q, H, F]``.
+    """
+
     if not isinstance(raw_quantiles, Sequence) or len(raw_quantiles) < 1:
         raise ValueError("Chronos2 direct returned no quantile outputs.")
     if not isinstance(raw_mean, Sequence) or len(raw_mean) < 1:
@@ -141,6 +149,8 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
 
         pipeline = self.load()._pipeline
 
+        # Chronos2 direct expects feature-major multivariate input ``[F, T]``.
+        # ``copy()`` avoids backend-side surprises with transpose views.
         chronos_input = np.asarray(prepared.X.T, dtype=np.float32).copy()
 
         raw_quantiles, raw_mean = pipeline.predict_quantiles(

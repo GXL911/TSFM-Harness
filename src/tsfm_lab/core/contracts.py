@@ -9,6 +9,9 @@ imported here.
 from __future__ import annotations
 
 
+# Adapter input-mode taxonomy. These strings describe how an adapter consumes
+# the public ``X[T, F]`` matrix internally; they are not leaderboard groups by
+# themselves.
 FEATURE_AS_ITEM_UNIVARIATE = "feature_as_item_univariate"
 NATIVE_MULTIVARIATE = "native_multivariate"
 TARGET_WITH_COVARIATES = "target_with_covariates"
@@ -35,6 +38,8 @@ CORE_METADATA_KEYS = {
     "point_forecast_source",
 }
 
+# Machine-checkable fake-holdout reference schema. Keeping the field lists here
+# prevents scripts, tests, and docs from drifting into separate contracts.
 REQUIRED_REFERENCE_TOP_LEVEL_FIELDS = {
     "benchmark_name",
     "setup",

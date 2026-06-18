@@ -23,7 +23,12 @@ from tsfm_lab.core.validation import (
 
 @dataclass(frozen=True)
 class PreparedForecastInput:
-    """Validated public forecast input."""
+    """Normalized inputs shared by every adapter implementation.
+
+    Adapter code should use this object instead of re-validating raw user
+    inputs. It guarantees a finite ``float32`` ``X[T, F]`` matrix, feature names
+    aligned to ``F``, sorted unique quantiles, and a valid forecast horizon.
+    """
 
     X: np.ndarray
     feature_names: list[str]
@@ -38,7 +43,12 @@ def prepare_forecast_input(
     pred_len: int,
     feature_names: list[str] | None = None,
 ) -> PreparedForecastInput:
-    """Validate and normalize the common public adapter input."""
+    """Validate and normalize the common public adapter input.
+
+    This function is the boundary between user-facing inputs and backend-specific
+    conversions. Concrete adapters should call it first, then only handle their
+    own native tensor/dataframe layout.
+    """
 
     X_arr, resolved_feature_names = coerce_X_and_feature_names(
         X,
@@ -64,7 +74,12 @@ def build_forecast_result(
     feature_names: list[str],
     metadata: dict[str, Any],
 ) -> ForecastResult:
-    """Build and validate the standard adapter result object."""
+    """Build and validate the standard adapter result object.
+
+    The argument name ``mean`` is retained because ``ForecastResult`` still uses
+    it as the backward-compatible storage field. Semantically this should be the
+    canonical point forecast and should be read through ``result.point``.
+    """
 
     result = ForecastResult(
         mean=np.asarray(mean, dtype=np.float32),
