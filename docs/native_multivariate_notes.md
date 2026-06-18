@@ -8,7 +8,9 @@ TSFM-Harness now supports two adapter input modes:
 - `native_multivariate`
 
 The fake holdout summary includes both modes, so metrics should not be read as a
-pure model-quality leaderboard.
+pure model-quality leaderboard. Non-trained baseline controls also preserve the
+full `X[T,F]` shape, but they are rule controls rather than learned native
+multivariate backends.
 
 ## Current Backend Modes
 

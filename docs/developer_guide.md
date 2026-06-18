@@ -27,7 +27,7 @@ Backend-specific objects must not leak into the public API. `ForecastResult.mean
 | Mode | Meaning | Example |
 |---|---|---|
 | `feature_as_item_univariate` | Each feature column is one independent univariate series. | current `chronos2`, `timesfm`, `moirai2` |
-| `native_multivariate` | The whole matrix is one multivariate target. | current `toto2`, `chronos2_direct` |
+| `native_multivariate` | The whole matrix is consumed as one `[T,F]` object. For learned TSFM backends, this usually means one multivariate target; for non-trained baselines, it only means the rule preserves the full public shape. | current `toto2`, `chronos2_direct`; baseline controls as full-shape rules |
 | `target_with_covariates` | Target columns and covariate columns are separated. | planned `chronos2_direct_covariate` |
 | `api_multiseries` | External API backend accepting multiple series. | future API backend |
 | `point_only_feature_as_item` | Feature-as-item backend with point forecasts only. | possible `timemoe` variant |
@@ -52,6 +52,8 @@ Required fields in the reference registry:
 ```
 
 This distinction matters. Chronos-2 has direct multivariate/covariate paths, while the current `chronos2` adapter uses the AutoGluon feature-as-item route. Moirai2 treats multivariate data as independent univariate tasks.
+
+Baseline controls are a special case: they may report `adapter_input_mode="native_multivariate"` because they consume and return the full `X[T,F]` shape, but their `model_family_capabilities["native_multivariate"]` value must make clear that they are rule-based and do not learn cross-feature interactions.
 
 ## 4. Runtime metadata contract
 

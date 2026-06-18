@@ -8,7 +8,8 @@ Output:
     -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
 
 Important:
-    This is the first native_multivariate backend in TSFM-Harness.
+    This adapter is a learned native-multivariate TSFM route: it preserves the
+    full `X[T,F]` matrix as one model input, unlike feature-as-item adapters.
     The point forecast is q0.5 median, not a separate statistical mean.
 """
 
