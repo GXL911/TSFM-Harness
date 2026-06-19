@@ -8,11 +8,13 @@ This file is the shortest path for a 10-15 minute code review.
 Read these files in order:
 
 1. `README.md`
-2. `src/tsfm_lab/core/result.py`
-3. `src/tsfm_lab/core/registry.py`
-4. `src/tsfm_lab/adapters/baselines.py`
-5. One TSFM adapter example: `src/tsfm_lab/adapters/timesfm_transformers.py`
-6. `results/summary_fake_holdout.md`
+2. `examples/00_minimal_battery_like_forecast.py`
+3. `src/tsfm_lab/api.py`
+4. `src/tsfm_lab/core/result.py`
+5. `src/tsfm_lab/core/registry.py`
+6. `src/tsfm_lab/adapters/baselines.py`
+7. One TSFM adapter example: `src/tsfm_lab/adapters/timesfm_transformers.py`
+8. `results/summary_fake_holdout.md`
 
 That is enough for a first pass. For a deeper review, add:
 
@@ -27,14 +29,24 @@ That is enough for a first pass. For a deeper review, add:
 
 ## Core contract
 
+The minimal value interface matches the original requested wrapper:
+
 ```text
-X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F])
+X[T,F], quantiles, pred_len -> point_forecast[H,F], quantile_forecasts[Q,H,F]
 ```
 
-The public API stays small:
+```python
+forecast_values(X, quantiles, pred_len)
+```
+
+The adapter/debug interface returns the richer result object used internally for backend metadata:
+
+```text
+X[T,F] -> ForecastResult(point[H,F], mean[H,F] compatibility alias, quantiles[Q,H,F], metadata)
+```
 
 ```python
-forecast_zero_shot(X, pred_len, quantiles, model_name)
+forecast_zero_shot(X, quantiles, pred_len, model_name)
 ```
 
 ## Current backend modes
@@ -72,10 +84,16 @@ same auditable result object without special-case evaluation code.
 
 ### 1. Public API is small
 
-The main user path is:
+The minimal user path is:
 
 ```python
-forecast_zero_shot(X, pred_len, quantiles, model_name)
+forecast_values(X, quantiles, pred_len)
+```
+
+The adapter path is:
+
+```python
+forecast_zero_shot(X, quantiles, pred_len, model_name)
 ```
 
 Backend-specific configuration should stay inside adapters and backend docs.

@@ -1,21 +1,31 @@
 # TSFM-Harness
 
-Adapter and reference harness for zero-shot time-series foundation model routes.
+Small benchmark wrapper for zero-shot time-series foundation model routes.
 
-The current package takes a matrix-shaped time series,
+The minimal user-facing interface is:
+
+```python
+point_forecast, quantile_forecasts = forecast_values(X, quantiles, pred_len)
+```
+
+where `X` is a matrix-shaped time series:
 
 ```text
 X[T, F]
 ```
 
-and returns one normalized forecast result:
+and the returned arrays have shapes:
 
 ```text
-ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F], metadata)
+point_forecast[H, F]
+quantile_forecasts[Q, H, F]
 ```
 
-The main purpose of this release is to keep the forecasting interface, adapter
-metadata, and reference checks consistent while different backends are plugged in.
+This matches the original benchmark requirement: generate a fake `Timestep x
+Feature` matrix, pass it through a clean forecasting wrapper, and return the
+forecast values. The current package keeps a richer internal result object for
+adapter debugging and backend metadata, but the minimal path starts with the
+plain array-returning wrapper above.
 
 ## Current Scope
 
@@ -23,7 +33,8 @@ This is a v0.6.3 discussion/review version, not a real-data leaderboard.
 
 It currently includes:
 
-- one public wrapper: `forecast_zero_shot(X, quantiles, pred_len, model_name=...)`
+- one minimal wrapper: `forecast_values(X, quantiles, pred_len)`
+- one adapter wrapper: `forecast_zero_shot(X, quantiles, pred_len, model_name=...)`
 - synthetic `X[T, F]` generation for smoke/reference checks
 - three non-trained baseline controls: `last_value`, `seasonal_naive`, `moving_average`
 - five zero-shot TSFM adapter routes: `chronos2`, `chronos2_direct`, `timesfm`, `moirai2`, `toto2`
@@ -41,8 +52,8 @@ Those are protocol decisions for later stages.
 
 ## Minimal Path
 
-Start here if you only want to check the wrapper shape and output contract. This
-path does not install any heavy TSFM backend.
+Start here if you only want to check the requested wrapper shape and output
+arrays. This path does not install any heavy TSFM backend.
 
 ```bash
 python -m pip install -e .
@@ -53,48 +64,50 @@ Expected shapes:
 
 ```text
 X shape: (512, 6)
-point shape: (24, 6)
-quantiles shape: (3, 24, 6)
+point forecast shape: (24, 6)
+quantile forecasts shape: (3, 24, 6)
 ```
 
-The example contains a thin wrapper with the original requested interface:
+The example calls the package-level minimal wrapper:
 
 ```python
-from tsfm_lab import make_fake_X, forecast_zero_shot
-
-
-def forecast(X, quantiles, pred_len):
-    result = forecast_zero_shot(
-        X=X,
-        quantiles=quantiles,
-        pred_len=pred_len,
-        model_name="seasonal_naive",  # core baseline; no TSFM extra required
-    )
-    return result.point, result.quantiles
-
+from tsfm_lab import forecast_values, make_fake_X
 
 X = make_fake_X(T=512, F=6, seed=42)
-point, quantiles = forecast(X, quantiles=[0.1, 0.5, 0.9], pred_len=24)
+
+point_forecast, quantile_forecasts = forecast_values(
+    X=X,
+    quantiles=[0.1, 0.5, 0.9],
+    pred_len=24,
+)
 ```
 
-To try a foundation-model route later, install that backend environment and
-change only `model_name`, for example:
+The default minimal wrapper uses a lightweight baseline route so it can run in
+the core environment. To try a foundation-model route, install that backend
+environment and use the adapter-level API:
 
 ```python
+from tsfm_lab import forecast_zero_shot
+
 result = forecast_zero_shot(
     X=X,
     quantiles=[0.1, 0.5, 0.9],
     pred_len=24,
     model_name="chronos2_direct",
 )
+
+point_forecast = result.point
+quantile_forecasts = result.quantiles
 ```
 
-## Public Forecast Contract
+## Interfaces
 
-The public wrapper is:
+### Minimal value interface
+
+Use this when you only need forecast arrays:
 
 ```python
-forecast_zero_shot(X, quantiles, pred_len, model_name, **forecaster_kwargs)
+forecast_values(X, quantiles, pred_len)
 ```
 
 Inputs:
@@ -104,15 +117,28 @@ Inputs:
 | `X` | numeric time-series matrix with shape `[T, F]` |
 | `quantiles` | requested quantile levels, e.g. `[0.1, 0.5, 0.9]` |
 | `pred_len` | forecast horizon `H` |
-| `model_name` | registered route such as `seasonal_naive`, `chronos2_direct`, or `toto2` |
-| `**forecaster_kwargs` | adapter-specific settings, e.g. `seasonal_period=24` |
 
-Output:
+Outputs:
+
+| Returned value | Shape | Meaning |
+|---|---|---|
+| `point_forecast` | `[H, F]` | point forecast values |
+| `quantile_forecasts` | `[Q, H, F]` | quantile forecast values in the same feature order as `X` |
+
+### Adapter/debug interface
+
+Use this when you want to choose a backend route and inspect adapter metadata:
+
+```python
+forecast_zero_shot(X, quantiles, pred_len, model_name, **forecaster_kwargs)
+```
+
+It returns a `ForecastResult`:
 
 | Field | Shape | Meaning |
 |---|---|---|
 | `result.point` | `[H, F]` | canonical point forecast |
-| `result.mean` | `[H, F]` | legacy alias for `point`; kept for compatibility |
+| `result.mean` | `[H, F]` | compatibility alias for `point` |
 | `result.quantiles` | `[Q, H, F]` | quantile forecasts in the same feature order as `X` |
 | `result.metadata` | `dict` | backend route, input mode, point-source semantics, version notes |
 
@@ -138,6 +164,8 @@ python examples/<backend_quickstart>.py
 
 Backend-specific commands:
 
+The commands below are quick-start anchors. See `docs/envs.md` for validated package versions and backend-specific notes.
+
 | Adapter route | Install in a dedicated environment | Environment check | Quickstart |
 |---|---|---|---|
 | `chronos2` | `python -m pip install -e .` then `python -m pip install -r constraints/chronos2.txt` | `python scripts/check_backend_env.py --backend chronos2` | `python examples/00_quickstart_chronos2.py` |
@@ -156,16 +184,16 @@ Current entries are adapter routes, not necessarily distinct model families. For
 example, `chronos2` and `chronos2_direct` are two Chronos-2 family routes:
 AutoGluon panel adaptation versus direct tensor adaptation.
 
-| Adapter route | Family / control | Current contract role | Status |
+| Adapter route | Family / control | Current contract role | Current status |
 |---|---|---|---|
-| `last_value` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
-| `seasonal_naive` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
-| `moving_average` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
-| `chronos2` | Chronos-2 AutoGluon route | feature-as-item univariate adapter | validated |
-| `chronos2_direct` | Chronos-2 direct route | native multivariate tensor adapter | validated |
-| `timesfm` | TimesFM 2.5 HF route | feature-as-item univariate adapter | validated |
-| `moirai2` | Moirai2-small Uni2TS/GluonTS route | feature-as-item univariate adapter | validated |
-| `toto2` | Toto2-4m route | native multivariate tensor adapter | validated |
+| `last_value` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
+| `seasonal_naive` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
+| `moving_average` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
+| `chronos2` | Chronos-2 AutoGluon route | feature-as-item univariate adapter | reference-tested |
+| `chronos2_direct` | Chronos-2 direct route | native multivariate tensor adapter | reference-tested |
+| `timesfm` | TimesFM 2.5 HF route | feature-as-item univariate adapter | reference-tested |
+| `moirai2` | Moirai2-small Uni2TS/GluonTS route | feature-as-item univariate adapter | reference-tested |
+| `toto2` | Toto2-4m route | native multivariate tensor adapter | reference-tested |
 
 Feature-as-item adapters treat each feature column as one independent univariate
 series and then reconstruct `[H, F]`. Native multivariate TSFM adapters preserve
