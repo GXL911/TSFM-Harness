@@ -40,13 +40,26 @@ out of scope for v0.6.3.
 
 ## Minimal quickstart
 
-Start with a core non-trained baseline. This requires no TSFM backend extras.
+The shortest path mirrors the original requested wrapper:
+
+```text
+X[T, F] + quantiles + pred_len -> forecast values
+```
+
+Run the minimal example first. It uses a core baseline by default, so it does
+not require any TSFM backend extras.
 
 ```bash
 pip install -e .
+python examples/00_minimal_battery_like_forecast.py
 ```
 
-Run a simple baseline forecast:
+The example defines a small `forecast(X, quantiles, pred_len)` wrapper and
+returns `point[pred_len, F]` plus `quantiles[Q, pred_len, F]`. To try a TSFM
+backend later, install the backend extra and change the example
+`MODEL_NAME` to a route such as `chronos2_direct`.
+
+Run the same pattern inline:
 
 ```python
 from tsfm_lab import make_fake_X, forecast_zero_shot
@@ -55,15 +68,15 @@ X = make_fake_X(T=512, F=6, seed=42)
 
 result = forecast_zero_shot(
     X=X,
-    pred_len=48,
+    pred_len=24,
     quantiles=[0.1, 0.5, 0.9],
     model_name="seasonal_naive",
     seasonal_period=24,
 )
 
-print(result.point.shape)      # (48, 6)
-print(result.mean.shape)       # (48, 6), legacy alias for point
-print(result.quantiles.shape)  # (3, 48, 6)
+print(result.point.shape)      # (24, 6)
+print(result.mean.shape)       # (24, 6), legacy alias for point
+print(result.quantiles.shape)  # (3, 24, 6)
 print(result.metadata["adapter_input_mode"])
 print(result.metadata["training_mode"])  # non_trained_rule
 print(result.metadata["point_forecast_source"])
@@ -87,7 +100,7 @@ X = make_fake_X(T=512, F=6, seed=42)
 
 result = forecast_zero_shot(
     X=X,
-    pred_len=48,
+    pred_len=24,
     quantiles=[0.1, 0.5, 0.9],
     model_name="chronos2",
 )
