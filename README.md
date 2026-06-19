@@ -1,123 +1,162 @@
 # TSFM-Harness
 
-A clean adapter and benchmark harness for zero-shot time-series foundation models and non-trained classical baseline controls.
+Adapter and reference harness for zero-shot time-series foundation model routes.
+
+The current package takes a matrix-shaped time series,
 
 ```text
-Input:  X[T, F]
-Output: ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F])
+X[T, F]
 ```
 
-TSFM-Harness is an adapter sanity benchmark harness. Its first job is to make
-backend outputs comparable through one small, reviewable forecast contract.
-
-## Status in v0.6.3
-
-This release is a discussion version for reviewing the adapter contract, not a
-real-data leaderboard.
-
-It freezes:
-
-- `ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F])`
-- standardized adapter metadata, including `adapter_input_mode` and `point_forecast_source`
-- a frozen fake-holdout reference used as a regression check
-- three non-trained classical baseline controls
-
-The next useful review question is whether this shared contract is clear enough
-before v0.7 adds real-data rolling backtests.
-
-## What this project is not
-
-TSFM-Harness is not:
-
-- a production forecasting system
-- a real-world model-quality leaderboard
-- evidence that fake-data metrics imply real-world model superiority
-- a single Python environment that installs every backend at once
-- a supervised learned-baseline benchmark yet
-
-Real datasets, rolling-origin evaluation, and learned baselines are intentionally
-out of scope for v0.6.3.
-
-## Minimal quickstart
-
-The shortest path mirrors the original requested wrapper:
+and returns one normalized forecast result:
 
 ```text
-X[T, F] + quantiles + pred_len -> forecast values
+ForecastResult(point[H, F], mean[H, F] legacy alias, quantiles[Q, H, F], metadata)
 ```
 
-Run the minimal example first. It uses a core baseline by default, so it does
-not require any TSFM backend extras.
+The main purpose of this release is to keep the forecasting interface, adapter
+metadata, and reference checks consistent while different backends are plugged in.
+
+## Current Scope
+
+This is a v0.6.3 discussion/review version, not a real-data leaderboard.
+
+It currently includes:
+
+- one public wrapper: `forecast_zero_shot(X, quantiles, pred_len, model_name=...)`
+- synthetic `X[T, F]` generation for smoke/reference checks
+- three non-trained baseline controls: `last_value`, `seasonal_naive`, `moving_average`
+- five zero-shot TSFM adapter routes: `chronos2`, `chronos2_direct`, `timesfm`, `moirai2`, `toto2`
+- frozen fake-holdout reference artifacts and a validator
+- backend-specific environment notes and quickstart examples
+
+It does not yet include:
+
+- real battery/SOH datasets
+- rolling-origin real-data evaluation
+- learned baselines such as MLP, DLinear, NLinear, or TiDE-like models
+- one combined Python environment for all TSFM backends
+
+Those are protocol decisions for later stages.
+
+## Minimal Path
+
+Start here if you only want to check the wrapper shape and output contract. This
+path does not install any heavy TSFM backend.
 
 ```bash
-pip install -e .
+python -m pip install -e .
 python examples/00_minimal_battery_like_forecast.py
 ```
 
-The example defines a small `forecast(X, quantiles, pred_len)` wrapper and
-returns `point[pred_len, F]` plus `quantiles[Q, pred_len, F]`. To try a TSFM
-backend later, install the backend extra and change the example
-`MODEL_NAME` to a route such as `chronos2_direct`.
+Expected shapes:
 
-Run the same pattern inline:
+```text
+X shape: (512, 6)
+point shape: (24, 6)
+quantiles shape: (3, 24, 6)
+```
+
+The example contains a thin wrapper with the original requested interface:
 
 ```python
 from tsfm_lab import make_fake_X, forecast_zero_shot
 
+
+def forecast(X, quantiles, pred_len):
+    result = forecast_zero_shot(
+        X=X,
+        quantiles=quantiles,
+        pred_len=pred_len,
+        model_name="seasonal_naive",  # core baseline; no TSFM extra required
+    )
+    return result.point, result.quantiles
+
+
 X = make_fake_X(T=512, F=6, seed=42)
-
-result = forecast_zero_shot(
-    X=X,
-    pred_len=24,
-    quantiles=[0.1, 0.5, 0.9],
-    model_name="seasonal_naive",
-    seasonal_period=24,
-)
-
-print(result.point.shape)      # (24, 6)
-print(result.mean.shape)       # (24, 6), legacy alias for point
-print(result.quantiles.shape)  # (3, 24, 6)
-print(result.metadata["adapter_input_mode"])
-print(result.metadata["training_mode"])  # non_trained_rule
-print(result.metadata["point_forecast_source"])
+point, quantiles = forecast(X, quantiles=[0.1, 0.5, 0.9], pred_len=24)
 ```
 
-## Run a TSFM backend
+To try a foundation-model route later, install that backend environment and
+change only `model_name`, for example:
 
-Install exactly one backend extra in a backend-specific environment. See
-[`docs/envs.md`](docs/envs.md) for validated environments.
+```python
+result = forecast_zero_shot(
+    X=X,
+    quantiles=[0.1, 0.5, 0.9],
+    pred_len=24,
+    model_name="chronos2_direct",
+)
+```
+
+## Public Forecast Contract
+
+The public wrapper is:
+
+```python
+forecast_zero_shot(X, quantiles, pred_len, model_name, **forecaster_kwargs)
+```
+
+Inputs:
+
+| Argument | Meaning |
+|---|---|
+| `X` | numeric time-series matrix with shape `[T, F]` |
+| `quantiles` | requested quantile levels, e.g. `[0.1, 0.5, 0.9]` |
+| `pred_len` | forecast horizon `H` |
+| `model_name` | registered route such as `seasonal_naive`, `chronos2_direct`, or `toto2` |
+| `**forecaster_kwargs` | adapter-specific settings, e.g. `seasonal_period=24` |
+
+Output:
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `result.point` | `[H, F]` | canonical point forecast |
+| `result.mean` | `[H, F]` | legacy alias for `point`; kept for compatibility |
+| `result.quantiles` | `[Q, H, F]` | quantile forecasts in the same feature order as `X` |
+| `result.metadata` | `dict` | backend route, input mode, point-source semantics, version notes |
+
+Use `result.point` in new code. Inspect
+`result.metadata["point_forecast_source"]` before interpreting the point forecast
+as a statistical mean or median.
+
+## Backend Environments
+
+The core package and baseline controls can run in one lightweight environment.
+TSFM backends should be installed in separate environments because their package
+versions conflict. Do not install all backend extras into one environment unless
+that combined environment has been explicitly validated.
+
+General backend workflow:
 
 ```bash
-pip install -e ".[chronos2]"
+python -m pip install -e .
+python -m pip install -r constraints/<backend>.txt
+python scripts/check_backend_env.py --backend <backend>
+python examples/<backend_quickstart>.py
 ```
 
-Run the same public contract through a TSFM adapter:
+Backend-specific commands:
 
-```python
-from tsfm_lab import make_fake_X, forecast_zero_shot
+| Adapter route | Install in a dedicated environment | Environment check | Quickstart |
+|---|---|---|---|
+| `chronos2` | `python -m pip install -e .` then `python -m pip install -r constraints/chronos2.txt` | `python scripts/check_backend_env.py --backend chronos2` | `python examples/00_quickstart_chronos2.py` |
+| `chronos2_direct` | `python -m pip install -e .` then `python -m pip install -r constraints/chronos2_direct.txt` | `python scripts/check_backend_env.py --backend chronos2_direct` | `python examples/05_quickstart_chronos2_direct.py` |
+| `timesfm` | `python -m pip install -e .` then `python -m pip install -r constraints/timesfm25.txt` | `python scripts/check_backend_env.py --backend timesfm` | `python examples/02_quickstart_timesfm.py` |
+| `moirai2` | `python -m pip install -e .` then `python -m pip install -r constraints/moirai2.txt` | `python scripts/check_backend_env.py --backend moirai2` | `python examples/03_quickstart_moirai2.py` |
+| `toto2` | `python -m pip install -e .` then `python -m pip install -r constraints/toto2.txt` | `python scripts/check_backend_env.py --backend toto2` | `python examples/04_quickstart_toto2.py` |
 
-X = make_fake_X(T=512, F=6, seed=42)
+More environment details, validated package versions, and backend notes are in
+[`docs/envs.md`](docs/envs.md). Constraint files are install anchors for the
+recorded backend environments, not a promise that all backends can coexist.
 
-result = forecast_zero_shot(
-    X=X,
-    pred_len=24,
-    quantiles=[0.1, 0.5, 0.9],
-    model_name="chronos2",
-)
+## Supported Adapter Routes
 
-print(result.point.shape)
-print(result.quantiles.shape)
-print(result.metadata["adapter_input_mode"])
-print(result.metadata["point_forecast_source"])
-```
-
-## Supported adapters
-
-Current entries are adapter routes, not necessarily distinct model families.
-For example, `chronos2` and `chronos2_direct` are two Chronos-2 family routes:
+Current entries are adapter routes, not necessarily distinct model families. For
+example, `chronos2` and `chronos2_direct` are two Chronos-2 family routes:
 AutoGluon panel adaptation versus direct tensor adaptation.
 
-| Adapter | Family / control | Current contract role | Status |
+| Adapter route | Family / control | Current contract role | Status |
 |---|---|---|---|
 | `last_value` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
 | `seasonal_naive` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | validated |
@@ -126,41 +165,40 @@ AutoGluon panel adaptation versus direct tensor adaptation.
 | `chronos2_direct` | Chronos-2 direct route | native multivariate tensor adapter | validated |
 | `timesfm` | TimesFM 2.5 HF route | feature-as-item univariate adapter | validated |
 | `moirai2` | Moirai2-small Uni2TS/GluonTS route | feature-as-item univariate adapter | validated |
-| `toto2` | Toto2-4m | native multivariate tensor adapter | validated |
+| `toto2` | Toto2-4m route | native multivariate tensor adapter | validated |
 
-Planned:
-
-| Adapter | Adapter input mode | Purpose |
-|---|---|---|
-| `chronos2_direct_covariate` | `target_with_covariates` | first covariate-informed backend variant |
-
-For the feature-as-item adapters, each feature column is treated as one
-independent univariate series. `toto2` and `chronos2_direct` preserve the whole
-`X[T, F]` matrix as a native multivariate model input. Baseline controls also
-preserve the full `X[T, F]` shape, but they are rule-based controls and do not
-learn cross-feature interactions.
+Feature-as-item adapters treat each feature column as one independent univariate
+series and then reconstruct `[H, F]`. Native multivariate TSFM adapters preserve
+the whole `X[T, F]` matrix as one model input. Baseline controls also preserve
+the full shape, but they are rule-based controls and do not learn cross-feature
+interactions.
 
 Detailed capability notes live in
 [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) and
 [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md).
 
-## Baseline controls
+## Baseline Controls
 
-The three baseline controls are intentionally minimal:
+These baselines are included to keep the metric pipeline grounded in simple
+controls. They are not learned baselines.
 
-| Baseline | Point forecast | Quantile policy | Why it exists |
+| Baseline | Point forecast | Quantile policy | Purpose |
 |---|---|---|---|
 | `last_value` | repeat the latest row | one-step residual quantiles | persistence floor |
-| `seasonal_naive` | repeat the latest seasonal cycle, default period 24 | seasonal-lag residual quantiles | seasonality floor |
-| `moving_average` | repeat the latest rolling-window mean, default window 24 | rolling-mean residual quantiles | smoothing / mean-reversion floor |
+| `seasonal_naive` | repeat the latest seasonal cycle, default period `24` | seasonal-lag residual quantiles | seasonality floor |
+| `moving_average` | repeat the latest rolling-window mean, default window `24` | rolling-mean residual quantiles | smoothing / mean-reversion floor |
 
-They are not learned baselines. MLP, DLinear, NLinear, and TiDE-like baselines
-require a future real-data training protocol, so they are planned for a later
-benchmark stage rather than v0.6.3.
+MLP, DLinear, NLinear, TiDE-like models, and battery/SOH-specific baselines need
+a real-data training/evaluation protocol and are intentionally not part of
+v0.6.3.
 
-## Reference benchmark
+## Fake-Holdout Reference Artifacts
 
-Generate and validate the frozen fake-holdout summary:
+The fake-holdout artifacts are regression/sanity checks for adapter wiring,
+metric computation, metadata, and report generation. They are not evidence of
+real-world model superiority.
+
+Generate and validate the frozen summary:
 
 ```bash
 python scripts/collect_results.py
@@ -172,53 +210,56 @@ Read:
 - [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md)
 - [`results/fake_holdout_reference.json`](results/fake_holdout_reference.json)
 
-Interpret these as adapter sanity diagnostics only.
+## Development Checks
 
-## Validation utilities
-
-Check backend environment health in the corresponding backend environment:
-
-```bash
-python scripts/check_backend_env.py --backend chronos2
-python scripts/check_backend_env.py --backend chronos2_direct
-python scripts/check_backend_env.py --backend timesfm
-python scripts/check_backend_env.py --backend moirai2
-python scripts/check_backend_env.py --backend toto2
-```
-
-Run core checks:
+Install dev dependencies and run the core checks:
 
 ```bash
 python -m pip install -e ".[dev]"
-python scripts/collect_results.py
+pytest -q
 python scripts/validate_reference_results.py
-pytest
 ruff check .
 ```
 
-## Where to start
+For local source-tree execution without editable install, use:
 
-| Goal | Read this |
+```bash
+PYTHONPATH=src python -m pytest -q
+PYTHONPATH=src python scripts/validate_reference_results.py
+```
+
+Build a clean release zip:
+
+```bash
+python scripts/make_release_zip.py --output ../TSFM-Harness_release.zip
+```
+
+The release packager excludes caches, bytecode, temporary outputs, and
+`results/runs/`.
+
+## Repository Map
+
+| Path | Role |
 |---|---|
+| `src/tsfm_lab/core/` | public contract, validation, metadata keys, registry |
+| `src/tsfm_lab/adapters/` | baseline controls and TSFM backend adapters |
+| `src/tsfm_lab/data/fake.py` | synthetic `X[T, F]` generator for reference checks |
+| `src/tsfm_lab/evaluation/` | MAE/RMSE/pinball/coverage diagnostics |
+| `src/tsfm_lab/benchmark/` | fake-holdout reference loading, summary generation, validation |
+| `examples/` | minimal wrapper and backend quickstarts |
+| `constraints/` | backend-specific install anchors |
+| `scripts/` | thin command-line wrappers for checks and reference generation |
+| `results/` | frozen fake-holdout reference artifacts |
+| `docs/` | environment matrix, capability notes, developer guide |
+| `tests/` | unit and reference tests |
+
+## Where To Start
+
+| Goal | Read/run this |
+|---|---|
+| Verify the minimal wrapper | `python examples/00_minimal_battery_like_forecast.py` |
 | 10-15 minute code review | [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) |
-| Documentation map | [`docs/index.md`](docs/index.md) |
-| Architecture and backend contract | [`docs/developer_guide.md`](docs/developer_guide.md) |
-| Backend environments | [`docs/envs.md`](docs/envs.md) |
-| Native multivariate interpretation | [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) |
-| Model-family capability matrix | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
-| Frozen benchmark summary | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
-
-## Repository hygiene
-
-This release keeps the public API stable while moving shared contracts
-and benchmark governance into package code:
-
-- `src/tsfm_lab/core/contracts.py`: adapter modes, metadata keys, reference schema constants.
-- `src/tsfm_lab/adapters/_common.py`: common input preparation and result construction.
-- `src/tsfm_lab/benchmark/reference.py`: fake-holdout registry loading, summary generation, and validation.
-- `scripts/`: thin CLI wrappers only.
-- `constraints/`: backend-specific constraints and install hints.
-- `.github/workflows/ci.yml`: core unit tests, reference validation, and lint gate.
-- `scripts/make_release_zip.py`: clean release packager that excludes caches, bytecode, temporary outputs, and `results/runs/`.
-
-The public `forecast_zero_shot(...)` API remains backward-compatible. New code should prefer `result.point` over `result.mean` when it wants the adapter-normalized point forecast, and should inspect `result.metadata["point_forecast_source"]` before interpreting that forecast statistically.
+| Understand backend environments | [`docs/envs.md`](docs/envs.md) |
+| Understand adapter capability differences | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
+| Understand native multivariate wording | [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) |
+| Inspect frozen reference output | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
