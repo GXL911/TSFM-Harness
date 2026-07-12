@@ -69,6 +69,7 @@ class LastValueForecaster(BaseZeroShotForecaster):
         """Repeat the final observed row and add one-step residual quantiles."""
 
         prepared = prepare_forecast_input(X=X, quantiles=quantiles, pred_len=pred_len)
+        _validate_min_context(prepared.X.shape[0], 2, model_name=self.model_name)
 
         point = np.repeat(prepared.X[-1:, :], prepared.pred_len, axis=0)
         residuals = prepared.X[1:] - prepared.X[:-1]

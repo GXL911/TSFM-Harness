@@ -5,7 +5,12 @@ Small benchmark wrapper for zero-shot time-series foundation model routes.
 The minimal user-facing interface is:
 
 ```python
-point_forecast, quantile_forecasts = forecast_values(X, quantiles, pred_len)
+point_forecast, quantile_forecasts = forecast_values(
+    X,
+    quantiles,
+    pred_len,
+    model_name="last_value",
+)
 ```
 
 where `X` is a matrix-shaped time series:
@@ -33,7 +38,7 @@ This is a v0.6.3 discussion/review version, not a real-data leaderboard.
 
 It currently includes:
 
-- one minimal wrapper: `forecast_values(X, quantiles, pred_len)`
+- one minimal wrapper: `forecast_values(X, quantiles, pred_len, model_name=...)`
 - one adapter wrapper: `forecast_zero_shot(X, quantiles, pred_len, model_name=...)`
 - synthetic `X[T, F]` generation for smoke/reference checks
 - three non-trained baseline controls: `last_value`, `seasonal_naive`, `moving_average`
@@ -79,11 +84,12 @@ point_forecast, quantile_forecasts = forecast_values(
     X=X,
     quantiles=[0.1, 0.5, 0.9],
     pred_len=24,
+    model_name="last_value",
 )
 ```
 
-The default minimal wrapper uses a lightweight baseline route so it can run in
-the core environment. To try a foundation-model route, install that backend
+This example chooses the lightweight `last_value` baseline route so it can run
+in the core environment. To try a foundation-model route, install that backend
 environment and use the adapter-level API:
 
 ```python
@@ -107,7 +113,7 @@ quantile_forecasts = result.quantiles
 Use this when you only need forecast arrays:
 
 ```python
-forecast_values(X, quantiles, pred_len)
+forecast_values(X, quantiles, pred_len, model_name=...)
 ```
 
 Inputs:
@@ -117,6 +123,7 @@ Inputs:
 | `X` | numeric time-series matrix with shape `[T, F]` |
 | `quantiles` | requested quantile levels, e.g. `[0.1, 0.5, 0.9]` |
 | `pred_len` | forecast horizon `H` |
+| `model_name` | explicit backend or baseline route, e.g. `"last_value"` |
 
 Outputs:
 

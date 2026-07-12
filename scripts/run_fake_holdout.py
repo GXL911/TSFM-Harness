@@ -5,6 +5,7 @@ from typing import Any
 
 from tsfm_lab import forecast_zero_shot, make_fake_X
 from tsfm_lab.evaluation.metrics import evaluate_forecast
+from tsfm_lab.evaluation.split import split_single_holdout
 
 
 def parse_quantiles(raw: str) -> list[float]:
@@ -116,13 +117,8 @@ def main() -> None:
 
     quantiles = parse_quantiles(args.quantiles)
 
-    if args.T <= args.H:
-        raise ValueError(f"Need T > H, got T={args.T}, H={args.H}.")
-
     X_full = make_fake_X(T=args.T, F=args.F, seed=args.seed)
-
-    X_context = X_full[:-args.H]
-    y_true = X_full[-args.H :]
+    X_context, y_true = split_single_holdout(X_full, pred_len=args.H)
 
     result = forecast_zero_shot(
         X=X_context,

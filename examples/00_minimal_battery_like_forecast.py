@@ -4,11 +4,9 @@ This example mirrors the requested benchmark interface:
 
     X[T, F] + quantiles + pred_len -> forecast arrays
 
-The package-level ``forecast_values`` wrapper returns arrays directly. It uses a
-lightweight baseline route by default so this example runs without installing a
-heavy TSFM backend. Use ``forecast_zero_shot(..., model_name=...)`` for a
-specific foundation-model adapter route after installing that backend's
-environment.
+The package-level ``forecast_values`` wrapper returns arrays directly. Model
+selection is explicit; this example chooses the zero-dependency ``last_value``
+baseline.
 """
 
 from __future__ import annotations
@@ -23,6 +21,7 @@ def main() -> None:
         X=X,
         quantiles=[0.1, 0.5, 0.9],
         pred_len=24,
+        model_name="last_value",
     )
 
     print("X shape:", X.shape)

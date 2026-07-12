@@ -7,13 +7,14 @@ import numpy as np
 from tsfm_lab.core.registry import forecast_zero_shot
 
 
-DEFAULT_FORECAST_VALUES_MODEL = "seasonal_naive"
-
 
 def forecast_values(
     X: np.ndarray,
     quantiles: Sequence[float],
     pred_len: int,
+    *,
+    model_name: str,
+    **forecaster_kwargs,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return forecast arrays for the minimal benchmark interface.
 
@@ -21,16 +22,16 @@ def forecast_values(
 
         X[T, F], quantiles, pred_len -> point[H, F], quantiles[Q, H, F]
 
-    It intentionally hides backend selection from the function signature. The
-    default route is a lightweight baseline so the minimal example runs without
-    TSFM-specific dependencies. Use ``forecast_zero_shot(..., model_name=...)``
-    when comparing specific foundation-model adapter routes.
+    Backend selection is explicit. A generic-looking helper must not silently
+    choose a seasonal rule or a foundation model, because that would add hidden
+    context-length and algorithm assumptions to the public contract.
     """
 
     result = forecast_zero_shot(
         X=X,
         quantiles=quantiles,
         pred_len=pred_len,
-        model_name=DEFAULT_FORECAST_VALUES_MODEL,
+        model_name=model_name,
+        **forecaster_kwargs,
     )
     return result.point, result.quantiles

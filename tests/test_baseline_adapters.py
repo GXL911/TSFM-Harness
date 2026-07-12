@@ -133,3 +133,15 @@ def test_residual_quantile_helper_rejects_empty_residuals():
             residuals=np.empty((0, 3), dtype=np.float32),
             quantiles=[0.1, 0.9],
         )
+
+
+def test_last_value_allows_horizon_longer_than_context():
+    X = np.arange(20, dtype=np.float32).reshape(10, 2)
+    result = LastValueForecaster().forecast(
+        X,
+        quantiles=[0.1, 0.5, 0.9],
+        pred_len=12,
+    )
+
+    assert result.point.shape == (12, 2)
+    assert result.quantiles.shape == (3, 12, 2)

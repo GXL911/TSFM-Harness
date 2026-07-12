@@ -26,7 +26,7 @@ class PreparedForecastInput:
     """Normalized inputs shared by every adapter implementation.
 
     Adapter code should use this object instead of re-validating raw user
-    inputs. It guarantees a finite ``float32`` ``X[T, F]`` matrix, feature names
+    inputs. It guarantees a finite contiguous ``float32`` ``X[L, F]`` context matrix, feature names
     aligned to ``F``, sorted unique quantiles, and a valid forecast horizon.
     """
 
@@ -55,7 +55,7 @@ def prepare_forecast_input(
         feature_names=feature_names,
     )
     resolved_quantiles = validate_quantiles(quantiles)
-    resolved_pred_len = validate_pred_len(pred_len, T=X_arr.shape[0])
+    resolved_pred_len = validate_pred_len(pred_len)
 
     return PreparedForecastInput(
         X=X_arr,
