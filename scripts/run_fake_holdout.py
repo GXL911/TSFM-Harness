@@ -30,13 +30,15 @@ def write_markdown_report(
 
     backend = result_metadata.get("backend", "unknown")
     model_id = result_metadata.get("model_id", "unknown")
-    adapter_input_mode = result_metadata.get("adapter_input_mode", "unknown")
     input_contract = result_metadata.get("input_contract", "unknown")
-    native_multivariate_mode = result_metadata.get("native_multivariate_mode", "unknown")
-    uses_future_covariates = result_metadata.get("uses_future_covariates", "unknown")
     model_family = result_metadata.get("model_family", "unknown")
     adapter_variant = result_metadata.get("current_adapter_variant", "unknown")
     point_kind = result_metadata.get("point_kind", "unknown")
+    semantics = result_metadata.get("forecast_semantics", {})
+    input_layout = semantics.get("input_layout", "unknown")
+    cross_feature_semantics = semantics.get("cross_feature_semantics", "unknown")
+    uncertainty_source = semantics.get("uncertainty_source", "unknown")
+    uses_future_covariates = semantics.get("uses_future_covariates", "unknown")
     training_mode = result_metadata.get("training_mode")
 
     lines = [
@@ -71,15 +73,16 @@ def write_markdown_report(
             f"model_id = {model_id}",
             f"model_family = {model_family}",
             f"current_adapter_variant = {adapter_variant}",
-            f"adapter_input_mode = {adapter_input_mode}",
             f"input_contract = {input_contract}",
-            f"native_multivariate_mode = {native_multivariate_mode}",
+            f"input_layout = {input_layout}",
+            f"cross_feature_semantics = {cross_feature_semantics}",
+            f"uncertainty_source = {uncertainty_source}",
             f"uses_future_covariates = {uses_future_covariates}",
             f"point_kind = {point_kind}",
             *([f"training_mode = {training_mode}"] if training_mode is not None else []),
             "```",
             "",
-            "The public input shape is always `X: [T, F]`; adapter metadata records "
+            "The public input shape is always `X: [T, F]`; forecast semantics record "
             "how this backend interprets that matrix.",
             "",
         ]
@@ -131,6 +134,12 @@ def main() -> None:
     result_report_metadata = {
         **result.metadata,
         "point_kind": result.point_kind.value,
+        "forecast_semantics": {
+            "input_layout": result.semantics.input_layout.value,
+            "cross_feature_semantics": result.semantics.cross_feature_semantics.value,
+            "uncertainty_source": result.semantics.uncertainty_source.value,
+            "uses_future_covariates": result.semantics.uses_future_covariates,
+        },
     }
 
     print("scores:")

@@ -1,136 +1,112 @@
 # Reviewer Guide
 
-TSFM-Harness is a small adapter harness for zero-shot time-series foundation models and non-trained classical baseline controls.
-This file is the shortest path for a 10-15 minute code review.
+TSFM-Harness is an adapter compatibility and synthetic-diagnostic harness for
+zero-shot time-series foundation models plus non-trained classical controls.
+It is not yet a real-data model-quality benchmark.
 
 ## 10-minute review path
 
 Read these files in order:
 
 1. `README.md`
-2. `examples/00_minimal_battery_like_forecast.py`
-3. `src/tsfm_lab/api.py`
-4. `src/tsfm_lab/core/result.py`
+2. `src/tsfm_lab/api.py`
+3. `src/tsfm_lab/core/result.py`
+4. `src/tsfm_lab/core/semantics.py`
 5. `src/tsfm_lab/core/registry.py`
 6. `src/tsfm_lab/adapters/baselines.py`
-7. One TSFM adapter example: `src/tsfm_lab/adapters/timesfm_transformers.py`
+7. One TSFM adapter, for example `src/tsfm_lab/adapters/timesfm_transformers.py`
 8. `results/summary_fake_holdout.md`
 
-That is enough for a first pass. For a deeper review, add:
+For a deeper review, add:
 
-- `src/tsfm_lab/core/contracts.py`
-- `src/tsfm_lab/core/metadata.py`
 - `src/tsfm_lab/adapters/_common.py`
+- `src/tsfm_lab/core/metadata.py`
 - `src/tsfm_lab/benchmark/reference.py`
 - `results/fake_holdout_reference.json`
-- `scripts/validate_reference_results.py`
+- `docs/forecast_semantics.md`
 - `docs/model_capability_matrix.md`
 - `docs/envs.md`
 
-## Core contract
-
-The minimal value interface matches the original requested wrapper:
+## Canonical forecast contract
 
 ```text
-X[T,F], quantiles, pred_len -> point_forecast[H,F], quantile_forecasts[Q,H,F]
+historical context X[L,F]
++ forecast horizon H
++ requested quantiles Q
+-> point[H,F]
++ quantiles[Q,H,F]
 ```
+
+`X` contains only observations before the forecast origin. Every feature column
+is currently also an output target. The public contract does not require
+`L > H`.
+
+The small value wrapper requires explicit backend selection:
 
 ```python
-forecast_values(X, quantiles, pred_len)
+forecast_values(
+    X,
+    quantiles=[0.1, 0.5, 0.9],
+    pred_len=24,
+    model_name="last_value",
+)
 ```
 
-The adapter/debug interface returns the richer result object used internally for backend metadata:
+The richer adapter interface returns:
 
 ```text
-X[T,F] -> ForecastResult(point[H,F], mean[H,F] compatibility alias, quantiles[Q,H,F], metadata)
+ForecastResult.point              [H,F]
+ForecastResult.quantiles          [Q,H,F]
+ForecastResult.point_kind         statistical meaning of point
+ForecastResult.semantics          current route computation semantics
+ForecastResult.metadata           backend/runtime provenance
 ```
 
-```python
-forecast_zero_shot(X, quantiles, pred_len, model_name)
-```
+## Current route semantics
 
-## Current backend modes
+The following axes are orthogonal:
 
-These rows are adapter routes. Two rows can belong to the same model family
-when they exercise different API paths; `chronos2` is the AutoGluon panel route,
-while `chronos2_direct` is the direct tensor route.
+- `input_layout`: how `X[L,F]` is presented to the backend;
+- `cross_feature_semantics`: whether feature interactions are learned;
+- `uncertainty_source`: where quantiles or intervals come from;
+- `uses_future_covariates`: whether the current route consumes future-known data.
 
-| Adapter | What this row represents | Adapter input semantics | Cross-feature learning in this adapter? |
+| Adapter | Input layout | Cross-feature semantics | Uncertainty source |
 |---|---|---|---|
-| `last_value` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
-| `seasonal_naive` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
-| `moving_average` | non-trained classical control | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | no; rule-based only |
-| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item_univariate` | no in this adapter route |
-| `chronos2_direct` | Chronos-2 direct tensor route | `native_multivariate` | yes |
-| `timesfm` | TimesFM HF route | `feature_as_item_univariate` | no in this adapter route |
-| `moirai2` | Moirai2 Uni2TS/GluonTS route | `feature_as_item_univariate` | no in this adapter route |
-| `toto2` | Toto2 native tensor route | `native_multivariate` | yes |
+| `last_value` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `seasonal_naive` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `moving_average` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `chronos2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `chronos2_direct` | `joint_matrix` | `learned_joint` | `native_quantiles` |
+| `timesfm` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `moirai2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `toto2` | `joint_matrix` | `learned_joint` | `native_quantiles` |
 
-For details on why native multivariate backends such as `toto2` and
-`chronos2_direct` are not directly comparable to feature-as-item backends as a
-pure leaderboard entry, see `docs/native_multivariate_notes.md`.
-
-Baseline controls are deliberately non-trained. They do not introduce a
-train/validation split, learned parameters, or a real-data protocol. They verify
-that classical controls and TSFM adapters share the same `ForecastResult`
-contract, metadata keys, reference registry, and metric pipeline.
-
-The key review question is not whether these baselines are strong. The key
-question is whether a rule baseline and a TSFM backend are normalized into the
-same auditable result object without special-case evaluation code.
-
+A `joint_matrix` layout alone does not imply learned cross-feature modeling.
+The baseline rows receive the whole matrix but apply independent rules to each
+column. See `docs/forecast_semantics.md`.
 
 ## What to verify
 
-### 1. Public API is small
+### 1. Backend dependencies remain lazy
 
-The minimal user path is:
+Heavy dependencies must only be imported on backend runtime paths. Importing
+`tsfm_lab` and running baseline tests must not require AutoGluon, Chronos,
+TimesFM, Uni2TS, Toto2, or Torch.
 
-```python
-forecast_values(X, quantiles, pred_len)
-```
+### 2. Backend outputs are normalized
 
-The adapter path is:
+Backend-native tensors, dataframes, and forecast objects must not leak through
+the public result object. Feature order must match the input columns.
 
-```python
-forecast_zero_shot(X, quantiles, pred_len, model_name)
-```
+### 3. Semantics and provenance stay separate
 
-Backend-specific configuration should stay inside adapters and backend docs.
+`ForecastResult.semantics` is machine-checkable and describes the current route.
+`ForecastResult.metadata` records provenance such as backend, model ID, route
+variant, device, and dtype. Broader model-family capabilities belong in
+`docs/model_capability_matrix.md`, not in each result payload.
 
-### 2. Backend dependencies are lazy
-
-Heavy dependencies should only be imported inside adapter runtime paths, not from
-`tsfm_lab.__init__` or core modules.
-
-### 3. Backend outputs are normalized
-
-Every adapter must return:
-
-```text
-ForecastResult.point     [H,F]
-ForecastResult.mean      [H,F] legacy alias for point
-ForecastResult.quantiles [Q,H,F]
-```
-
-Backend-native objects such as AutoGluon frames, Transformers tensors, or GluonTS
-forecast objects should not leak into the public API.
-
-### 4. Metadata is standardized
-
-Every adapter result should include:
-
-```text
-adapter_input_mode
-input_contract
-native_multivariate_mode
-model_family
-current_adapter_variant
-```
-
-Metadata is built with `make_adapter_metadata(...)`.
-
-### 5. Reference results are machine-checkable
+### 4. Synthetic references are not runtime evidence
 
 Run:
 
@@ -138,19 +114,20 @@ Run:
 python scripts/validate_reference_results.py
 ```
 
-This checks result fields, metrics ranges, capability metadata, result-file
-existence, and whether the generated summary is stale.
+This validates the JSON schema, metric ranges, semantic enums, and generated
+summary freshness. It does not prove that a clean environment can install a
+backend or reload a checkpoint.
 
-### 6. Scripts are thin wrappers
+### 5. Real backend claims require real execution
 
-Benchmark registry logic lives in `src/tsfm_lab/benchmark/reference.py`.
-The CLI files under `scripts/` should stay small and should not become a second
-source of truth for contracts or schema validation.
+A backend should only be marked as package-imported, checkpoint-smoked, or
+clean-environment-reproduced when a machine-readable evidence manifest was
+produced by an actual backend run. See `docs/REAL_BACKEND_VERIFICATION.md`.
 
 ## What this project is not
 
-- Not a production forecasting system.
-- Not a real-world model-quality leaderboard.
-- Not evidence that synthetic fake-data metrics imply real-world superiority.
-- Not a single-environment install for all backends; backend environments are isolated.
-- Not a supervised learned-baseline benchmark yet; MLP/DLinear/NLinear require a future real-data training protocol.
+- Not a production forecasting service.
+- Not a real-data leaderboard.
+- Not evidence that synthetic metrics imply real-world superiority.
+- Not a single shared dependency environment for all backends.
+- Not yet a learned-baseline or rolling-origin research protocol.

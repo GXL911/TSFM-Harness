@@ -88,10 +88,11 @@ model_name = timesfm
 model_id = google/timesfm-2.5-200m-transformers
 model_family = timesfm2_5
 current_adapter_variant = hf_transformers_univariate_list
-adapter_input_mode = feature_as_item_univariate
 input_contract = X[T,F] -> F univariate TimesFM series
 environment = zero-timesfm25
-native_multivariate_mode = False
+input_layout = feature_as_item
+cross_feature_semantics = shared_model_independent
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 point_kind = backend_mean
 ```

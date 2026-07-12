@@ -39,11 +39,14 @@ def test_write_markdown_report(tmp_path):
             "model_id": "autogluon/chronos-2",
             "model_family": "chronos2",
             "current_adapter_variant": "autogluon_panel",
-            "adapter_input_mode": "feature_as_item_univariate",
             "input_contract": "X[T,F] -> F item_id series",
-            "native_multivariate_mode": False,
-            "uses_future_covariates": False,
             "point_kind": "backend_mean",
+            "forecast_semantics": {
+                "input_layout": "feature_as_item",
+                "cross_feature_semantics": "shared_model_independent",
+                "uncertainty_source": "native_quantiles",
+                "uses_future_covariates": False,
+            },
         },
     )
 
@@ -54,6 +57,8 @@ def test_write_markdown_report(tmp_path):
     assert "rmse: 0.200000" in text
     assert "backend = autogluon" in text
     assert "model_id = autogluon/chronos-2" in text
-    assert "adapter_input_mode = feature_as_item_univariate" in text
     assert "input_contract = X[T,F] -> F item_id series" in text
+    assert "input_layout = feature_as_item" in text
+    assert "cross_feature_semantics = shared_model_independent" in text
+    assert "uncertainty_source = native_quantiles" in text
     assert "point_kind = backend_mean" in text

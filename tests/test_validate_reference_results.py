@@ -31,17 +31,13 @@ def make_payload(result_file: str = "results/dummy.md"):
                 "display_name": "Dummy",
                 "backend": "DummyBackend",
                 "environment": "dummy-env",
-                "adapter_input_mode": "feature_as_item_univariate",
-                "model_family_capabilities": {
-                    "native_multivariate": "no",
-                    "covariates": "no",
-                    "probabilistic": "quantile",
-                    "current_adapter_uses_family_capability": {
-                        "native_multivariate": False,
-                        "covariates": False,
-                    },
-                    "notes": "Dummy test backend.",
+                "forecast_semantics": {
+                    "input_layout": "feature_as_item",
+                    "cross_feature_semantics": "shared_model_independent",
+                    "uncertainty_source": "native_quantiles",
+                    "uses_future_covariates": False,
                 },
+                "notes": "Dummy test backend.",
                 "metrics": {
                     "mae": 1.0,
                     "rmse": 2.0,
@@ -85,40 +81,35 @@ def test_validate_reference_payload_rejects_missing_metric():
         reference_module.validate_reference_payload(payload, repo_root=REPO_ROOT)
 
 
-def test_validate_reference_payload_rejects_bad_adapter_input_mode():
+def test_validate_reference_payload_rejects_bad_input_layout():
     payload = make_payload(result_file="README.md")
-    payload["results"][0]["adapter_input_mode"] = "bad_mode"
+    payload["results"][0]["forecast_semantics"]["input_layout"] = "bad_mode"
 
-    with pytest.raises(ValueError, match="adapter_input_mode"):
+    with pytest.raises(ValueError, match="forecast_semantics"):
         reference_module.validate_reference_payload(payload, repo_root=REPO_ROOT)
 
 
-def test_validate_reference_payload_rejects_missing_capabilities():
+def test_validate_reference_payload_rejects_missing_forecast_semantics():
     payload = make_payload(result_file="README.md")
-    del payload["results"][0]["model_family_capabilities"]
+    del payload["results"][0]["forecast_semantics"]
 
     with pytest.raises(ValueError, match="missing required fields"):
         reference_module.validate_reference_payload(payload, repo_root=REPO_ROOT)
 
 
-def test_validate_reference_payload_rejects_missing_capability_flag():
+def test_validate_reference_payload_rejects_missing_semantics_field():
     payload = make_payload(result_file="README.md")
-    uses = payload["results"][0]["model_family_capabilities"][
-        "current_adapter_uses_family_capability"
-    ]
-    del uses["covariates"]
+    del payload["results"][0]["forecast_semantics"]["uncertainty_source"]
 
-    with pytest.raises(ValueError, match="missing 'covariates'"):
+    with pytest.raises(ValueError, match="missing required fields"):
         reference_module.validate_reference_payload(payload, repo_root=REPO_ROOT)
 
 
-def test_validate_reference_payload_rejects_non_bool_capability_flag():
+def test_validate_reference_payload_rejects_non_bool_future_covariate_flag():
     payload = make_payload(result_file="README.md")
-    payload["results"][0]["model_family_capabilities"][
-        "current_adapter_uses_family_capability"
-    ]["covariates"] = "false"
+    payload["results"][0]["forecast_semantics"]["uses_future_covariates"] = "false"
 
-    with pytest.raises(ValueError, match="must be bool"):
+    with pytest.raises(ValueError, match="forecast_semantics"):
         reference_module.validate_reference_payload(payload, repo_root=REPO_ROOT)
 
 

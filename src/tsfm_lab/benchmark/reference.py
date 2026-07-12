@@ -14,13 +14,17 @@ from typing import Any
 from tsfm_lab.core.contracts import (
     CORE_METADATA_KEYS,
     FAKE_HOLDOUT_BENCHMARK_NAME,
-    REQUIRED_CAPABILITY_FIELDS,
     REQUIRED_METRICS,
     REQUIRED_REFERENCE_RESULT_FIELDS,
     REQUIRED_REFERENCE_TOP_LEVEL_FIELDS,
-    VALID_ADAPTER_INPUT_MODES,
 )
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
 
 
 def load_reference_results(path: Path) -> dict[str, Any]:
@@ -50,8 +54,10 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
     header = [
         "Model",
         "Backend",
-        "Adapter input mode",
-        "Family native MV",
+        "Input layout",
+        "Cross-feature semantics",
+        "Uncertainty source",
+        "Uses future covariates",
         "Environment",
         "MAE",
         "RMSE",
@@ -68,13 +74,15 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
 
     for item in results:
         metrics = item["metrics"]
-        capabilities = item.get("model_family_capabilities", {})
+        semantics = item["forecast_semantics"]
 
         row = [
             item["display_name"],
             item["backend"],
-            item["adapter_input_mode"],
-            capabilities.get("native_multivariate", "unknown"),
+            semantics["input_layout"],
+            semantics["cross_feature_semantics"],
+            semantics["uncertainty_source"],
+            str(semantics["uses_future_covariates"]),
             item["environment"],
             format_float(metrics["mae"]),
             format_float(metrics["rmse"]),
@@ -89,20 +97,20 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def make_capability_notes(results: list[dict[str, Any]]) -> str:
-    """Render adapter-mode and model-family capability notes for the summary."""
+def make_semantics_notes(results: list[dict[str, Any]]) -> str:
+    """Render forecast semantics notes for the summary."""
 
     lines = []
 
     for item in results:
-        capabilities = item.get("model_family_capabilities", {})
-        notes = capabilities.get("notes", "")
+        semantics = item["forecast_semantics"]
+        notes = item.get("notes", "")
         lines.append(
             f"- `{item['model_name']}`: "
-            f"adapter_input_mode=`{item['adapter_input_mode']}`; "
-            f"family_native_multivariate=`{capabilities.get('native_multivariate', 'unknown')}`; "
-            f"covariates=`{capabilities.get('covariates', 'unknown')}`; "
-            f"probabilistic=`{capabilities.get('probabilistic', 'unknown')}`. "
+            f"input_layout=`{semantics['input_layout']}`; "
+            f"cross_feature_semantics=`{semantics['cross_feature_semantics']}`; "
+            f"uncertainty_source=`{semantics['uncertainty_source']}`; "
+            f"uses_future_covariates=`{semantics['uses_future_covariates']}`. "
             f"{notes}"
         )
 
@@ -167,21 +175,20 @@ def make_environment_table(results: list[dict[str, Any]]) -> str:
 
 
 def build_backend_mode_rows(payload: dict[str, Any]) -> list[dict[str, str]]:
-    """Build a compact backend-mode table from the reference registry."""
+    """Build a compact backend semantics table from the reference registry."""
 
     rows = []
 
     for item in payload["results"]:
-        capabilities = item.get("model_family_capabilities", {})
+        semantics = item["forecast_semantics"]
         rows.append(
             {
                 "model_name": item["model_name"],
                 "display_name": item["display_name"],
-                "adapter_input_mode": item["adapter_input_mode"],
-                "family_native_multivariate": capabilities.get(
-                    "native_multivariate",
-                    "unknown",
-                ),
+                "input_layout": semantics["input_layout"],
+                "cross_feature_semantics": semantics["cross_feature_semantics"],
+                "uncertainty_source": semantics["uncertainty_source"],
+                "uses_future_covariates": str(semantics["uses_future_covariates"]),
                 "environment": item["environment"],
             }
         )
@@ -231,18 +238,18 @@ def generate_summary(payload: dict[str, Any]) -> str:
         "",
         make_markdown_table(results),
         "",
-        "Mode-reading note: baseline rows preserve the full `X[T,F]` shape, "
-        "but they are rule-based controls and do not learn cross-feature "
-        "interactions. `chronos2` and `chronos2_direct` are separate "
-        "Chronos-2 adapter routes, not two independent model families.",
+        "Semantics note: baseline rows use `joint_matrix` layout, but their "
+        "cross-feature semantics are `rule_independent`, not learned joint "
+        "modeling. `chronos2` and `chronos2_direct` are separate Chronos-2 "
+        "adapter routes, not two independent model families.",
         "",
         "## Environment matrix",
         "",
         make_environment_table(results),
         "",
-        "## Adapter mode and model-family capability notes",
+        "## Forecast semantics notes",
         "",
-        make_capability_notes(results),
+        make_semantics_notes(results),
         "",
         "## Diagnostic extrema on frozen fake holdout",
         "",
@@ -385,9 +392,9 @@ def _validate_result_markdown(item: dict[str, Any], *, result_file: Path, repo_r
     required_literals = [
         item["model_name"],
         item["environment"],
-        item["adapter_input_mode"],
         item.get("point_kind", ""),
     ]
+    required_literals.extend(str(value) for value in item["forecast_semantics"].values())
 
     model_id = item.get("model_id")
     if model_id:
@@ -514,7 +521,6 @@ def _validate_matching_run_artifacts(
         )
 
     comparable_metadata = {
-        "adapter_input_mode": item["adapter_input_mode"],
         "point_kind": item["point_kind"],
         "model_id": item.get("model_id"),
     }
@@ -526,6 +532,37 @@ def _validate_matching_run_artifacts(
                 f"{run_json} result_metadata.{key} mismatch: "
                 f"{metadata.get(key)!r} != {expected!r}."
             )
+
+    expected_semantics = item["forecast_semantics"]
+    observed_semantics = metadata.get("forecast_semantics")
+    if observed_semantics != expected_semantics:
+        raise ValueError(
+            f"{run_json} result_metadata.forecast_semantics mismatch: "
+            f"{observed_semantics!r} != {expected_semantics!r}."
+        )
+
+
+def _validate_forecast_semantics(raw: Any, *, label: str) -> None:
+    if not isinstance(raw, dict):
+        raise ValueError(f"{label} must be a dict.")
+
+    required = {
+        "input_layout",
+        "cross_feature_semantics",
+        "uncertainty_source",
+        "uses_future_covariates",
+    }
+    _require_fields(raw, required, label=label)
+
+    try:
+        ForecastSemantics(
+            input_layout=InputLayout(raw["input_layout"]),
+            cross_feature_semantics=CrossFeatureSemantics(raw["cross_feature_semantics"]),
+            uncertainty_source=UncertaintySource(raw["uncertainty_source"]),
+            uses_future_covariates=raw["uses_future_covariates"],
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label} is not valid: {raw!r}.") from exc
 
 
 def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> None:
@@ -559,38 +596,10 @@ def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> N
         except ValueError as exc:
             raise ValueError(f"{label}.point_kind={item['point_kind']!r} is not valid.") from exc
 
-        adapter_input_mode = item["adapter_input_mode"]
-        if adapter_input_mode not in VALID_ADAPTER_INPUT_MODES:
-            raise ValueError(
-                f"{label}.adapter_input_mode={adapter_input_mode!r} is not valid. "
-                f"Valid adapter input modes: {sorted(VALID_ADAPTER_INPUT_MODES)}."
-            )
-
-        capabilities = item["model_family_capabilities"]
-        _require_fields(
-            capabilities,
-            REQUIRED_CAPABILITY_FIELDS,
-            label=f"{label}.model_family_capabilities",
+        _validate_forecast_semantics(
+            item["forecast_semantics"],
+            label=f"{label}.forecast_semantics",
         )
-
-        uses = capabilities["current_adapter_uses_family_capability"]
-        if not isinstance(uses, dict):
-            raise ValueError(
-                f"{label}.model_family_capabilities."
-                "current_adapter_uses_family_capability must be a dict."
-            )
-
-        for key in ["native_multivariate", "covariates"]:
-            if key not in uses:
-                raise ValueError(
-                    f"{label}.model_family_capabilities."
-                    f"current_adapter_uses_family_capability missing {key!r}."
-                )
-            if not isinstance(uses[key], bool):
-                raise ValueError(
-                    f"{label}.model_family_capabilities."
-                    f"current_adapter_uses_family_capability.{key} must be bool."
-                )
 
         metrics = item["metrics"]
         _require_fields(metrics, REQUIRED_METRICS, label=f"{label}.metrics")

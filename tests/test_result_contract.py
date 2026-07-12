@@ -3,6 +3,20 @@ import pytest
 
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
+
+
+DUMMY_SEMANTICS = ForecastSemantics(
+    input_layout=InputLayout.FEATURE_AS_ITEM,
+    cross_feature_semantics=CrossFeatureSemantics.SHARED_MODEL_INDEPENDENT,
+    uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
+    uses_future_covariates=False,
+)
 
 
 def make_result(
@@ -21,6 +35,7 @@ def make_result(
         model_name="dummy",
         feature_names=["a", "b", "c"],
         point_kind=point_kind,
+        semantics=DUMMY_SEMANTICS,
         metadata={},
     )
 
@@ -121,6 +136,7 @@ def test_q05_median_point_must_match_requested_median_slice():
         model_name="dummy",
         feature_names=["target"],
         point_kind=PointKind.Q0_5_MEDIAN,
+        semantics=DUMMY_SEMANTICS,
         metadata={},
     )
 
@@ -135,6 +151,7 @@ def test_q05_median_point_rejects_mismatched_requested_median_slice():
         model_name="dummy",
         feature_names=["target"],
         point_kind=PointKind.Q0_5_MEDIAN,
+        semantics=DUMMY_SEMANTICS,
         metadata={},
     )
 

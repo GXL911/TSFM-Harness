@@ -28,8 +28,11 @@ torch = 2.11.0+cpu
 device = cpu
 cuda_available = False
 model_id = Datadog/Toto-2.0-4m
-adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> target[1,F,T]
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
+uses_future_covariates = False
 decode_block_size = None
 has_missing_values = False
 context_patch_size = 32
@@ -121,10 +124,11 @@ width_80: 1.485510
 
 ```text
 model_family = toto2
-current_adapter_variant = native_multivariate_quantile
-adapter_input_mode = native_multivariate
+current_adapter_variant = joint_tensor_native_quantiles
 input_contract = X[T,F] -> target[1,F,T]
-native_multivariate_mode = True
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 source_quantiles = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 point_kind = q0.5_median

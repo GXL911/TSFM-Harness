@@ -3,6 +3,12 @@ import pytest
 
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
 from tsfm_lab.evaluation.metrics import (
     evaluate_forecast,
     interval_coverage,
@@ -12,6 +18,14 @@ from tsfm_lab.evaluation.metrics import (
     pinball_loss,
     quantile_crossing_rate,
     rmse,
+)
+
+
+DUMMY_SEMANTICS = ForecastSemantics(
+    input_layout=InputLayout.FEATURE_AS_ITEM,
+    cross_feature_semantics=CrossFeatureSemantics.SHARED_MODEL_INDEPENDENT,
+    uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
+    uses_future_covariates=False,
 )
 
 
@@ -30,6 +44,7 @@ def make_result() -> ForecastResult:
         model_name="dummy",
         feature_names=["a", "b"],
         point_kind=PointKind.BACKEND_MEAN,
+        semantics=DUMMY_SEMANTICS,
         metadata={},
     )
 
@@ -125,6 +140,7 @@ def test_quantile_crossing_rate_reports_crossings_without_reordering():
         model_name="dummy",
         feature_names=["a"],
         point_kind=PointKind.BACKEND_MEAN,
+        semantics=DUMMY_SEMANTICS,
         metadata={},
     )
 

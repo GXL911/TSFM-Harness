@@ -1,8 +1,8 @@
 # Developer Guide
 
-This guide compresses the project architecture, backend contract, and backend-addition workflow into one maintenance document.
+This guide compresses the project architecture, forecast contract, and backend-addition workflow into one maintenance document.
 
-## 1. Public contract
+## 1. Public Contract
 
 Every backend receives the same public input shape:
 
@@ -16,83 +16,96 @@ Every backend returns `ForecastResult`:
 ForecastResult.point:     [H, F]
 ForecastResult.quantiles: [Q, H, F]
 ForecastResult.point_kind: semantic source of point
+ForecastResult.semantics: input layout, cross-feature semantics, uncertainty source, future-covariate usage
 ```
 
-Backend-specific objects must not leak into the public API. Adapter authors
-must set `ForecastResult.point_kind` because some backends expose q0.5/median
-instead of a statistical expectation.
+Backend-specific objects must not leak into the public API. Adapter authors must set `ForecastResult.point_kind` and `ForecastResult.semantics` because point forecasts, input layout, cross-feature behavior, and uncertainty sources differ across routes.
 
-## 2. Adapter input modes
+## 2. Forecast Semantics
 
-`adapter_input_mode` describes how the current adapter implementation interprets `X[T,F]`.
+`ForecastSemantics` is the single runtime taxonomy for adapter behavior.
 
-| Mode | Meaning | Example |
-|---|---|---|
-| `feature_as_item_univariate` | Each feature column is one independent univariate series. | current `chronos2`, `timesfm`, `moirai2` |
-| `native_multivariate` | The whole matrix is consumed as one `[T,F]` object. For learned TSFM backends, this usually means one multivariate target; for non-trained baselines, it only means the rule preserves the full public shape. | current `toto2`, `chronos2_direct`; baseline controls as full-shape rules |
-| `target_with_covariates` | Target columns and covariate columns are separated. | planned `chronos2_direct_covariate` |
-| `api_multiseries` | External API backend accepting multiple series. | future API backend |
-| `point_only_feature_as_item` | Feature-as-item backend with point forecasts only. | possible `timemoe` variant |
+Required fields:
 
-## 3. Model-family capabilities
-
-`model_family_capabilities` describes what the model family may support, independently of what the current adapter exposes.
-
-Required fields in the reference registry:
-
-```json
-{
-  "native_multivariate": "...",
-  "covariates": "...",
-  "probabilistic": "...",
-  "current_adapter_uses_family_capability": {
-    "native_multivariate": false,
-    "covariates": false
-  },
-  "notes": "..."
-}
+```text
+input_layout
+cross_feature_semantics
+uncertainty_source
+uses_future_covariates
 ```
 
-This distinction matters. Chronos-2 has direct multivariate/covariate paths, while the current `chronos2` adapter uses the AutoGluon feature-as-item route. Moirai2 treats multivariate data as independent univariate tasks.
+Allowed `input_layout` values:
 
-Baseline controls are a special case: they may report `adapter_input_mode="native_multivariate"` because they consume and return the full `X[T,F]` shape, but their `model_family_capabilities["native_multivariate"]` value must make clear that they are rule-based and do not learn cross-feature interactions.
+```text
+joint_matrix
+feature_as_item
+target_with_covariates
+api_multiseries
+```
 
-## 4. Runtime metadata contract
+Allowed `cross_feature_semantics` values:
 
-Every adapter result should include these core metadata fields:
+```text
+learned_joint
+shared_model_independent
+rule_independent
+unknown
+```
+
+Allowed `uncertainty_source` values:
+
+```text
+native_quantiles
+native_distribution
+empirical_residual_quantiles
+point_only
+```
+
+Current mapping:
+
+| Route | Input layout | Cross-feature semantics | Uncertainty source |
+|---|---|---|---|
+| `last_value` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `seasonal_naive` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `moving_average` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
+| `chronos2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `chronos2_direct` | `joint_matrix` | `learned_joint` | `native_quantiles` |
+| `timesfm` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `moirai2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
+| `toto2` | `joint_matrix` | `learned_joint` | `native_quantiles` |
+
+Baseline controls use `joint_matrix` because they consume the whole public matrix shape, but their cross-feature semantics are `rule_independent`; do not describe them as learned joint routes.
+
+## 3. Runtime Metadata Contract
+
+Every adapter result should include these provenance metadata fields:
 
 ```text
 backend
 model_id
-adapter_input_mode
 input_contract
-uses_future_covariates
-native_multivariate_mode
 model_family
 current_adapter_variant
 ```
 
-Use `tsfm_lab.adapters._common.build_adapter_result(...)` to build this
-consistently. Use `PointKind.BACKEND_MEAN` only when the backend exposes a true
-point/mean forecast; use `PointKind.Q0_5_MEDIAN` when the central forecast is
-median-derived.
-Shared contract constants live in `tsfm_lab.core.contracts`; do not duplicate
-adapter-mode or reference-schema constants inside scripts.
+Device, dtype, version, context, and backend-specific runtime details may also be recorded in metadata. Semantic fields belong in `ForecastResult.semantics`, not metadata.
 
-## 5. Project layers
+Use `tsfm_lab.adapters._common.build_adapter_result(...)` to build this consistently.
+
+## 4. Project Layers
 
 ```text
 Public API layer       -> forecast_zero_shot(...)
 Adapter layer          -> src/tsfm_lab/adapters/ + adapters/_common.py
 Benchmark layer        -> src/tsfm_lab/benchmark/reference.py + results/fake_holdout_reference.json
-Governance layer       -> contracts, envs, capability matrix, validators, release checklist
+Governance layer       -> semantics, envs, validators, release checklist
 ```
 
-## 6. Adding a backend
+## 5. Adding a Backend
 
 Follow this sequence:
 
-1. Choose `adapter_input_mode`.
+1. Choose `ForecastSemantics`.
 2. Write `docs/adapters/<backend>_adapter_plan.md` for active work.
 3. Write `scripts/backend_diagnostics/check_<backend>.py` to verify imports, loading, input shape, output shape, and quantile/sample availability.
 4. Reuse `tsfm_lab.adapters._common.prepare_forecast_input(...)` and `build_adapter_result(...)` unless the backend truly needs a different contract.
@@ -114,15 +127,15 @@ python scripts/collect_results.py
 python scripts/validate_reference_results.py
 ```
 
-12. Update `docs/envs.md`, `docs/model_capability_matrix.md`, and README when needed.
+12. Update `docs/envs.md`, docs, and README when needed.
 
-## 7. Reference result policy
+## 6. Reference Result Policy
 
 Every frozen benchmark entry must include:
 
 ```text
-adapter_input_mode
-model_family_capabilities
+forecast_semantics
+point_kind
 environment
 validated_versions
 metrics

@@ -15,6 +15,7 @@ import numpy as np
 from tsfm_lab.core.metadata import make_adapter_metadata
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.semantics import ForecastSemantics
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
     validate_pred_len,
@@ -74,6 +75,7 @@ def build_forecast_result(
     model_name: str,
     feature_names: list[str],
     point_kind: PointKind,
+    semantics: ForecastSemantics,
     metadata: dict[str, Any],
 ) -> ForecastResult:
     """Build and validate the standard adapter result object."""
@@ -85,6 +87,7 @@ def build_forecast_result(
         model_name=model_name,
         feature_names=list(feature_names),
         point_kind=point_kind,
+        semantics=semantics,
         metadata=metadata,
     )
     result.validate()
@@ -99,11 +102,9 @@ def build_adapter_result(
     model_name: str,
     feature_names: list[str],
     point_kind: PointKind,
+    semantics: ForecastSemantics,
     backend: str,
-    adapter_input_mode: str,
     input_contract: str,
-    uses_future_covariates: bool,
-    native_multivariate_mode: bool,
     model_family: str,
     current_adapter_variant: str,
     model_id: str | None = None,
@@ -114,10 +115,7 @@ def build_adapter_result(
     metadata = make_adapter_metadata(
         backend=backend,
         model_id=model_id,
-        adapter_input_mode=adapter_input_mode,
         input_contract=input_contract,
-        uses_future_covariates=uses_future_covariates,
-        native_multivariate_mode=native_multivariate_mode,
         model_family=model_family,
         current_adapter_variant=current_adapter_variant,
         **metadata_extra,
@@ -130,5 +128,6 @@ def build_adapter_result(
         model_name=model_name,
         feature_names=feature_names,
         point_kind=point_kind,
+        semantics=semantics,
         metadata=metadata,
     )

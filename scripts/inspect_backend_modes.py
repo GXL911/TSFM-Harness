@@ -7,18 +7,23 @@ REFERENCE_PATH = Path("results/fake_holdout_reference.json")
 
 
 def main() -> None:
-    """Print a compact table of registered backend input modes."""
+    """Print a compact table of registered backend forecast semantics."""
 
     payload = load_reference_results(REFERENCE_PATH)
     rows = build_backend_mode_rows(payload)
 
-    print("| Backend | Adapter input mode | Family native MV | Environment |")
-    print("|---|---|---|---|")
+    print(
+        "| Backend | Input layout | Cross-feature semantics | "
+        "Uncertainty source | Uses future covariates | Environment |"
+    )
+    print("|---|---|---|---|---|---|")
     for row in rows:
         print(
             f"| `{row['model_name']}` | "
-            f"`{row['adapter_input_mode']}` | "
-            f"`{row['family_native_multivariate']}` | "
+            f"`{row['input_layout']}` | "
+            f"`{row['cross_feature_semantics']}` | "
+            f"`{row['uncertainty_source']}` | "
+            f"`{row['uses_future_covariates']}` | "
             f"`{row['environment']}` |"
         )
 

@@ -21,8 +21,13 @@ import numpy as np
 
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
-from tsfm_lab.core.contracts import NATIVE_MULTIVARIATE
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
 
 
 DEFAULT_TOTO2_MODEL_ID = "Datadog/Toto-2.0-4m"
@@ -305,14 +310,17 @@ class Toto2Forecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=prepared.feature_names,
             point_kind=PointKind.Q0_5_MEDIAN,
+            semantics=ForecastSemantics(
+                input_layout=InputLayout.JOINT_MATRIX,
+                cross_feature_semantics=CrossFeatureSemantics.LEARNED_JOINT,
+                uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
+                uses_future_covariates=False,
+            ),
             backend="toto2",
             model_id=self.model_id,
-            adapter_input_mode=NATIVE_MULTIVARIATE,
             input_contract="X[T,F] -> target[1,F,T]",
-            uses_future_covariates=False,
-            native_multivariate_mode=True,
             model_family="toto2",
-            current_adapter_variant="native_multivariate_quantile",
+            current_adapter_variant="joint_tensor_native_quantiles",
             device=device,
             dtype=self.dtype,
             decode_block_size=self.decode_block_size,

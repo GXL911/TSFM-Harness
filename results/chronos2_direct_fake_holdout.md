@@ -24,8 +24,11 @@ This is the current Chronos2 direct tensor/list native multivariate fake-holdout
 ```text
 model_name = chronos2_direct
 model_id = amazon/chronos-2
-adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> inputs=[X.T.copy()]
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
+uses_future_covariates = False
 environment = zero-chronos2-direct
 
 python = 3.11.15
@@ -110,10 +113,11 @@ width_80: 1.213862
 
 ```text
 model_family = chronos2
-current_adapter_variant = direct_tensor_multivariate
-adapter_input_mode = native_multivariate
+current_adapter_variant = direct_tensor_joint_quantiles
 input_contract = X[T,F] -> inputs=[X.T.copy()]
-native_multivariate_mode = True
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 point_kind = q0.5_median
 raw_quantiles_shape = [6, 48, 3]

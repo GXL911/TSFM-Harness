@@ -7,10 +7,12 @@ def test_build_backend_mode_rows():
             {
                 "model_name": "toto2",
                 "display_name": "Toto2-4m",
-                "adapter_input_mode": "native_multivariate",
                 "environment": "zero-toto2",
-                "model_family_capabilities": {
-                    "native_multivariate": "yes",
+                "forecast_semantics": {
+                    "input_layout": "joint_matrix",
+                    "cross_feature_semantics": "learned_joint",
+                    "uncertainty_source": "native_quantiles",
+                    "uses_future_covariates": False,
                 },
             }
         ]
@@ -19,11 +21,13 @@ def test_build_backend_mode_rows():
     rows = build_backend_mode_rows(payload)
 
     assert rows == [
-        {
-            "model_name": "toto2",
-            "display_name": "Toto2-4m",
-            "adapter_input_mode": "native_multivariate",
-            "family_native_multivariate": "yes",
-            "environment": "zero-toto2",
-        }
+            {
+                "model_name": "toto2",
+                "display_name": "Toto2-4m",
+                "input_layout": "joint_matrix",
+                "cross_feature_semantics": "learned_joint",
+                "uncertainty_source": "native_quantiles",
+                "uses_future_covariates": "False",
+                "environment": "zero-toto2",
+            }
     ]

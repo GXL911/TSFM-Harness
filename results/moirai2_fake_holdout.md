@@ -93,10 +93,11 @@ model_name = moirai2
 model_id = Salesforce/moirai-2.0-R-small
 model_family = moirai2
 current_adapter_variant = uni2ts_gluonts_univariate_panel
-adapter_input_mode = feature_as_item_univariate
 input_contract = X[T,F] -> F univariate GluonTS series
 environment = zero-moirai2
-native_multivariate_mode = False
+input_layout = feature_as_item
+cross_feature_semantics = shared_model_independent
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 point_kind = q0.5_median
 ```

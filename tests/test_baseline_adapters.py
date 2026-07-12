@@ -8,6 +8,7 @@ from tsfm_lab.adapters.baselines import (
 )
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.registry import get_forecaster
+from tsfm_lab.core.semantics import CrossFeatureSemantics, InputLayout, UncertaintySource
 from tsfm_lab.evaluation.metrics import evaluate_forecast
 
 
@@ -29,6 +30,9 @@ def test_last_value_repeats_latest_row_and_records_metadata():
     assert result.quantiles.shape == (3, 3, 2)
     assert result.metadata["model_id"] == "baseline/last_value"
     assert result.point_kind is PointKind.LAST_OBSERVATION
+    assert result.semantics.input_layout is InputLayout.JOINT_MATRIX
+    assert result.semantics.cross_feature_semantics is CrossFeatureSemantics.RULE_INDEPENDENT
+    assert result.semantics.uncertainty_source is UncertaintySource.EMPIRICAL_RESIDUAL_QUANTILES
     assert result.metadata["training_mode"] == "non_trained_rule"
 
 

@@ -11,7 +11,10 @@ model_name = last_value
 backend = Non-trained classical baseline
 environment = core
 model_id = baseline/last_value
-adapter_input_mode = native_multivariate
+input_layout = joint_matrix
+cross_feature_semantics = rule_independent
+uncertainty_source = empirical_residual_quantiles
+uses_future_covariates = False
 training_mode = non_trained_rule
 point_kind = last_observation
 ```

@@ -6,6 +6,7 @@ import pytest
 
 from tsfm_lab.adapters.chronos2_autogluon import Chronos2AutoGluonForecaster
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import CrossFeatureSemantics, InputLayout, UncertaintySource
 
 
 def test_chronos2_lazy_import_error_message(monkeypatch):
@@ -48,8 +49,10 @@ def test_from_autogluon_forecast_converts_to_forecast_result():
     np.testing.assert_allclose(result.point, [[1.0, 10.0], [2.0, 20.0]])
     np.testing.assert_allclose(result.quantiles[0], [[0.5, 9.5], [1.5, 19.5]])
     np.testing.assert_allclose(result.quantiles[1], [[1.5, 10.5], [2.5, 20.5]])
-    assert result.metadata["uses_future_covariates"] is False
-    assert result.metadata["native_multivariate_mode"] is False
+    assert result.semantics.input_layout is InputLayout.FEATURE_AS_ITEM
+    assert result.semantics.cross_feature_semantics is CrossFeatureSemantics.SHARED_MODEL_INDEPENDENT
+    assert result.semantics.uncertainty_source is UncertaintySource.NATIVE_QUANTILES
+    assert result.semantics.uses_future_covariates is False
     assert result.metadata["model_id"] == "autogluon/chronos-2"
     assert result.point_kind is PointKind.BACKEND_MEAN
     assert result.metadata["pred_len"] == 2

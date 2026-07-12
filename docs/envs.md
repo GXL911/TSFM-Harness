@@ -210,14 +210,16 @@ python examples/04_quickstart_toto2.py
 python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
 ```
 
-Expected adapter metadata:
+Expected forecast semantics and metadata:
 
 ```text
 python = 3.12.13
 model_id = Datadog/Toto-2.0-4m
-adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> target[1,F,T]
-native_multivariate_mode = True
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
+uses_future_covariates = False
 point_kind = q0.5_median
 toto2_source = git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
 ```
@@ -269,14 +271,15 @@ python examples/05_quickstart_chronos2_direct.py
 python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 --seed 42
 ```
 
-Expected adapter metadata:
+Expected forecast semantics and metadata:
 
 ```text
 python = 3.11.15
 model_id = amazon/chronos-2
-adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> inputs=[X.T.copy()]
-native_multivariate_mode = True
+input_layout = joint_matrix
+cross_feature_semantics = learned_joint
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 point_kind = q0.5_median
 raw_quantiles_shape = [6, 48, 3]

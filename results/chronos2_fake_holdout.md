@@ -71,10 +71,11 @@ model_name = chronos2
 model_id = autogluon/chronos-2
 model_family = chronos2
 current_adapter_variant = autogluon_panel
-adapter_input_mode = feature_as_item_univariate
 input_contract = X[T,F] -> F item_id series
 environment = zero
-native_multivariate_mode = False
+input_layout = feature_as_item
+cross_feature_semantics = shared_model_independent
+uncertainty_source = native_quantiles
 uses_future_covariates = False
 point_kind = backend_mean
 ```

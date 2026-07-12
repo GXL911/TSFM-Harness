@@ -4,6 +4,7 @@ from typing import Any
 import numpy as np
 
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import ForecastSemantics
 
 
 @dataclass
@@ -19,6 +20,9 @@ class ForecastResult:
     point_kind:
         Semantic source of ``point``.
 
+    semantics:
+        Machine-checkable forecast semantics.
+
     quantiles:
         [Q, H, F]
 
@@ -32,6 +36,7 @@ class ForecastResult:
     model_name: str
     feature_names: list[str]
     point_kind: PointKind
+    semantics: ForecastSemantics
     metadata: dict[str, Any]
 
     def validate(self) -> None:
@@ -94,6 +99,12 @@ class ForecastResult:
                     "point_kind=q0.5_median requires point to match the requested "
                     "q=0.5 quantile slice."
                 )
+
+        if not isinstance(self.semantics, ForecastSemantics):
+            try:
+                self.semantics = ForecastSemantics(**self.semantics)
+            except (TypeError, ValueError) as exc:
+                raise TypeError("semantics must be a ForecastSemantics object.") from exc
 
         # Do not reorder or repair crossing quantile arrays here. Crossing is a
         # forecast diagnostic, not a shape-contract violation.

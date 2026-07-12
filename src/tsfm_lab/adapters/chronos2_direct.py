@@ -22,8 +22,13 @@ import numpy as np
 
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
-from tsfm_lab.core.contracts import NATIVE_MULTIVARIATE
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
 
 
 DEFAULT_CHRONOS2_DIRECT_MODEL_ID = "amazon/chronos-2"
@@ -176,14 +181,17 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=prepared.feature_names,
             point_kind=PointKind.Q0_5_MEDIAN,
+            semantics=ForecastSemantics(
+                input_layout=InputLayout.JOINT_MATRIX,
+                cross_feature_semantics=CrossFeatureSemantics.LEARNED_JOINT,
+                uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
+                uses_future_covariates=False,
+            ),
             backend="chronos2_direct",
             model_id=self.model_id,
-            adapter_input_mode=NATIVE_MULTIVARIATE,
             input_contract="X[T,F] -> inputs=[X.T.copy()]",
-            uses_future_covariates=False,
-            native_multivariate_mode=True,
             model_family="chronos2",
-            current_adapter_variant="direct_tensor_multivariate",
+            current_adapter_variant="direct_tensor_joint_quantiles",
             device_map=self.device_map,
             batch_size=self.batch_size,
             raw_quantiles_shape=list(np.asarray(raw_quantiles[0]).shape),

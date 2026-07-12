@@ -1,7 +1,7 @@
 {
   "benchmark_name": "fake_holdout",
   "description": "Reference fake-data holdout benchmark for non-trained baseline controls and zero-shot TSFM adapters.",
-  "input_contract": "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])",
+  "input_contract": "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F], semantics)",
   "setup": {
     "T_full": 600,
     "F": 6,
@@ -24,17 +24,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/last_value",
-      "adapter_input_mode": "native_multivariate",
-      "model_family_capabilities": {
-        "native_multivariate": "rule_based_same_shape_no_cross_feature_learning",
-        "covariates": "no",
-        "probabilistic": "empirical_residual_quantiles",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": true,
-          "covariates": false
-        },
-        "notes": "Persistence control. Forecast point repeats the latest observation for every horizon; quantiles are point plus empirical one-step residual quantiles."
-      },
       "validated_versions": {},
       "metrics": {
         "mae": 1.360934,
@@ -45,7 +34,14 @@
       },
       "result_file": "results/last_value_fake_holdout.md",
       "status": "validated",
-      "point_kind": "last_observation"
+      "point_kind": "last_observation",
+      "forecast_semantics": {
+        "input_layout": "joint_matrix",
+        "cross_feature_semantics": "rule_independent",
+        "uncertainty_source": "empirical_residual_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Persistence control. Forecast point repeats the latest observation for every horizon; quantiles are point plus empirical one-step residual quantiles."
     },
     {
       "model_name": "seasonal_naive",
@@ -53,17 +49,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/seasonal_naive_p24",
-      "adapter_input_mode": "native_multivariate",
-      "model_family_capabilities": {
-        "native_multivariate": "rule_based_same_shape_no_cross_feature_learning",
-        "covariates": "no",
-        "probabilistic": "empirical_residual_quantiles",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": true,
-          "covariates": false
-        },
-        "notes": "Seasonality control with seasonal_period=24. Forecast point repeats the latest observed seasonal cycle; quantiles are point plus empirical seasonal residual quantiles."
-      },
       "validated_versions": {},
       "metrics": {
         "mae": 0.597398,
@@ -74,7 +59,14 @@
       },
       "result_file": "results/seasonal_naive_fake_holdout.md",
       "status": "validated",
-      "point_kind": "seasonal_lag_observation"
+      "point_kind": "seasonal_lag_observation",
+      "forecast_semantics": {
+        "input_layout": "joint_matrix",
+        "cross_feature_semantics": "rule_independent",
+        "uncertainty_source": "empirical_residual_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Seasonality control with seasonal_period=24. Forecast point repeats the latest observed seasonal cycle; quantiles are point plus empirical seasonal residual quantiles."
     },
     {
       "model_name": "moving_average",
@@ -82,17 +74,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/moving_average_w24",
-      "adapter_input_mode": "native_multivariate",
-      "model_family_capabilities": {
-        "native_multivariate": "rule_based_same_shape_no_cross_feature_learning",
-        "covariates": "no",
-        "probabilistic": "empirical_residual_quantiles",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": true,
-          "covariates": false
-        },
-        "notes": "Smoothing control with window=24. Forecast point repeats the recent rolling mean; quantiles are point plus empirical rolling-mean residual quantiles."
-      },
       "validated_versions": {},
       "metrics": {
         "mae": 0.894497,
@@ -103,7 +84,14 @@
       },
       "result_file": "results/moving_average_fake_holdout.md",
       "status": "validated",
-      "point_kind": "rolling_window_mean"
+      "point_kind": "rolling_window_mean",
+      "forecast_semantics": {
+        "input_layout": "joint_matrix",
+        "cross_feature_semantics": "rule_independent",
+        "uncertainty_source": "empirical_residual_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Smoothing control with window=24. Forecast point repeats the recent rolling mean; quantiles are point plus empirical rolling-mean residual quantiles."
     },
     {
       "model_name": "chronos2",
@@ -111,17 +99,6 @@
       "backend": "AutoGluon TimeSeriesPredictor",
       "environment": "zero",
       "model_id": "autogluon/chronos-2",
-      "adapter_input_mode": "feature_as_item_univariate",
-      "model_family_capabilities": {
-        "native_multivariate": "yes_direct_pipeline",
-        "covariates": "yes_direct_pipeline",
-        "probabilistic": "quantile",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": false,
-          "covariates": false
-        },
-        "notes": "Current AutoGluon adapter uses feature-as-item mode. Chronos2Pipeline supports direct multivariate/covariate-informed paths, but those are not exposed in this adapter."
-      },
       "validated_versions": {
         "autogluon.timeseries": "1.5.0",
         "transformers": "4.57.6"
@@ -135,7 +112,14 @@
       },
       "result_file": "results/chronos2_fake_holdout.md",
       "status": "validated",
-      "point_kind": "backend_mean"
+      "point_kind": "backend_mean",
+      "forecast_semantics": {
+        "input_layout": "feature_as_item",
+        "cross_feature_semantics": "shared_model_independent",
+        "uncertainty_source": "native_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Current AutoGluon adapter uses feature-as-item mode. Chronos2Pipeline supports direct multivariate/covariate-informed paths, but those are not exposed in this adapter."
     },
     {
       "model_name": "chronos2_direct",
@@ -143,17 +127,6 @@
       "backend": "Chronos2 direct tensor multivariate",
       "environment": "zero-chronos2-direct",
       "model_id": "amazon/chronos-2",
-      "adapter_input_mode": "native_multivariate",
-      "model_family_capabilities": {
-        "native_multivariate": "yes",
-        "covariates": "not_current_direct_tensor_adapter",
-        "probabilistic": "quantile",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": true,
-          "covariates": false
-        },
-        "notes": "Uses Chronos2Pipeline.predict_quantiles(inputs=[X.T.copy()]). Does not use predict_df, future_df, or covariates."
-      },
       "validated_versions": {
         "python": "3.11.15",
         "chronos-forecasting": "2.2.2",
@@ -173,7 +146,14 @@
       },
       "result_file": "results/chronos2_direct_fake_holdout.md",
       "status": "validated",
-      "point_kind": "q0.5_median"
+      "point_kind": "q0.5_median",
+      "forecast_semantics": {
+        "input_layout": "joint_matrix",
+        "cross_feature_semantics": "learned_joint",
+        "uncertainty_source": "native_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Uses Chronos2Pipeline.predict_quantiles(inputs=[X.T.copy()]). Does not use predict_df, future_df, or covariates."
     },
     {
       "model_name": "timesfm",
@@ -181,17 +161,6 @@
       "backend": "Hugging Face Transformers",
       "environment": "zero-timesfm25",
       "model_id": "google/timesfm-2.5-200m-transformers",
-      "adapter_input_mode": "feature_as_item_univariate",
-      "model_family_capabilities": {
-        "native_multivariate": "not_current_hf_route",
-        "covariates": "xreg_repo_route_not_current_hf_adapter",
-        "probabilistic": "quantile",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": false,
-          "covariates": false
-        },
-        "notes": "Current Transformers adapter uses a list of univariate past_values. TimesFM repo has XReg covariate support, but this HF adapter does not use it."
-      },
       "validated_versions": {
         "transformers": "5.6.2"
       },
@@ -204,7 +173,14 @@
       },
       "result_file": "results/timesfm_fake_holdout.md",
       "status": "validated",
-      "point_kind": "backend_mean"
+      "point_kind": "backend_mean",
+      "forecast_semantics": {
+        "input_layout": "feature_as_item",
+        "cross_feature_semantics": "shared_model_independent",
+        "uncertainty_source": "native_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Current Transformers adapter uses a list of univariate past_values. TimesFM repo has XReg covariate support, but this HF adapter does not use it."
     },
     {
       "model_name": "moirai2",
@@ -212,17 +188,6 @@
       "backend": "Uni2TS + GluonTS",
       "environment": "zero-moirai2",
       "model_id": "Salesforce/moirai-2.0-R-small",
-      "adapter_input_mode": "feature_as_item_univariate",
-      "model_family_capabilities": {
-        "native_multivariate": "no",
-        "covariates": "no",
-        "probabilistic": "quantile",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": false,
-          "covariates": false
-        },
-        "notes": "Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting."
-      },
       "validated_versions": {
         "uni2ts": "2.0.0",
         "gluonts": "0.14.4",
@@ -237,7 +202,14 @@
       },
       "result_file": "results/moirai2_fake_holdout.md",
       "status": "validated",
-      "point_kind": "q0.5_median"
+      "point_kind": "q0.5_median",
+      "forecast_semantics": {
+        "input_layout": "feature_as_item",
+        "cross_feature_semantics": "shared_model_independent",
+        "uncertainty_source": "native_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Moirai2 treats multivariate data as independent univariate tasks and does not support cross-variate forecasting."
     },
     {
       "model_name": "toto2",
@@ -245,17 +217,6 @@
       "backend": "Toto2 native multivariate",
       "environment": "zero-toto2",
       "model_id": "Datadog/Toto-2.0-4m",
-      "adapter_input_mode": "native_multivariate",
-      "model_family_capabilities": {
-        "native_multivariate": "yes",
-        "covariates": "not_current_2_0_zero_shot_adapter",
-        "probabilistic": "quantile",
-        "current_adapter_uses_family_capability": {
-          "native_multivariate": true,
-          "covariates": false
-        },
-        "notes": "Toto2 uses target[1,F,T] and outputs quantiles[9,1,F,H]. This adapter does not use fine-tuning or exogenous covariates."
-      },
       "validated_versions": {
         "python": "3.12.13",
         "toto-2": "0.2.0",
@@ -273,7 +234,14 @@
       },
       "result_file": "results/toto2_fake_holdout.md",
       "status": "validated",
-      "point_kind": "q0.5_median"
+      "point_kind": "q0.5_median",
+      "forecast_semantics": {
+        "input_layout": "joint_matrix",
+        "cross_feature_semantics": "learned_joint",
+        "uncertainty_source": "native_quantiles",
+        "uses_future_covariates": false
+      },
+      "notes": "Toto2 uses target[1,F,T] and outputs quantiles[9,1,F,H]. This adapter does not use fine-tuning or exogenous covariates."
     }
   ],
   "interpretation_policy": [

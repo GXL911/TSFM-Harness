@@ -12,6 +12,7 @@ from tsfm_lab.adapters.toto2 import (
     _validate_toto2_requested_quantiles,
 )
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import CrossFeatureSemantics, InputLayout, UncertaintySource
 
 
 def test_toto2_converter_shapes_and_median():
@@ -266,7 +267,7 @@ class FakeToto2Model:
         return FakeTensor(raw)
 
 
-def test_toto2_adapter_metadata_native_multivariate(monkeypatch):
+def test_toto2_adapter_forecast_semantics(monkeypatch):
     monkeypatch.setattr(
         toto2_module,
         "_lazy_import_toto2",
@@ -283,11 +284,13 @@ def test_toto2_adapter_metadata_native_multivariate(monkeypatch):
     assert result.point.shape == (4, 3)
     assert result.quantiles.shape == (3, 4, 3)
     assert result.point_kind is PointKind.Q0_5_MEDIAN
-    assert result.metadata["adapter_input_mode"] == "native_multivariate"
     assert result.metadata["input_contract"] == "X[T,F] -> target[1,F,T]"
-    assert result.metadata["native_multivariate_mode"] is True
+    assert result.semantics.input_layout is InputLayout.JOINT_MATRIX
+    assert result.semantics.cross_feature_semantics is CrossFeatureSemantics.LEARNED_JOINT
+    assert result.semantics.uncertainty_source is UncertaintySource.NATIVE_QUANTILES
+    assert result.semantics.uses_future_covariates is False
     assert result.metadata["model_family"] == "toto2"
-    assert result.metadata["current_adapter_variant"] == "native_multivariate_quantile"
+    assert result.metadata["current_adapter_variant"] == "joint_tensor_native_quantiles"
     assert result.metadata["raw_output_shape"] == [9, 1, 3, 4]
     assert result.metadata["context_patch_size"] == 32
     assert result.metadata["original_context_len"] == 35

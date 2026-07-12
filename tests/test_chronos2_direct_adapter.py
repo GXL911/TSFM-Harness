@@ -7,6 +7,7 @@ from tsfm_lab.adapters.chronos2_direct import (
     _chronos2_direct_outputs_to_arrays,
 )
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import CrossFeatureSemantics, InputLayout, UncertaintySource
 
 
 def test_chronos2_direct_converter_shapes():
@@ -168,7 +169,7 @@ class FakeChronos2Pipeline:
         return [raw_q], [raw_m]
 
 
-def test_chronos2_direct_adapter_metadata_native_multivariate(monkeypatch):
+def test_chronos2_direct_adapter_forecast_semantics(monkeypatch):
     monkeypatch.setattr(
         chronos2_direct_module,
         "_lazy_import_chronos2",
@@ -186,12 +187,13 @@ def test_chronos2_direct_adapter_metadata_native_multivariate(monkeypatch):
     assert result.point.shape == (4, 3)
     assert result.quantiles.shape == (3, 4, 3)
     assert result.point_kind is PointKind.Q0_5_MEDIAN
-    assert result.metadata["adapter_input_mode"] == "native_multivariate"
     assert result.metadata["input_contract"] == "X[T,F] -> inputs=[X.T.copy()]"
-    assert result.metadata["native_multivariate_mode"] is True
-    assert result.metadata["uses_future_covariates"] is False
+    assert result.semantics.input_layout is InputLayout.JOINT_MATRIX
+    assert result.semantics.cross_feature_semantics is CrossFeatureSemantics.LEARNED_JOINT
+    assert result.semantics.uncertainty_source is UncertaintySource.NATIVE_QUANTILES
+    assert result.semantics.uses_future_covariates is False
     assert result.metadata["model_family"] == "chronos2"
-    assert result.metadata["current_adapter_variant"] == "direct_tensor_multivariate"
+    assert result.metadata["current_adapter_variant"] == "direct_tensor_joint_quantiles"
     assert result.metadata["raw_quantiles_shape"] == [3, 4, 3]
     assert result.metadata["raw_mean_shape"] == [3, 4]
     assert result.metadata["device_map"] == "cpu"

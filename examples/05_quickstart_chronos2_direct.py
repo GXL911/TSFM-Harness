@@ -1,4 +1,5 @@
 from tsfm_lab import forecast_zero_shot
+from tsfm_lab.core.semantics import CrossFeatureSemantics, InputLayout
 from tsfm_lab.data.fake import make_fake_X
 
 
@@ -20,8 +21,8 @@ def main() -> None:
 
     assert result.point.shape == (48, 6)
     assert result.quantiles.shape == (3, 48, 6)
-    assert result.metadata["adapter_input_mode"] == "native_multivariate"
-    assert result.metadata["native_multivariate_mode"] is True
+    assert result.semantics.input_layout is InputLayout.JOINT_MATRIX
+    assert result.semantics.cross_feature_semantics is CrossFeatureSemantics.LEARNED_JOINT
 
     print("Chronos2 direct quickstart passed.")
 

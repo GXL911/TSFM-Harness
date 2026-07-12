@@ -19,9 +19,14 @@ import pandas as pd
 
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
-from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
 
 
 def _as_1d_forecast(values, *, pred_len: int, label: str) -> np.ndarray:
@@ -161,12 +166,15 @@ def _forecast_objects_to_result(
         model_name=model_name,
         feature_names=feature_names,
         point_kind=PointKind.Q0_5_MEDIAN,
+        semantics=ForecastSemantics(
+            input_layout=InputLayout.FEATURE_AS_ITEM,
+            cross_feature_semantics=CrossFeatureSemantics.SHARED_MODEL_INDEPENDENT,
+            uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
+            uses_future_covariates=False,
+        ),
         backend="uni2ts_gluonts",
         model_id=model_id,
-        adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
         input_contract="X[T,F] -> F univariate GluonTS series",
-        uses_future_covariates=False,
-        native_multivariate_mode=False,
         model_family="moirai2",
         current_adapter_variant="uni2ts_gluonts_univariate_panel",
         pred_len=pred_len,

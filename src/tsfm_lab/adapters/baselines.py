@@ -13,8 +13,21 @@ import numpy as np
 
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
-from tsfm_lab.core.input_modes import NATIVE_MULTIVARIATE
 from tsfm_lab.core.point import PointKind
+from tsfm_lab.core.semantics import (
+    CrossFeatureSemantics,
+    ForecastSemantics,
+    InputLayout,
+    UncertaintySource,
+)
+
+
+BASELINE_SEMANTICS = ForecastSemantics(
+    input_layout=InputLayout.JOINT_MATRIX,
+    cross_feature_semantics=CrossFeatureSemantics.RULE_INDEPENDENT,
+    uncertainty_source=UncertaintySource.EMPIRICAL_RESIDUAL_QUANTILES,
+    uses_future_covariates=False,
+)
 
 
 def _residual_quantile_array(
@@ -87,12 +100,10 @@ class LastValueForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=prepared.feature_names,
             point_kind=PointKind.LAST_OBSERVATION,
+            semantics=BASELINE_SEMANTICS,
             backend="baseline",
             model_id="baseline/last_value",
-            adapter_input_mode=NATIVE_MULTIVARIATE,
             input_contract="X[T,F] -> repeat X[-1] for all horizons",
-            uses_future_covariates=False,
-            native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="last_value_empirical_residual_quantiles",
             training_mode="non_trained_rule",
@@ -148,12 +159,10 @@ class SeasonalNaiveForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=prepared.feature_names,
             point_kind=PointKind.SEASONAL_LAG_OBSERVATION,
+            semantics=BASELINE_SEMANTICS,
             backend="baseline",
             model_id=f"baseline/seasonal_naive_p{self.seasonal_period}",
-            adapter_input_mode=NATIVE_MULTIVARIATE,
             input_contract="X[T,F] -> repeat latest seasonal cycle",
-            uses_future_covariates=False,
-            native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="seasonal_naive_empirical_residual_quantiles",
             training_mode="non_trained_rule",
@@ -210,12 +219,10 @@ class MovingAverageForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             feature_names=prepared.feature_names,
             point_kind=PointKind.ROLLING_WINDOW_MEAN,
+            semantics=BASELINE_SEMANTICS,
             backend="baseline",
             model_id=f"baseline/moving_average_w{self.window}",
-            adapter_input_mode=NATIVE_MULTIVARIATE,
             input_contract="X[T,F] -> repeat latest rolling-window mean",
-            uses_future_covariates=False,
-            native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="moving_average_empirical_residual_quantiles",
             training_mode="non_trained_rule",

@@ -147,7 +147,8 @@ It returns a `ForecastResult`:
 | `result.point` | `[H, F]` | canonical point forecast |
 | `result.quantiles` | `[Q, H, F]` | quantile forecasts in the same feature order as `X` |
 | `result.point_kind` | enum | semantic source of the point forecast |
-| `result.metadata` | `dict` | backend route, input mode, version notes |
+| `result.semantics` | object | input layout, cross-feature behavior, uncertainty source |
+| `result.metadata` | `dict` | backend route and runtime provenance |
 
 Inspect `result.point_kind` before interpreting the point forecast as a
 statistical mean or median.
@@ -192,24 +193,23 @@ AutoGluon panel adaptation versus direct tensor adaptation.
 
 | Adapter route | Family / control | Current contract role | Current status |
 |---|---|---|---|
-| `last_value` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
-| `seasonal_naive` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
-| `moving_average` | Classical baseline | full-shape rule control (`metadata.adapter_input_mode=native_multivariate`) | reference-tested |
-| `chronos2` | Chronos-2 AutoGluon route | feature-as-item univariate adapter | reference-tested |
-| `chronos2_direct` | Chronos-2 direct route | native multivariate tensor adapter | reference-tested |
-| `timesfm` | TimesFM 2.5 HF route | feature-as-item univariate adapter | reference-tested |
-| `moirai2` | Moirai2-small Uni2TS/GluonTS route | feature-as-item univariate adapter | reference-tested |
-| `toto2` | Toto2-4m route | native multivariate tensor adapter | reference-tested |
+| `last_value` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
+| `seasonal_naive` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
+| `moving_average` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
+| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item` + `shared_model_independent` | reference-tested |
+| `chronos2_direct` | Chronos-2 direct route | `joint_matrix` + `learned_joint` | reference-tested |
+| `timesfm` | TimesFM 2.5 HF route | `feature_as_item` + `shared_model_independent` | reference-tested |
+| `moirai2` | Moirai2-small Uni2TS/GluonTS route | `feature_as_item` + `shared_model_independent` | reference-tested |
+| `toto2` | Toto2-4m route | `joint_matrix` + `learned_joint` | reference-tested |
 
-Feature-as-item adapters treat each feature column as one independent univariate
-series and then reconstruct `[H, F]`. Native multivariate TSFM adapters preserve
+Feature-as-item adapters treat each feature column as one independent
+univariate series and then reconstruct `[H, F]`. Learned joint adapters preserve
 the whole `X[T, F]` matrix as one model input. Baseline controls also preserve
-the full shape, but they are rule-based controls and do not learn cross-feature
-interactions.
+the full shape, but their cross-feature semantics are `rule_independent`.
 
 Detailed capability notes live in
 [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) and
-[`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md).
+[`docs/forecast_semantics.md`](docs/forecast_semantics.md).
 
 ## Baseline Controls
 
@@ -295,5 +295,5 @@ The release packager excludes caches, bytecode, temporary outputs, and
 | 10-15 minute code review | [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) |
 | Understand backend environments | [`docs/envs.md`](docs/envs.md) |
 | Understand adapter capability differences | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
-| Understand native multivariate wording | [`docs/native_multivariate_notes.md`](docs/native_multivariate_notes.md) |
+| Understand native multivariate wording | [`docs/forecast_semantics.md`](docs/forecast_semantics.md) |
 | Inspect frozen reference output | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |

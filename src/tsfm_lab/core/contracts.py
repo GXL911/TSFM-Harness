@@ -9,30 +9,10 @@ imported here.
 from __future__ import annotations
 
 
-# Adapter input-mode taxonomy. These strings describe how an adapter consumes
-# the public ``X[T, F]`` matrix internally; they are not leaderboard groups by
-# themselves.
-FEATURE_AS_ITEM_UNIVARIATE = "feature_as_item_univariate"
-NATIVE_MULTIVARIATE = "native_multivariate"
-TARGET_WITH_COVARIATES = "target_with_covariates"
-API_MULTISERIES = "api_multiseries"
-POINT_ONLY_FEATURE_AS_ITEM = "point_only_feature_as_item"
-
-VALID_ADAPTER_INPUT_MODES = {
-    FEATURE_AS_ITEM_UNIVARIATE,
-    NATIVE_MULTIVARIATE,
-    TARGET_WITH_COVARIATES,
-    API_MULTISERIES,
-    POINT_ONLY_FEATURE_AS_ITEM,
-}
-
 CORE_METADATA_KEYS = {
     "backend",
     "model_id",
-    "adapter_input_mode",
     "input_contract",
-    "uses_future_covariates",
-    "native_multivariate_mode",
     "model_family",
     "current_adapter_variant",
 }
@@ -51,20 +31,11 @@ REQUIRED_REFERENCE_RESULT_FIELDS = {
     "display_name",
     "backend",
     "environment",
-    "adapter_input_mode",
-    "model_family_capabilities",
+    "forecast_semantics",
     "metrics",
     "point_kind",
     "result_file",
     "status",
-}
-
-REQUIRED_CAPABILITY_FIELDS = {
-    "native_multivariate",
-    "covariates",
-    "probabilistic",
-    "current_adapter_uses_family_capability",
-    "notes",
 }
 
 REQUIRED_METRICS = {
