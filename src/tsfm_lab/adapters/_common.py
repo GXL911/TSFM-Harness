@@ -67,6 +67,18 @@ def prepare_forecast_input(
     )
 
 
+def require_frequency(frequency: str | None, *, model_name: str) -> str:
+    """Require an explicit regular sampling frequency for routes that need one."""
+
+    if frequency is None or not str(frequency).strip():
+        raise ValueError(
+            f"{model_name} requires an explicit regular sampling frequency. "
+            "Pass freq='h', freq='D', freq='15min', or another pandas-compatible value."
+        )
+
+    return str(frequency)
+
+
 def build_forecast_result(
     *,
     point,

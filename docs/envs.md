@@ -318,3 +318,17 @@ git archive --format=zip --output benchmark_<tag>.zip <tag>
 
 Do not zip the working directory directly. That can include `.git/`, cache
 directories, generated `results/runs/` files, and local temporary directories.
+
+
+## Runtime contract notes
+
+- `chronos2` and `moirai2` require an explicit pandas-compatible `freq`; there
+  is no implicit hourly default in the adapter constructors.
+- Toto2 defaults to `context_alignment_policy="strict"`. Use `"trim_left"` only
+  when discarding leading rows is an explicit experiment choice. The result
+  metadata records original/effective context lengths and dropped rows.
+- Toto2 currently supports only `dtype="float32"` in the public harness.
+  `float16` and `bfloat16` remain disabled until a real checkpoint smoke test
+  verifies model/input dtype behavior on the target device.
+- The public context contract rejects NaN/Inf, so Toto2 missing-value mode is
+  fixed to `False` rather than exposed as an unreachable option.

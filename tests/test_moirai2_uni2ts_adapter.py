@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from tsfm_lab.adapters.moirai2_uni2ts import (
+    Moirai2Uni2TSForecaster,
     _forecast_objects_to_result,
 )
 from tsfm_lab.core.point import PointKind
@@ -137,4 +138,15 @@ def test_moirai2_converter_rejects_malformed_samples():
             model_id="dummy",
             context_length=100,
             freq="h",
+        )
+
+
+def test_moirai2_forecast_requires_explicit_frequency():
+    forecaster = Moirai2Uni2TSForecaster(freq=None)
+
+    with pytest.raises(ValueError, match="explicit regular sampling frequency"):
+        forecaster.forecast(
+            X=np.ones((16, 2), dtype=np.float32),
+            quantiles=[0.1, 0.5, 0.9],
+            pred_len=4,
         )

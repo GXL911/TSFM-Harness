@@ -124,25 +124,50 @@ def _validate_toto2_model_quantiles(model: Any) -> None:
         )
 
 
-def _trim_context_to_patch_multiple(
+def _align_context_to_patch_multiple(
     X: np.ndarray,
     *,
     patch_size: int = TOTO2_CONTEXT_PATCH_SIZE,
-) -> tuple[np.ndarray, int]:
-    """Trim leading context so Toto2 receives a patch-aligned history length."""
+    policy: str = "strict",
+) -> tuple[np.ndarray, int, int]:
+    """Apply an explicit patch-alignment policy to the Toto2 context."""
 
     if patch_size <= 0:
         raise ValueError(f"patch_size must be positive, got {patch_size}.")
 
-    usable_len = (X.shape[0] // patch_size) * patch_size
+    if policy not in {"strict", "trim_left"}:
+        raise ValueError("context_alignment_policy must be 'strict' or 'trim_left'.")
 
-    if usable_len < patch_size:
+    context_len = X.shape[0]
+    if context_len < patch_size:
         raise ValueError(
             f"Toto2 requires at least one full context patch of length {patch_size}; "
-            f"got T={X.shape[0]}."
+            f"got L={context_len}."
         )
 
-    return X[-usable_len:], usable_len
+    remainder = context_len % patch_size
+    if remainder == 0:
+        return X, context_len, 0
+
+    if policy == "strict":
+        raise ValueError(
+            f"Toto2 context length L={context_len} is not divisible by patch_size={patch_size}. "
+            "Pass context_alignment_policy='trim_left' to explicitly discard leading rows."
+        )
+
+    usable_len = context_len - remainder
+    return X[-usable_len:], usable_len, remainder
+
+
+def _validate_verified_dtype(dtype: str) -> None:
+    """Reject low-precision modes until a real checkpoint smoke verifies them."""
+
+    if dtype != "float32":
+        raise NotImplementedError(
+            f"Toto2 dtype={dtype!r} is not runtime-verified by this harness. "
+            "Only float32 is currently supported; verify a real checkpoint before enabling "
+            "float16 or bfloat16."
+        )
 
 
 def _toto2_quantiles_to_arrays(
@@ -178,7 +203,7 @@ def _toto2_quantiles_to_arrays(
 
     # Toto2 exposes quantile channels only; use q0.5 as the canonical point.
     median_idx = source_index[0.5]
-    mean = raw[median_idx, 0, :, :pred_len].T
+    point = raw[median_idx, 0, :, :pred_len].T
 
     quantile_blocks = []
     for q in requested_quantiles:
@@ -187,13 +212,13 @@ def _toto2_quantiles_to_arrays(
 
     quantile_array = np.stack(quantile_blocks, axis=0)
 
-    if not np.isfinite(mean).all():
-        raise ValueError("Toto2 mean output contains NaN or Inf.")
+    if not np.isfinite(point).all():
+        raise ValueError("Toto2 point output contains NaN or Inf.")
 
     if not np.isfinite(quantile_array).all():
         raise ValueError("Toto2 quantile output contains NaN or Inf.")
 
-    return mean.astype(np.float32), quantile_array.astype(np.float32)
+    return point.astype(np.float32), quantile_array.astype(np.float32)
 
 
 class Toto2Forecaster(BaseZeroShotForecaster):
@@ -207,13 +232,15 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         device: str = "auto",
         dtype: str = "float32",
         decode_block_size: int | None = None,
-        has_missing_values: bool = False,
+        context_alignment_policy: str = "strict",
     ) -> None:
         self.model_id = model_id
         self.device = device
         self.dtype = dtype
         self.decode_block_size = decode_block_size
-        self.has_missing_values = has_missing_values
+        if context_alignment_policy not in {"strict", "trim_left"}:
+            raise ValueError("context_alignment_policy must be 'strict' or 'trim_left'.")
+        self.context_alignment_policy = context_alignment_policy
         self._torch = None
         self._model = None
         self._device = None
@@ -223,6 +250,7 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         """Load and cache the Toto2 model after validating its quantile knots."""
 
         if self._model is None:
+            _validate_verified_dtype(self.dtype)
             torch, Toto2Model = _lazy_import_toto2()
             device = _resolve_device(self.device, torch)
             torch_dtype = _resolve_dtype(self.dtype, torch)
@@ -267,9 +295,12 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         torch_dtype = self._torch_dtype
 
         patch_size = int(getattr(model.config, "patch_size", TOTO2_CONTEXT_PATCH_SIZE))
-        context_X, effective_context_len = _trim_context_to_patch_multiple(
-            prepared.X,
-            patch_size=patch_size,
+        context_X, effective_context_len, dropped_context_rows = (
+            _align_context_to_patch_multiple(
+                prepared.X,
+                patch_size=patch_size,
+                policy=self.context_alignment_policy,
+            )
         )
 
         # Toto2 expects batch-major native multivariate input ``[B, F, T]``.
@@ -292,19 +323,19 @@ class Toto2Forecaster(BaseZeroShotForecaster):
                 },
                 horizon=prepared.pred_len,
                 decode_block_size=self.decode_block_size,
-                has_missing_values=self.has_missing_values,
+                has_missing_values=False,
             )
 
         raw_np = raw_quantiles.detach().cpu().float().numpy()
 
-        mean, quantile_array = _toto2_quantiles_to_arrays(
+        point, quantile_array = _toto2_quantiles_to_arrays(
             raw_quantiles=raw_np,
             requested_quantiles=prepared.quantiles,
             pred_len=prepared.pred_len,
         )
 
         return build_adapter_result(
-            point=mean,
+            point=point,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
@@ -324,10 +355,12 @@ class Toto2Forecaster(BaseZeroShotForecaster):
             device=device,
             dtype=self.dtype,
             decode_block_size=self.decode_block_size,
-            has_missing_values=self.has_missing_values,
+            has_missing_values=False,
             source_quantiles=TOTO2_SOURCE_QUANTILES,
             context_patch_size=patch_size,
             original_context_len=prepared.X.shape[0],
             effective_context_len=effective_context_len,
+            dropped_context_rows=dropped_context_rows,
+            context_alignment_policy=self.context_alignment_policy,
             raw_output_shape=list(raw_np.shape),
         )

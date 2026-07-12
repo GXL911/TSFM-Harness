@@ -85,3 +85,14 @@ def test_from_autogluon_forecast_rejects_short_forecast():
             quantiles=[0.1],
             pred_len=2,
         )
+
+
+def test_chronos2_forecast_requires_explicit_frequency():
+    forecaster = Chronos2AutoGluonForecaster(freq=None)
+
+    with pytest.raises(ValueError, match="explicit regular sampling frequency"):
+        forecaster.forecast(
+            X=np.ones((16, 2), dtype=np.float32),
+            quantiles=[0.1, 0.5, 0.9],
+            pred_len=4,
+        )

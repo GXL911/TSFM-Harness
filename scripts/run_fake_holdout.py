@@ -98,7 +98,7 @@ def main() -> None:
         description="Run fake-data holdout evaluation for zero-shot TS foundation models."
     )
 
-    parser.add_argument("--model", default="chronos2", help="Model name registered in tsfm_lab.")
+    parser.add_argument("--model", default="last_value", help="Model name registered in tsfm_lab.")
     parser.add_argument("--T", type=int, default=600, help="Total fake sequence length.")
     parser.add_argument("--F", type=int, default=6, help="Number of features.")
     parser.add_argument("--H", type=int, default=48, help="Forecast horizon.")
@@ -108,6 +108,18 @@ def main() -> None:
         type=str,
         default="0.1,0.5,0.9",
         help="Comma-separated quantile levels, e.g. 0.1,0.5,0.9.",
+    )
+    parser.add_argument(
+        "--frequency",
+        type=str,
+        default=None,
+        help="Explicit pandas-compatible frequency required by chronos2 and moirai2.",
+    )
+    parser.add_argument(
+        "--toto2-context-alignment-policy",
+        choices=["strict", "trim_left"],
+        default="strict",
+        help="Toto2 patch alignment policy; trimming must be explicitly requested.",
     )
     parser.add_argument(
         "--outdir",
@@ -123,11 +135,20 @@ def main() -> None:
     X_full = make_fake_X(T=args.T, F=args.F, seed=args.seed)
     X_context, y_true = split_single_holdout(X_full, pred_len=args.H)
 
+    forecaster_kwargs: dict[str, Any] = {}
+    if args.model in {"chronos2", "moirai2"}:
+        forecaster_kwargs["freq"] = args.frequency
+    if args.model == "toto2":
+        forecaster_kwargs["context_alignment_policy"] = (
+            args.toto2_context_alignment_policy
+        )
+
     result = forecast_zero_shot(
         X=X_context,
         pred_len=args.H,
         quantiles=quantiles,
         model_name=args.model,
+        **forecaster_kwargs,
     )
 
     scores = evaluate_forecast(y_true, result)

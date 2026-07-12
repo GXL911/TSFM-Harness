@@ -17,7 +17,11 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
+from tsfm_lab.adapters._common import (
+    build_adapter_result,
+    prepare_forecast_input,
+    require_frequency,
+)
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
@@ -211,7 +215,7 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         model_id: str = "Salesforce/moirai-2.0-R-small",
         context_length: int = 1680,
         batch_size: int = 32,
-        freq: str = "h",
+        freq: str | None = None,
     ) -> None:
         self.model_id = model_id
         self.context_length = context_length
@@ -247,12 +251,13 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
         """Forecast each feature as an independent GluonTS univariate series."""
 
         prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
+        frequency = require_frequency(self.freq, model_name=self.model_name)
 
         self.load()
         PandasDataset = self._PandasDataset
         Moirai2Forecast = self._Moirai2Forecast
 
-        timestamps = pd.date_range("2000-01-01", periods=prepared.X.shape[0], freq=self.freq)
+        timestamps = pd.date_range("2000-01-01", periods=prepared.X.shape[0], freq=frequency)
         df = pd.DataFrame(prepared.X, index=timestamps, columns=prepared.feature_names)
         ds = PandasDataset(dict(df))
 
@@ -278,7 +283,7 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
             model_name=self.model_name,
             model_id=self.model_id,
             context_length=effective_context_length,
-            freq=self.freq,
+            freq=frequency,
         )
 
     @staticmethod

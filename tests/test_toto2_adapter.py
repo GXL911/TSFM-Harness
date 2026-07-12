@@ -7,7 +7,8 @@ from tsfm_lab.adapters.toto2 import (
     Toto2Forecaster,
     _normalize_toto2_knots,
     _toto2_quantiles_to_arrays,
-    _trim_context_to_patch_multiple,
+    _align_context_to_patch_multiple,
+    _validate_verified_dtype,
     _validate_toto2_model_quantiles,
     _validate_toto2_requested_quantiles,
 )
@@ -160,21 +161,44 @@ def test_toto2_normalize_knots_handles_tensor_like_values():
     assert _normalize_toto2_knots(FakeTensorLike()) == [0.1, 0.5]
 
 
-def test_toto2_context_trim_uses_recent_patch_aligned_history():
+def test_toto2_context_alignment_trim_left_uses_recent_history():
     X = np.arange(35 * 2, dtype=np.float32).reshape(35, 2)
 
-    trimmed, usable_len = _trim_context_to_patch_multiple(X)
+    trimmed, usable_len, dropped = _align_context_to_patch_multiple(
+        X, policy="trim_left"
+    )
 
     assert usable_len == 32
     assert trimmed.shape == (32, 2)
+    assert dropped == 3
     np.testing.assert_allclose(trimmed, X[-32:])
 
 
-def test_toto2_context_trim_rejects_too_short_context():
+def test_toto2_context_alignment_rejects_too_short_context():
     X = np.ones((31, 2), dtype=np.float32)
 
     with pytest.raises(ValueError, match="at least one full context patch"):
-        _trim_context_to_patch_multiple(X)
+        _align_context_to_patch_multiple(X)
+
+
+def test_toto2_context_alignment_strict_rejects_unaligned_context():
+    X = np.ones((35, 2), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="not divisible"):
+        _align_context_to_patch_multiple(X, policy="strict")
+
+
+def test_toto2_context_alignment_rejects_unknown_policy():
+    X = np.ones((32, 2), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="context_alignment_policy"):
+        _align_context_to_patch_multiple(X, policy="guess")
+
+
+def test_toto2_low_precision_is_not_claimed_without_runtime_evidence():
+    with pytest.raises(NotImplementedError, match="not runtime-verified"):
+        _validate_verified_dtype("float16")
+
 
 
 class FakeTensor:
@@ -274,7 +298,9 @@ def test_toto2_adapter_forecast_semantics(monkeypatch):
         lambda: (FakeTorch, FakeToto2Model),
     )
 
-    forecaster = Toto2Forecaster(model_id="dummy-toto2")
+    forecaster = Toto2Forecaster(
+        model_id="dummy-toto2", context_alignment_policy="trim_left"
+    )
     result = forecaster.forecast(
         X=np.ones((35, 3), dtype=np.float32),
         quantiles=[0.1, 0.5, 0.9],
@@ -295,4 +321,7 @@ def test_toto2_adapter_forecast_semantics(monkeypatch):
     assert result.metadata["context_patch_size"] == 32
     assert result.metadata["original_context_len"] == 35
     assert result.metadata["effective_context_len"] == 32
+    assert result.metadata["dropped_context_rows"] == 3
+    assert result.metadata["context_alignment_policy"] == "trim_left"
+    assert result.metadata["has_missing_values"] is False
     assert FakeToto2Model.last_loading_kwargs == {"map_location": "cpu"}

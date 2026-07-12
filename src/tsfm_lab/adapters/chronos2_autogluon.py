@@ -19,7 +19,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
+from tsfm_lab.adapters._common import (
+    build_adapter_result,
+    prepare_forecast_input,
+    require_frequency,
+)
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
@@ -57,7 +61,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
     def __init__(
         self,
         model_id: str = DEFAULT_CHRONOS2_AUTOGLUON_MODEL_ID,
-        freq: str = "h",
+        freq: str | None = None,
         preset: str = "chronos2",
         eval_metric: str = "WQL",
         verbosity: int = 0,
@@ -83,11 +87,12 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         """Fit the AutoGluon Chronos-2 preset on the context panel and predict."""
 
         prepared = prepare_forecast_input(X, quantiles=quantiles, pred_len=pred_len)
+        frequency = require_frequency(self.freq, model_name=self.model_name)
 
         ts_data = self._to_autogluon_panel(
             X=prepared.X,
             feature_names=prepared.feature_names,
-            freq=self.freq,
+            freq=frequency,
         )
 
         TimeSeriesPredictor = self._import_autogluon_predictor()
@@ -99,6 +104,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                 pred_len=prepared.pred_len,
                 quantiles=prepared.quantiles,
                 path=self.path,
+                freq=frequency,
             )
         else:
             temp_parent = self.temp_dir or Path.cwd()
@@ -112,6 +118,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                     pred_len=prepared.pred_len,
                     quantiles=prepared.quantiles,
                     path=predictor_path,
+                    freq=frequency,
                 )
             finally:
                 shutil.rmtree(predictor_path, ignore_errors=True)
@@ -121,6 +128,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             feature_names=prepared.feature_names,
             quantiles=prepared.quantiles,
             pred_len=prepared.pred_len,
+            freq=frequency,
         )
 
         return result
@@ -132,6 +140,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         pred_len: int,
         quantiles: list[float],
         path: Path,
+        freq: str,
     ):
         predictor_path = str(path)
 
@@ -140,7 +149,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             target="target",
             quantile_levels=quantiles,
             eval_metric=self.eval_metric,
-            freq=self.freq,
+            freq=freq,
             path=predictor_path,
             verbosity=self.verbosity,
             log_to_file=self.log_to_file,
@@ -250,6 +259,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         feature_names: list[str],
         quantiles: list[float],
         pred_len: int,
+        freq: str | None = None,
     ) -> ForecastResult:
         F = len(feature_names)
         Q = len(quantiles)
@@ -296,7 +306,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
             model_family="chronos2",
             current_adapter_variant="autogluon_panel",
             preset=self.preset,
-            freq=self.freq,
+            freq=freq,
             pred_len=pred_len,
             requested_quantiles=quantiles,
         )

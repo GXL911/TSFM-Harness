@@ -153,6 +153,28 @@ It returns a `ForecastResult`:
 Inspect `result.point_kind` before interpreting the point forecast as a
 statistical mean or median.
 
+### Explicit runtime assumptions
+
+Routes that construct a regular calendar index (`chronos2` and `moirai2`)
+require an explicit pandas-compatible `freq` adapter argument. The harness does
+not silently reinterpret every row as hourly data.
+
+```python
+result = forecast_zero_shot(
+    X=X,
+    quantiles=[0.1, 0.5, 0.9],
+    pred_len=24,
+    model_name="moirai2",
+    freq="h",
+)
+```
+
+Toto2 uses strict patch alignment by default. A non-aligned context fails unless
+the caller explicitly chooses `context_alignment_policy="trim_left"`. Only
+`dtype="float32"` is currently claimed; low-precision modes require a real
+checkpoint verification before they are enabled. Missing-value mode is not
+exposed because the public `X[L,F]` contract currently rejects NaN/Inf.
+
 ## Backend Environments
 
 The core package and baseline controls can run in one lightweight environment.
@@ -295,5 +317,5 @@ The release packager excludes caches, bytecode, temporary outputs, and
 | 10-15 minute code review | [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) |
 | Understand backend environments | [`docs/envs.md`](docs/envs.md) |
 | Understand adapter capability differences | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
-| Understand native multivariate wording | [`docs/forecast_semantics.md`](docs/forecast_semantics.md) |
+| Understand forecast semantics | [`docs/forecast_semantics.md`](docs/forecast_semantics.md) |
 | Inspect frozen reference output | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
