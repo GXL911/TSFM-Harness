@@ -1,334 +1,98 @@
-# Backend Environment Matrix
+# Backend Environment Profiles
 
-This project keeps the public forecasting contract stable across adapters, but
-backend dependencies do not currently fit cleanly into one Python environment.
+Backend dependencies are isolated because their package requirements do not
+currently form one supported environment. The files under `constraints/` are
+recorded compatibility profiles and installation anchors. They are not, by
+themselves, evidence that the current commit can install and run a checkpoint.
 
-## Matrix
+## Recorded profiles
 
-| Backend | Extra | Validated Env | Key Packages | Status |
-|---|---|---|---|---|
-| Classical baselines | base install | `core` | `numpy` only | validated |
-| Chronos-2 | `.[chronos2]` | `zero` | `autogluon.timeseries==1.5.0`, `transformers==4.57.6` | validated |
-| Chronos2 Direct | `.[chronos2_direct]` | `zero-chronos2-direct` | `chronos-forecasting==2.2.2`, `transformers==4.57.6`, `torch==2.12.0` | validated |
-| TimesFM 2.5 | `.[timesfm]` | `zero-timesfm25` | `transformers==5.6.2`, `TimesFm2_5ModelForPrediction` | validated |
-| Moirai2 | `.[moirai2]` | `zero-moirai2` | `uni2ts==2.0.0`, `gluonts==0.14.4`, `torch==2.4.1+cpu` | validated |
-| Toto2-4m | `.[toto2]` | `zero-toto2` | `toto-2==0.2.0`, `torch==2.11.0+cpu` | validated |
-| Combined | `.[chronos2,chronos2_direct,timesfm,moirai2,toto2]` | single env | backend-specific dependency ranges | not supported |
+| Route | Python | Constraint profile | Evidence required |
+|---|---:|---|---|
+| `chronos2` | 3.11 recommended | `constraints/chronos2.txt` | real package import + checkpoint smoke + optional clean-env reproduction |
+| `chronos2_direct` | >=3.11 | `constraints/chronos2_direct.txt` | real package import + checkpoint smoke + optional clean-env reproduction |
+| `timesfm` | 3.11 recommended | `constraints/timesfm25.txt` | torch/accelerate versions must be captured by the run manifest |
+| `moirai2` | 3.11 recommended | `constraints/moirai2.txt` | real package import + checkpoint smoke + optional clean-env reproduction |
+| `toto2` | >=3.12 | `constraints/toto2.txt` | pinned source commit + checkpoint smoke; float32 only in current contract |
 
-## Constraint files
+A combined install is not supported. Create one environment per row.
 
-Backend-specific dependency boundaries are recorded under:
-
-```text
-constraints/chronos2.txt
-constraints/chronos2_direct.txt
-constraints/timesfm25.txt
-constraints/moirai2.txt
-constraints/toto2.txt
-```
-
-These files are lightweight documentation/installation anchors. They do not mean
-a single combined backend environment is supported.
-
-## Why Separate Environments?
-
-Chronos-2 via AutoGluon currently depends on:
-
-```text
-transformers < 4.58
-```
-
-TimesFM 2.5 requires a Transformers build that exposes:
-
-```python
-from transformers import TimesFm2_5ModelForPrediction
-```
-
-This was validated with:
-
-```text
-transformers == 5.6.2
-```
-
-Installing all backend extras into the same environment is not a v0 goal. Keep
-backend validation isolated unless a combined environment has been explicitly
-validated.
-
-
-## Classical Baseline Controls
-
-Environment:
+## Standard environment procedure
 
 ```bash
-python -m pip install -e .
-```
-
-Validated baseline adapters:
-
-```text
-last_value
-seasonal_naive
-moving_average
-```
-
-These adapters use only the core harness dependencies and require no backend-specific
-model environment. They are non-trained sanity controls for the shared
-`ForecastResult` contract and fake-holdout metric pipeline.
-
-## Chronos-2 Validation
-
-Environment:
-
-```bash
-conda activate zero
-```
-
-Checks:
-
-```bash
-python -m pip check
-python examples/00_quickstart_chronos2.py
-python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
-```
-
-Reference metrics:
-
-```text
-mae: 0.424320
-rmse: 0.533790
-mean_pinball_loss: 0.133247
-coverage_80: 0.722222
-width_80: 1.213862
-```
-
-## TimesFM 2.5 Validation
-
-Environment:
-
-```bash
-conda activate zero-timesfm25
-```
-
-Checks:
-
-```bash
-python -m pip check
-python scripts/backend_diagnostics/check_timesfm_transformers.py
-python examples/02_quickstart_timesfm.py
-python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
-```
-
-Loading integrity:
-
-```text
-model class: TimesFm2_5ModelForPrediction
-model_type: timesfm2_5
-missing_keys: 0
-unexpected_keys: 0
-mismatched_keys: 0
-```
-
-Reference metrics:
-
-```text
-mae: 0.440561
-rmse: 0.557569
-mean_pinball_loss: 0.138593
-coverage_80: 0.756944
-width_80: 1.345539
-```
-
-## Moirai2 Validation
-
-Environment:
-
-```bash
-conda activate zero-moirai2
-```
-
-Checks:
-
-```bash
-python -m pip check
-python scripts/backend_diagnostics/check_moirai2_uni2ts.py
-python examples/03_quickstart_moirai2.py
-python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
-```
-
-Spike observations:
-
-```text
-uni2ts: 2.0.0
-gluonts: 0.14.4
-torch: 2.4.1+cpu
-forecast type: QuantileForecast
-num forecasts: F
-mean shape: (H,)
-q=0.1 shape: (H,)
-q=0.5 shape: (H,)
-q=0.9 shape: (H,)
-```
-
-Reference metrics:
-
-```text
-mae: 0.475525
-rmse: 0.592789
-mean_pinball_loss: 0.155168
-coverage_80: 0.833333
-width_80: 1.804883
-```
-
-## Toto2-4m Validation
-
-Environment:
-
-```bash
-conda create -n zero-toto2 python=3.12 -y
-conda activate zero-toto2
-```
-
-Toto2 must use a dedicated Python environment. Do not install Toto2 into the
-Chronos-2, TimesFM, or Moirai2 environments. The Toto2 package is installed from
-the DataDog/toto GitHub repository and pinned through `constraints/toto2.txt`.
-
-Install:
-
-```bash
+python -m venv .venv-<backend>
+source .venv-<backend>/bin/activate
 python -m pip install -U pip setuptools wheel
 python -m pip install -e .
-python -m pip install -r constraints/toto2.txt
+python -m pip install -r constraints/<backend>.txt
 python -m pip check
+python scripts/check_backend_env.py --backend <backend>
 ```
 
-Checks:
+`check_backend_env.py` verifies real imports and compatibility-profile guards.
+It still does not load a checkpoint. Follow it with:
 
 ```bash
-python scripts/check_backend_env.py --backend toto2
-python scripts/backend_diagnostics/check_toto2.py
-python examples/04_quickstart_toto2.py
-python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
+python scripts/run_backend_smoke.py --model <backend> ... --clean-environment
 ```
 
-Expected forecast semantics and metadata:
+Complete commands and acceptance rules are in
+[`REAL_BACKEND_VERIFICATION.md`](REAL_BACKEND_VERIFICATION.md).
+
+## Route-specific runtime assumptions
+
+### Chronos-2 AutoGluon and Moirai2
+
+Both routes construct a regular time index and therefore require an explicit
+pandas-compatible frequency:
 
 ```text
-python = 3.12.13
-model_id = Datadog/Toto-2.0-4m
-input_contract = X[T,F] -> target[1,F,T]
-input_layout = joint_matrix
-cross_feature_semantics = learned_joint
-uncertainty_source = native_quantiles
-uses_future_covariates = False
-point_kind = q0.5_median
-toto2_source = git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
+freq="h"
+freq="D"
+freq="15min"
 ```
 
-Reference metrics:
+There is no implicit hourly default.
 
-```text
-mae: 0.470952
-rmse: 0.586333
-mean_pinball_loss: 0.148357
-coverage_80: 0.788194
-width_80: 1.485510
-```
+### TimesFM
 
-## Chronos2 Direct Environment
+The recorded profile pins Transformers but does not yet freeze a proven
+Torch/Accelerate pair. A real evidence manifest must record the installed
+versions and loading-integrity fields before the environment is accepted.
 
-This environment is used by the validated `chronos2_direct` backend.
+### Toto2
 
-```bash
-conda create -n zero-chronos2-direct python=3.11 -y
-conda activate zero-chronos2-direct
+- Python 3.12 or newer is required by the current profile.
+- The source commit is pinned in `constraints/toto2.txt`.
+- `context_alignment_policy="strict"` is the default.
+- `trim_left` must be explicitly requested and records dropped rows.
+- Only `dtype="float32"` is currently supported by the harness.
+- Missing-value mode is fixed to false because the public context contract
+  rejects NaN and Inf.
 
-python -m pip install -U pip setuptools wheel
-python -m pip install -e .
-python -m pip install -r constraints/chronos2_direct.txt
-python -m pip check
-```
+### Chronos2 direct
 
-This backend uses:
+The current route calls:
 
 ```text
 Chronos2Pipeline.predict_quantiles(inputs=[X.T.copy()])
 ```
 
-It does not expose:
+It does not claim the dataframe/covariate routes of the broader model family.
 
-```text
-predict_df
-future_df
-covariates
-```
+## What belongs in Git
 
-Run:
+Commit:
 
-```bash
-python scripts/check_backend_env.py --backend chronos2_direct
-python scripts/backend_diagnostics/check_chronos2_direct.py
-python examples/05_quickstart_chronos2_direct.py
-python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 --seed 42
-```
+- constraint profiles;
+- adapter/runtime code;
+- reviewed JSON manifests under `evidence/accepted/`;
+- generated synthetic summary.
 
-Expected forecast semantics and metadata:
+Do not commit:
 
-```text
-python = 3.11.15
-model_id = amazon/chronos-2
-input_contract = X[T,F] -> inputs=[X.T.copy()]
-input_layout = joint_matrix
-cross_feature_semantics = learned_joint
-uncertainty_source = native_quantiles
-uses_future_covariates = False
-point_kind = q0.5_median
-raw_quantiles_shape = [6, 48, 3]
-raw_mean_shape = [6, 48]
-uses_predict_df = False
-uses_future_covariates = False
-```
-
-Reference metrics:
-
-```text
-mae: 0.424320
-rmse: 0.533790
-mean_pinball_loss: 0.133247
-coverage_80: 0.722222
-width_80: 1.213862
-```
-
-The optional Chronos2 direct diagnostic script writes a local report to:
-
-```text
-results/runs/chronos2_direct_diagnostic_report.json
-```
-
-That report is generated output and should not be committed. The covariate
-DataFrame path was validated during adapter development but is not exposed by the
-`chronos2_direct` adapter.
-
-## Release Packaging
-
-Create clean release archives from git tags:
-
-```bash
-git archive --format=zip --output benchmark_<tag>.zip <tag>
-```
-
-Do not zip the working directory directly. That can include `.git/`, cache
-directories, generated `results/runs/` files, and local temporary directories.
-
-
-## Runtime contract notes
-
-- `chronos2` and `moirai2` require an explicit pandas-compatible `freq`; there
-  is no implicit hourly default in the adapter constructors.
-- Toto2 defaults to `context_alignment_policy="strict"`. Use `"trim_left"` only
-  when discarding leading rows is an explicit experiment choice. The result
-  metadata records original/effective context lengths and dropped rows.
-- Toto2 currently supports only `dtype="float32"` in the public harness.
-  `float16` and `bfloat16` remain disabled until a real checkpoint smoke test
-  verifies model/input dtype behavior on the target device.
-- The public context contract rejects NaN/Inf, so Toto2 missing-value mode is
-  fixed to `False` rather than exposed as an unreachable option.
+- checkpoints or model caches;
+- virtual environments;
+- transient manifests under `evidence/runs/`;
+- local `results/runs/` output;
+- edited JSON that was not produced by a real execution.

@@ -29,3 +29,6 @@ results/runs/
 .DS_Store
 .idea/
 .vscode/
+
+# Runtime evidence staging (reviewed JSON may be copied to evidence/accepted/)
+evidence/runs/

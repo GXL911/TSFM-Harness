@@ -1,4 +1,4 @@
-# Moirai2 Uni2TS/GluonTS validated environment.
+# Recorded Moirai2 Uni2TS/GluonTS compatibility profile.
 uni2ts==2.0.0
 gluonts==0.14.4
 torch==2.4.1+cpu

@@ -120,7 +120,7 @@ def test_check_chronos2_direct_rejects_old_python(monkeypatch):
         module.check_chronos2_direct()
 
 
-def test_check_chronos2_direct_rejects_unvalidated_chronos_version(monkeypatch):
+def test_check_chronos2_direct_rejects_nonprofile_chronos_version(monkeypatch):
     module = load_check_backend_env_module()
     fake_chronos = SimpleNamespace(Chronos2Pipeline=object)
     fake_torch = SimpleNamespace(
@@ -154,7 +154,7 @@ def test_check_chronos2_direct_rejects_unvalidated_chronos_version(monkeypatch):
         module.check_chronos2_direct()
 
 
-def test_check_chronos2_direct_rejects_unvalidated_transformers_version(monkeypatch):
+def test_check_chronos2_direct_rejects_nonprofile_transformers_version(monkeypatch):
     module = load_check_backend_env_module()
     fake_chronos = SimpleNamespace(Chronos2Pipeline=object)
     fake_torch = SimpleNamespace(

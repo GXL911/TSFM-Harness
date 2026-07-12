@@ -211,7 +211,7 @@ class TimesFMTransformersForecaster(BaseZeroShotForecaster):
         self._torch_dtype = None
 
     def load(self):
-        """Load and cache the validated Hugging Face TimesFM 2.5 model."""
+        """Load and cache the Hugging Face TimesFM 2.5 model."""
 
         if self._model is None:
             torch, model_cls = self._import_dependencies()

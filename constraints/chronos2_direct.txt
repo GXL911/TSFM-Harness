@@ -1,9 +1,9 @@
-# Chronos2 direct validated backend environment for TSFM-Harness v0.6.1.
+# Recorded Chronos2 direct compatibility profile.
 #
-# This environment supports the validated `chronos2_direct` backend:
+# Historical profile for the `chronos2_direct` route:
 #   X[T,F] -> inputs=[X.T.copy()]
 #
-# Keep these versions stable for reproducible fake-holdout runs.
+# A clean-environment checkpoint smoke is required before claiming reproduction.
 
 chronos-forecasting==2.2.2
 transformers==4.57.6

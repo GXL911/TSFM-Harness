@@ -34,7 +34,7 @@ plain array-returning wrapper above.
 
 ## Current Scope
 
-This is a v0.6.3 discussion/review version, not a real-data leaderboard.
+This is a v0.7.0 discussion/review version, not a real-data leaderboard.
 
 It currently includes:
 
@@ -180,7 +180,7 @@ exposed because the public `X[L,F]` contract currently rejects NaN/Inf.
 The core package and baseline controls can run in one lightweight environment.
 TSFM backends should be installed in separate environments because their package
 versions conflict. Do not install all backend extras into one environment unless
-that combined environment has been explicitly validated.
+that combined environment has been separately reproduced and recorded.
 
 General backend workflow:
 
@@ -215,14 +215,14 @@ AutoGluon panel adaptation versus direct tensor adaptation.
 
 | Adapter route | Family / control | Current contract role | Current status |
 |---|---|---|---|
-| `last_value` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
-| `seasonal_naive` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
-| `moving_average` | Classical baseline | `joint_matrix` + `rule_independent` | reference-tested |
-| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item` + `shared_model_independent` | reference-tested |
-| `chronos2_direct` | Chronos-2 direct route | `joint_matrix` + `learned_joint` | reference-tested |
-| `timesfm` | TimesFM 2.5 HF route | `feature_as_item` + `shared_model_independent` | reference-tested |
-| `moirai2` | Moirai2-small Uni2TS/GluonTS route | `feature_as_item` + `shared_model_independent` | reference-tested |
-| `toto2` | Toto2-4m route | `joint_matrix` + `learned_joint` | reference-tested |
+| `last_value` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
+| `seasonal_naive` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
+| `moving_average` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
+| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
+| `chronos2_direct` | Chronos-2 direct route | `joint_matrix` + `learned_joint` | synthetic reference recorded |
+| `timesfm` | TimesFM 2.5 HF route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
+| `moirai2` | Moirai2-small Uni2TS/GluonTS route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
+| `toto2` | Toto2-4m route | `joint_matrix` + `learned_joint` | synthetic reference recorded |
 
 Feature-as-item adapters treat each feature column as one independent
 univariate series and then reconstruct `[H, F]`. Learned joint adapters preserve
@@ -246,7 +246,7 @@ controls. They are not learned baselines.
 
 MLP, DLinear, NLinear, TiDE-like models, and battery/SOH-specific baselines need
 a real-data training/evaluation protocol and are intentionally not part of
-v0.6.3.
+v0.7.0.
 
 ## Fake-Holdout Reference Artifacts
 
@@ -267,6 +267,23 @@ Read:
 - [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md)
 - [`results/fake_holdout_reference.json`](results/fake_holdout_reference.json)
 
+## Real Backend Evidence
+
+Real package/checkpoint claims are separate from the synthetic registry. Run a
+backend smoke in its dedicated environment:
+
+```bash
+python scripts/check_backend_env.py --backend chronos2_direct
+python scripts/run_backend_smoke.py \
+  --model chronos2_direct --device cpu \
+  --context-length 64 --features 2 --horizon 4 \
+  --clean-environment
+```
+
+The command writes a machine-readable manifest under `evidence/runs/`. Only
+reviewed manifests should be copied to `evidence/accepted/`. See
+[`docs/REAL_BACKEND_VERIFICATION.md`](docs/REAL_BACKEND_VERIFICATION.md).
+
 ## Development Checks
 
 Install dev dependencies and run the core checks:
@@ -275,6 +292,7 @@ Install dev dependencies and run the core checks:
 python -m pip install -e ".[dev]"
 pytest -q
 python scripts/validate_reference_results.py
+python scripts/validate_evidence.py
 ruff check .
 ```
 
@@ -302,11 +320,12 @@ The release packager excludes caches, bytecode, temporary outputs, and
 | `src/tsfm_lab/adapters/` | baseline controls and TSFM backend adapters |
 | `src/tsfm_lab/data/fake.py` | synthetic `X[T, F]` generator for reference checks |
 | `src/tsfm_lab/evaluation/` | MAE/RMSE/pinball/coverage diagnostics |
-| `src/tsfm_lab/benchmark/` | fake-holdout reference loading, summary generation, validation |
+| `src/tsfm_lab/benchmark/` | synthetic reference loading, summary generation, validation |
 | `examples/` | minimal wrapper and backend quickstarts |
 | `constraints/` | backend-specific install anchors |
 | `scripts/` | thin command-line wrappers for checks and reference generation |
-| `results/` | frozen fake-holdout reference artifacts |
+| `results/` | synthetic JSON source of truth and generated summary |
+| `evidence/` | reviewed real-backend runtime manifests |
 | `docs/` | environment matrix, capability notes, developer guide |
 | `tests/` | unit and reference tests |
 

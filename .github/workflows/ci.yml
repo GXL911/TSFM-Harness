@@ -29,8 +29,11 @@ jobs:
       - name: Run unit tests
         run: pytest -q
 
-      - name: Validate frozen reference results
+      - name: Validate synthetic reference artifacts
         run: python scripts/validate_reference_results.py
+
+      - name: Validate accepted runtime evidence
+        run: python scripts/validate_evidence.py
 
       - name: Run lint
         run: ruff check .

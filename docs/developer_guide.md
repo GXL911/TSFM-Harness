@@ -106,9 +106,12 @@ Evidence layer         -> runtime manifests, env notes, validators, release chec
 Follow this sequence:
 
 1. Choose `ForecastSemantics`.
-2. Write `docs/adapters/<backend>_adapter_plan.md` for active work.
-3. Write `scripts/backend_diagnostics/check_<backend>.py` to verify imports, loading, input shape, output shape, and quantile/sample availability.
-4. Reuse `tsfm_lab.adapters._common.prepare_forecast_input(...)` and `build_adapter_result(...)` unless the backend truly needs a different contract.
+2. Document route-specific assumptions in the adapter module and relevant docs.
+3. Add a real-package checker to `scripts/check_backend_env.py`; use a focused
+   `scripts/backend_diagnostics/` probe only when the public package check cannot
+   establish a required API or output invariant.
+4. Reuse `tsfm_lab.adapters._common.prepare_forecast_input(...)` and
+   `build_adapter_result(...)` unless the backend truly needs a different contract.
 5. Write converter tests first; unit tests must not download real models.
 6. Implement `src/tsfm_lab/adapters/<backend>.py` and return `ForecastResult`.
 7. Register the backend in `src/tsfm_lab/core/registry.py`.
@@ -127,7 +130,8 @@ python scripts/collect_results.py
 python scripts/validate_reference_results.py
 ```
 
-12. Update `docs/envs.md`, docs, and README when needed.
+12. Run a real package/checkpoint smoke in an isolated environment and review the generated evidence manifest.
+13. Update `docs/envs.md`, docs, and README when needed.
 
 ## 6. Synthetic Reference Policy
 
@@ -144,3 +148,15 @@ freshness. It does not parse prose or prove checkpoint reproducibility.
 Real package imports, checkpoint execution, and clean-environment reproduction
 are recorded separately through evidence manifests; see
 `docs/REAL_BACKEND_VERIFICATION.md`.
+
+
+## 7. Runtime Evidence Policy
+
+Unit tests may use fake backend objects to verify converters and guards. They
+may not be used to claim package import, checkpoint execution, or clean
+environment reproduction.
+
+Use `scripts/run_backend_smoke.py` for real runs. Transient output belongs in
+`evidence/runs/`; reviewed passing artifacts may be copied to
+`evidence/accepted/`. Run `scripts/validate_evidence.py` in CI and before a
+release. See `REAL_BACKEND_VERIFICATION.md` for backend-specific commands.

@@ -5,96 +5,66 @@ Run these before creating a tag or release archive.
 ## Core checks
 
 ```bash
+python -m pip install -e ".[dev]"
 python scripts/collect_results.py
 python scripts/validate_reference_results.py
+python scripts/validate_evidence.py
 python scripts/inspect_backend_modes.py
-python -m pip install -e ".[dev]"
-pytest
+pytest -q
 ruff check .
+git diff --check
 ```
 
-Confirm `collect_results.py` leaves no stale summary diff.
-Confirm `inspect_backend_modes.py` matches the intended forecast semantics.
+Confirm `collect_results.py` leaves no stale summary diff. Confirm every
+committed accepted runtime manifest passes `validate_evidence.py`. Real-backend
+claims must cite an accepted manifest rather than synthetic diagnostic JSON.
 
 ## Repository hygiene
 
-Confirm the release contains:
+Confirm the release contains the public contracts, adapters, generated
+synthetic summary, evidence schema, constraint profiles, and both CI workflows.
+Do not include virtual environments, model caches, `results/runs/`, or
+`evidence/runs/`.
 
-```text
-.gitignore
-LICENSE
-.github/workflows/ci.yml
-constraints/
-src/tsfm_lab/core/contracts.py
-src/tsfm_lab/adapters/_common.py
-src/tsfm_lab/benchmark/reference.py
-```
+## Synthetic diagnostic registry
 
-## Backend checks
-
-Run each block in the corresponding backend environment.
-
-### Chronos-2
-
-```bash
-python -m pip check
-python scripts/check_backend_env.py --backend chronos2
-python examples/00_quickstart_chronos2.py
-python scripts/run_fake_holdout.py --model chronos2 --T 600 --F 6 --H 48 --seed 42
-```
-
-### Chronos2 Direct
-
-```bash
-python -m pip check
-python scripts/check_backend_env.py --backend chronos2_direct
-python scripts/backend_diagnostics/check_chronos2_direct.py
-python examples/05_quickstart_chronos2_direct.py
-python scripts/run_fake_holdout.py --model chronos2_direct --T 600 --F 6 --H 48 --seed 42
-```
-
-### TimesFM 2.5
-
-```bash
-python -m pip check
-python scripts/check_backend_env.py --backend timesfm
-python scripts/backend_diagnostics/check_timesfm_transformers.py
-python examples/02_quickstart_timesfm.py
-python scripts/run_fake_holdout.py --model timesfm --T 600 --F 6 --H 48 --seed 42
-```
-
-### Moirai2
-
-```bash
-python -m pip check
-python scripts/check_backend_env.py --backend moirai2
-python scripts/backend_diagnostics/check_moirai2_uni2ts.py
-python examples/03_quickstart_moirai2.py
-python scripts/run_fake_holdout.py --model moirai2 --T 600 --F 6 --H 48 --seed 42
-```
-
-### Toto2
-
-```bash
-python -m pip check
-python scripts/check_backend_env.py --backend toto2
-python scripts/backend_diagnostics/check_toto2.py
-python examples/04_quickstart_toto2.py
-python scripts/run_fake_holdout.py --model toto2 --T 600 --F 6 --H 48 --seed 42
-```
-
-## Reference registry
-
-If a metric changes intentionally, update:
+If a synthetic diagnostic metric changes intentionally, update only the
+machine-readable source and regenerate its view:
 
 ```text
 results/fake_holdout_reference.json
-results/*_fake_holdout.md
 results/summary_fake_holdout.md
-docs/envs.md
 ```
 
-Every reference result must include `forecast_semantics` and `point_kind`. The validator also checks committed `results/*.md` metrics and optional `results/runs/*.json` artifacts when those run artifacts are present.
+Every reference row must include `forecast_semantics` and `point_kind`.
+`validate_reference_results.py` checks JSON schema, metric ranges, enum values,
+and deterministic summary freshness. It does not parse prose, inspect runtime
+manifests, or prove checkpoint reproducibility.
+
+## Real backend checks
+
+Run each route in its own fresh environment by following
+[`REAL_BACKEND_VERIFICATION.md`](REAL_BACKEND_VERIFICATION.md). The minimum
+accepted sequence is:
+
+```bash
+python -m pip check
+python scripts/check_backend_env.py --backend <backend>
+python scripts/run_backend_smoke.py --model <backend> <route-args> --clean-environment
+```
+
+Review the generated JSON before copying it from `evidence/runs/` to
+`evidence/accepted/`. Never edit a failed artifact into a passing artifact.
+For a release that claims a backend works, require at least:
+
+- `real_package_import=passed`;
+- `checkpoint_smoke=passed`;
+- the intended repository commit and model ID;
+- finite `[H,F]` and `[Q,H,F]` outputs;
+- route semantics matching the implementation.
+
+`real_data_protocol` remains a separate evidence level and must not be inferred
+from a checkpoint smoke.
 
 ## Archive
 

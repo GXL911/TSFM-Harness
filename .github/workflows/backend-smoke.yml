@@ -1,0 +1,88 @@
+name: Real backend checkpoint smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Backend route to execute
+        required: true
+        type: choice
+        options:
+          - all
+          - chronos2
+          - chronos2_direct
+          - timesfm
+          - moirai2
+          - toto2
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.model }} checkpoint smoke
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - model: chronos2
+            python: '3.11'
+            constraints: constraints/chronos2.txt
+            args: --frequency h
+          - model: chronos2_direct
+            python: '3.11'
+            constraints: constraints/chronos2_direct.txt
+            args: --device cpu
+          - model: timesfm
+            python: '3.11'
+            constraints: constraints/timesfm25.txt
+            args: --device cpu --dtype float32
+          - model: moirai2
+            python: '3.11'
+            constraints: constraints/moirai2.txt
+            args: --frequency h
+          - model: toto2
+            python: '3.12'
+            constraints: constraints/toto2.txt
+            args: --device cpu --dtype float32 --toto2-context-alignment-policy strict
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ inputs.model == 'all' || inputs.model == matrix.model }}
+
+      - uses: actions/setup-python@v5
+        if: ${{ inputs.model == 'all' || inputs.model == matrix.model }}
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install isolated backend profile
+        if: ${{ inputs.model == 'all' || inputs.model == matrix.model }}
+        run: |
+          python -m pip install -U pip setuptools wheel
+          python -m pip install -e .
+          python -m pip install -r ${{ matrix.constraints }}
+          python -m pip check
+
+      - name: Check real package contract
+        if: ${{ inputs.model == 'all' || inputs.model == matrix.model }}
+        run: python scripts/check_backend_env.py --backend ${{ matrix.model }}
+
+      - name: Execute real checkpoint smoke
+        if: ${{ inputs.model == 'all' || inputs.model == matrix.model }}
+        run: |
+          python scripts/run_backend_smoke.py \
+            --model ${{ matrix.model }} \
+            --context-length 64 --features 2 --horizon 4 \
+            --clean-environment \
+            --output evidence/runs/${{ matrix.model }}.json \
+            ${{ matrix.args }}
+
+      - name: Upload evidence manifest
+        if: ${{ always() && (inputs.model == 'all' || inputs.model == matrix.model) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-evidence-${{ matrix.model }}
+          path: evidence/runs/${{ matrix.model }}.json
+          if-no-files-found: warn

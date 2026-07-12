@@ -36,6 +36,7 @@ EXCLUDED_NAMES = {
 }
 
 EXCLUDED_PATH_PREFIXES = {
+    "evidence/runs/",
     "results/runs/",
 }
 
@@ -45,6 +46,9 @@ def should_include(path: Path) -> bool:
 
     parts = set(path.parts)
     if parts & EXCLUDED_DIRS:
+        return False
+
+    if any(part == "venv" or part.startswith(".venv") for part in path.parts):
         return False
 
     if path.name in EXCLUDED_NAMES:

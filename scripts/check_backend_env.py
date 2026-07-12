@@ -73,7 +73,7 @@ def _check_import(module_name: str, report: list[str]) -> object:
 
 
 def check_chronos2() -> list[str]:
-    """Validate imports and version bounds for the AutoGluon Chronos-2 backend."""
+    """Check imports and recorded version bounds for the AutoGluon Chronos-2 backend."""
 
     report: list[str] = []
 
@@ -89,7 +89,7 @@ def check_chronos2() -> list[str]:
 
     if transformers_version != "unknown" and not _version_lt(transformers_version, "4.58"):
         raise RuntimeError(
-            "Chronos-2 via AutoGluon is validated with transformers<4.58. "
+            "Chronos-2 via AutoGluon recorded compatibility profile expects transformers<4.58. "
             f"Found transformers=={transformers_version}."
         )
 
@@ -99,7 +99,7 @@ def check_chronos2() -> list[str]:
 
 
 def check_chronos2_direct() -> list[str]:
-    """Validate imports and exact pinned versions for the direct Chronos2 backend."""
+    """Check imports and the recorded pinned versions for the direct Chronos2 backend."""
 
     report: list[str] = []
 
@@ -126,21 +126,21 @@ def check_chronos2_direct() -> list[str]:
 
     if chronos_version != EXPECTED_CHRONOS2_DIRECT_CHRONOS_VERSION:
         raise RuntimeError(
-            "Chronos2 direct backend is validated with "
+            "Chronos2 direct backend recorded compatibility profile expects "
             f"chronos-forecasting=={EXPECTED_CHRONOS2_DIRECT_CHRONOS_VERSION}. "
             f"Found chronos-forecasting=={chronos_version}."
         )
 
     if transformers_version != EXPECTED_CHRONOS2_DIRECT_TRANSFORMERS_VERSION:
         raise RuntimeError(
-            "Chronos2 direct backend is validated with "
+            "Chronos2 direct backend recorded compatibility profile expects "
             f"transformers=={EXPECTED_CHRONOS2_DIRECT_TRANSFORMERS_VERSION}. "
             f"Found transformers=={transformers_version}."
         )
 
     if _base_version(torch_version) != EXPECTED_CHRONOS2_DIRECT_TORCH_VERSION:
         raise RuntimeError(
-            "Chronos2 direct backend is validated with "
+            "Chronos2 direct backend recorded compatibility profile expects "
             f"torch=={EXPECTED_CHRONOS2_DIRECT_TORCH_VERSION}. "
             f"Found torch=={torch_version}."
         )
@@ -159,7 +159,7 @@ def check_chronos2_direct() -> list[str]:
 
 
 def check_timesfm() -> list[str]:
-    """Validate that Transformers exposes the TimesFM 2.5 prediction class."""
+    """Check that Transformers exposes the TimesFM 2.5 prediction class."""
 
     report: list[str] = []
 
@@ -186,7 +186,7 @@ def check_timesfm() -> list[str]:
 
 
 def check_moirai2() -> list[str]:
-    """Validate imports and Uni2TS version for the Moirai2 backend."""
+    """Check imports and the recorded Uni2TS version for the Moirai2 backend."""
 
     report: list[str] = []
 
@@ -208,7 +208,7 @@ def check_moirai2() -> list[str]:
 
     if uni2ts_version != "unknown" and uni2ts_version != "2.0.0":
         raise RuntimeError(
-            "Moirai2 backend is validated with uni2ts==2.0.0. "
+            "Moirai2 backend recorded compatibility profile expects uni2ts==2.0.0. "
             f"Found uni2ts=={uni2ts_version}."
         )
 
@@ -218,7 +218,7 @@ def check_moirai2() -> list[str]:
 
 
 def check_toto2() -> list[str]:
-    """Validate imports, Python version, and source commit for the Toto2 backend."""
+    """Check imports, Python version, and source commit for the Toto2 backend."""
 
     report: list[str] = []
 
@@ -248,7 +248,7 @@ def check_toto2() -> list[str]:
     commit_id = vcs_info.get("commit_id")
     if commit_id != EXPECTED_TOTO2_SOURCE_COMMIT:
         raise RuntimeError(
-            "Toto2 backend is validated with DataDog/toto commit "
+            "Toto2 backend recorded compatibility profile expects DataDog/toto commit "
             f"{EXPECTED_TOTO2_SOURCE_COMMIT}. Found commit_id={commit_id!r}."
         )
 
