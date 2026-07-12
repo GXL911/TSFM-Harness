@@ -20,10 +20,12 @@ CORE_METADATA_KEYS = {
 # Machine-checkable fake-holdout reference schema. Keeping the field lists here
 # prevents scripts, tests, and docs from drifting into separate contracts.
 REQUIRED_REFERENCE_TOP_LEVEL_FIELDS = {
+    "artifact_kind",
     "benchmark_name",
     "setup",
     "results",
     "input_contract",
+    "interpretation_policy",
 }
 
 REQUIRED_REFERENCE_RESULT_FIELDS = {
@@ -34,8 +36,6 @@ REQUIRED_REFERENCE_RESULT_FIELDS = {
     "forecast_semantics",
     "metrics",
     "point_kind",
-    "result_file",
-    "status",
 }
 
 REQUIRED_METRICS = {
@@ -46,4 +46,5 @@ REQUIRED_METRICS = {
     "width_80",
 }
 
+SYNTHETIC_DIAGNOSTIC_ARTIFACT_KIND = "synthetic_diagnostic_reference"
 FAKE_HOLDOUT_BENCHMARK_NAME = "fake_holdout"

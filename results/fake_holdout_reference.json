@@ -1,6 +1,7 @@
 {
+  "artifact_kind": "synthetic_diagnostic_reference",
   "benchmark_name": "fake_holdout",
-  "description": "Reference fake-data holdout benchmark for non-trained baseline controls and zero-shot TSFM adapters.",
+  "description": "Frozen synthetic adapter diagnostic values. Not runtime-reproducibility evidence.",
   "input_contract": "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F], semantics)",
   "setup": {
     "T_full": 600,
@@ -24,7 +25,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/last_value",
-      "validated_versions": {},
       "metrics": {
         "mae": 1.360934,
         "rmse": 1.720802,
@@ -32,8 +32,6 @@
         "coverage_80": 0.427083,
         "width_80": 1.882459
       },
-      "result_file": "results/last_value_fake_holdout.md",
-      "status": "validated",
       "point_kind": "last_observation",
       "forecast_semantics": {
         "input_layout": "joint_matrix",
@@ -49,7 +47,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/seasonal_naive_p24",
-      "validated_versions": {},
       "metrics": {
         "mae": 0.597398,
         "rmse": 0.748188,
@@ -57,8 +54,6 @@
         "coverage_80": 0.777778,
         "width_80": 1.849534
       },
-      "result_file": "results/seasonal_naive_fake_holdout.md",
-      "status": "validated",
       "point_kind": "seasonal_lag_observation",
       "forecast_semantics": {
         "input_layout": "joint_matrix",
@@ -74,7 +69,6 @@
       "backend": "Non-trained classical baseline",
       "environment": "core",
       "model_id": "baseline/moving_average_w24",
-      "validated_versions": {},
       "metrics": {
         "mae": 0.894497,
         "rmse": 1.106897,
@@ -82,8 +76,6 @@
         "coverage_80": 0.798611,
         "width_80": 2.675463
       },
-      "result_file": "results/moving_average_fake_holdout.md",
-      "status": "validated",
       "point_kind": "rolling_window_mean",
       "forecast_semantics": {
         "input_layout": "joint_matrix",
@@ -99,10 +91,6 @@
       "backend": "AutoGluon TimeSeriesPredictor",
       "environment": "zero",
       "model_id": "autogluon/chronos-2",
-      "validated_versions": {
-        "autogluon.timeseries": "1.5.0",
-        "transformers": "4.57.6"
-      },
       "metrics": {
         "mae": 0.42432,
         "rmse": 0.53379,
@@ -110,8 +98,6 @@
         "coverage_80": 0.722222,
         "width_80": 1.213862
       },
-      "result_file": "results/chronos2_fake_holdout.md",
-      "status": "validated",
       "point_kind": "backend_mean",
       "forecast_semantics": {
         "input_layout": "feature_as_item",
@@ -127,16 +113,6 @@
       "backend": "Chronos2 direct tensor multivariate",
       "environment": "zero-chronos2-direct",
       "model_id": "amazon/chronos-2",
-      "validated_versions": {
-        "python": "3.11.15",
-        "chronos-forecasting": "2.2.2",
-        "transformers": "4.57.6",
-        "torch": "2.12.0",
-        "device_map": "cpu",
-        "cuda_available": false,
-        "uses_predict_df": false,
-        "uses_future_covariates": false
-      },
       "metrics": {
         "mae": 0.42432,
         "rmse": 0.53379,
@@ -144,8 +120,6 @@
         "coverage_80": 0.722222,
         "width_80": 1.213862
       },
-      "result_file": "results/chronos2_direct_fake_holdout.md",
-      "status": "validated",
       "point_kind": "q0.5_median",
       "forecast_semantics": {
         "input_layout": "joint_matrix",
@@ -161,9 +135,6 @@
       "backend": "Hugging Face Transformers",
       "environment": "zero-timesfm25",
       "model_id": "google/timesfm-2.5-200m-transformers",
-      "validated_versions": {
-        "transformers": "5.6.2"
-      },
       "metrics": {
         "mae": 0.440561,
         "rmse": 0.557569,
@@ -171,8 +142,6 @@
         "coverage_80": 0.756944,
         "width_80": 1.345539
       },
-      "result_file": "results/timesfm_fake_holdout.md",
-      "status": "validated",
       "point_kind": "backend_mean",
       "forecast_semantics": {
         "input_layout": "feature_as_item",
@@ -188,11 +157,6 @@
       "backend": "Uni2TS + GluonTS",
       "environment": "zero-moirai2",
       "model_id": "Salesforce/moirai-2.0-R-small",
-      "validated_versions": {
-        "uni2ts": "2.0.0",
-        "gluonts": "0.14.4",
-        "torch": "2.4.1+cpu"
-      },
       "metrics": {
         "mae": 0.475525,
         "rmse": 0.592789,
@@ -200,8 +164,6 @@
         "coverage_80": 0.833333,
         "width_80": 1.804883
       },
-      "result_file": "results/moirai2_fake_holdout.md",
-      "status": "validated",
       "point_kind": "q0.5_median",
       "forecast_semantics": {
         "input_layout": "feature_as_item",
@@ -217,14 +179,6 @@
       "backend": "Toto2 native multivariate",
       "environment": "zero-toto2",
       "model_id": "Datadog/Toto-2.0-4m",
-      "validated_versions": {
-        "python": "3.12.13",
-        "toto-2": "0.2.0",
-        "torch": "2.11.0+cpu",
-        "toto2_source": "git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2",
-        "device": "cpu",
-        "cuda_available": "False"
-      },
       "metrics": {
         "mae": 0.470952,
         "rmse": 0.586333,
@@ -232,8 +186,6 @@
         "coverage_80": 0.788194,
         "width_80": 1.48551
       },
-      "result_file": "results/toto2_fake_holdout.md",
-      "status": "validated",
       "point_kind": "q0.5_median",
       "forecast_semantics": {
         "input_layout": "joint_matrix",

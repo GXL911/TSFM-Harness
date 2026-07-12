@@ -43,7 +43,7 @@ It currently includes:
 - synthetic `X[T, F]` generation for smoke/reference checks
 - three non-trained baseline controls: `last_value`, `seasonal_naive`, `moving_average`
 - five zero-shot TSFM adapter routes: `chronos2`, `chronos2_direct`, `timesfm`, `moirai2`, `toto2`
-- frozen fake-holdout reference artifacts and a validator
+- one machine-readable synthetic reference plus a generated summary
 - backend-specific environment notes and quickstart examples
 
 It does not yet include:
@@ -193,7 +193,7 @@ python examples/<backend_quickstart>.py
 
 Backend-specific commands:
 
-The commands below are quick-start anchors. See `docs/envs.md` for validated package versions and backend-specific notes.
+The commands below are quick-start anchors. See `docs/envs.md` for recorded compatibility profiles and backend-specific notes.
 
 | Adapter route | Install in a dedicated environment | Environment check | Quickstart |
 |---|---|---|---|
@@ -203,7 +203,7 @@ The commands below are quick-start anchors. See `docs/envs.md` for validated pac
 | `moirai2` | `python -m pip install -e .` then `python -m pip install -r constraints/moirai2.txt` | `python scripts/check_backend_env.py --backend moirai2` | `python examples/03_quickstart_moirai2.py` |
 | `toto2` | `python -m pip install -e .` then `python -m pip install -r constraints/toto2.txt` | `python scripts/check_backend_env.py --backend toto2` | `python examples/04_quickstart_toto2.py` |
 
-More environment details, validated package versions, and backend notes are in
+More environment details, recorded compatibility profiles, and backend notes are in
 [`docs/envs.md`](docs/envs.md). Constraint files are install anchors for the
 recorded backend environments, not a promise that all backends can coexist.
 
@@ -250,8 +250,9 @@ v0.6.3.
 
 ## Fake-Holdout Reference Artifacts
 
-The fake-holdout artifacts are regression/sanity checks for adapter wiring,
-metric computation, metadata, and report generation. They are not evidence of
+The fake-holdout JSON is a regression/sanity record for adapter wiring, metric
+computation, and route semantics. The Markdown summary is generated from that
+JSON. Neither artifact is runtime-reproducibility evidence or evidence of
 real-world model superiority.
 
 Generate and validate the frozen summary:

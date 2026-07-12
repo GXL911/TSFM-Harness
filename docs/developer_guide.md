@@ -97,8 +97,8 @@ Use `tsfm_lab.adapters._common.build_adapter_result(...)` to build this consiste
 ```text
 Public API layer       -> forecast_zero_shot(...)
 Adapter layer          -> src/tsfm_lab/adapters/ + adapters/_common.py
-Benchmark layer        -> src/tsfm_lab/benchmark/reference.py + results/fake_holdout_reference.json
-Governance layer       -> semantics, envs, validators, release checklist
+Synthetic diagnostics  -> src/tsfm_lab/benchmark/reference.py + results/fake_holdout_reference.json
+Evidence layer         -> runtime manifests, env notes, validators, release checklist
 ```
 
 ## 5. Adding a Backend
@@ -129,18 +129,18 @@ python scripts/validate_reference_results.py
 
 12. Update `docs/envs.md`, docs, and README when needed.
 
-## 6. Reference Result Policy
+## 6. Synthetic Reference Policy
 
-Every frozen benchmark entry must include:
+`results/fake_holdout_reference.json` is the only source of truth for frozen
+synthetic diagnostic values. Each row contains route identity, point semantics,
+forecast semantics, metrics, and an environment label. It does not contain a
+broad `validated` status, duplicated per-model Markdown path, or package-version
+claim.
 
-```text
-forecast_semantics
-point_kind
-environment
-validated_versions
-metrics
-result_file
-status
-```
+`results/summary_fake_holdout.md` is generated deterministically from the JSON.
+The validator checks JSON schema, metric ranges, enum values, and summary
+freshness. It does not parse prose or prove checkpoint reproducibility.
 
-The fake holdout benchmark is an adapter sanity check, not a general model leaderboard. The validator checks committed result Markdown files, optional `results/runs/*.json` artifacts if present, and documented backend environment/version evidence.
+Real package imports, checkpoint execution, and clean-environment reproduction
+are recorded separately through evidence manifests; see
+`docs/REAL_BACKEND_VERIFICATION.md`.

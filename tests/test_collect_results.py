@@ -5,6 +5,7 @@ from tsfm_lab.benchmark import reference as reference_module
 
 def test_generate_summary_contains_models():
     payload = {
+        "artifact_kind": "synthetic_diagnostic_reference",
         "benchmark_name": "fake_holdout",
         "input_contract": (
             "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])"
@@ -41,10 +42,6 @@ def test_generate_summary_contains_models():
                     "width_80": 3.0,
                 },
                 "point_kind": "backend_mean",
-                "validated_versions": {
-                    "dummy-package": "0.1.0",
-                },
-                "result_file": "results/dummy.md",
             }
         ],
         "interpretation_policy": [
@@ -59,11 +56,12 @@ def test_generate_summary_contains_models():
     assert "feature_as_item" in text
     assert "shared_model_independent" in text
     assert "1.000000" in text
-    assert "results/dummy.md" in text
+    assert "synthetic adapter diagnostics" in text
 
 
 def test_collect_results_script_writes_markdown(tmp_path):
     payload = {
+        "artifact_kind": "synthetic_diagnostic_reference",
         "benchmark_name": "fake_holdout",
         "input_contract": (
             "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])"
@@ -93,4 +91,4 @@ def test_collect_results_script_writes_markdown(tmp_path):
     output_path.write_text(summary, encoding="utf-8")
 
     assert output_path.exists()
-    assert "Fake Holdout Reference Summary" in output_path.read_text(encoding="utf-8")
+    assert "Fake Holdout Synthetic Diagnostic Summary" in output_path.read_text(encoding="utf-8")

@@ -5,30 +5,26 @@ from tsfm_lab.benchmark.reference import validate_reference_results
 
 
 def main() -> None:
-    """CLI wrapper for validating reference JSON, result files, and summary."""
+    """Validate the synthetic reference JSON and generated Markdown view."""
 
-    parser = argparse.ArgumentParser(description="Validate reference benchmark result files.")
+    parser = argparse.ArgumentParser(description="Validate synthetic reference artifacts.")
     parser.add_argument(
         "--reference",
-        type=str,
         default="results/fake_holdout_reference.json",
-        help="Path to reference results JSON.",
+        help="Path to the machine-readable reference JSON.",
     )
     parser.add_argument(
         "--summary",
-        type=str,
         default="results/summary_fake_holdout.md",
-        help="Path to generated Markdown summary.",
+        help="Path to the generated Markdown summary.",
     )
     args = parser.parse_args()
 
     validate_reference_results(
         reference_path=Path(args.reference),
         summary_path=Path(args.summary),
-        repo_root=Path.cwd(),
     )
-
-    print("Reference results are valid.")
+    print("Synthetic reference artifacts are valid.")
 
 
 if __name__ == "__main__":
