@@ -75,7 +75,7 @@ X[T,F] -> X.T[F,T] -> target[1,F,T]
 
 ```text
 raw quantiles: [9, 1, F, H]
-mean:          [H, F] using q0.5 median
+point:         [H, F] using q0.5 median
 quantiles:     [Q, H, F]
 ```
 
@@ -127,7 +127,7 @@ input_contract = X[T,F] -> target[1,F,T]
 native_multivariate_mode = True
 uses_future_covariates = False
 source_quantiles = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
-point_forecast_source = q0.5_median
+point_kind = q0.5_median
 raw_output_shape = [9, 1, 6, 48]
 device = cpu
 dtype = float32

@@ -98,7 +98,7 @@ input_contract = X[T,F] -> F univariate GluonTS series
 environment = zero-moirai2
 native_multivariate_mode = False
 uses_future_covariates = False
-point_forecast_source = forecast.quantile(0.5)
+point_kind = q0.5_median
 ```
 
 ## Interpretation

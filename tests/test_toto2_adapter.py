@@ -11,6 +11,7 @@ from tsfm_lab.adapters.toto2 import (
     _validate_toto2_model_quantiles,
     _validate_toto2_requested_quantiles,
 )
+from tsfm_lab.core.point import PointKind
 
 
 def test_toto2_converter_shapes_and_median():
@@ -279,14 +280,14 @@ def test_toto2_adapter_metadata_native_multivariate(monkeypatch):
         pred_len=4,
     )
 
-    assert result.mean.shape == (4, 3)
+    assert result.point.shape == (4, 3)
     assert result.quantiles.shape == (3, 4, 3)
+    assert result.point_kind is PointKind.Q0_5_MEDIAN
     assert result.metadata["adapter_input_mode"] == "native_multivariate"
     assert result.metadata["input_contract"] == "X[T,F] -> target[1,F,T]"
     assert result.metadata["native_multivariate_mode"] is True
     assert result.metadata["model_family"] == "toto2"
     assert result.metadata["current_adapter_variant"] == "native_multivariate_quantile"
-    assert result.metadata["point_forecast_source"] == "q0.5_median"
     assert result.metadata["raw_output_shape"] == [9, 1, 3, 4]
     assert result.metadata["context_patch_size"] == 32
     assert result.metadata["original_context_len"] == 35

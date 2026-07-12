@@ -13,12 +13,12 @@ def main() -> None:
     )
 
     print("model:", result.model_name)
-    print("mean shape:", result.mean.shape)
+    print("point shape:", result.point.shape)
     print("quantiles shape:", result.quantiles.shape)
     print("quantile levels:", result.quantile_levels)
     print("metadata:", result.metadata)
 
-    assert result.mean.shape == (48, 6)
+    assert result.point.shape == (48, 6)
     assert result.quantiles.shape == (3, 48, 6)
     assert result.metadata["adapter_input_mode"] == "native_multivariate"
     assert result.metadata["native_multivariate_mode"] is True

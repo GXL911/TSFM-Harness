@@ -35,7 +35,7 @@ torch = 2.12.0
 device_map = cpu
 cuda_available = False
 
-point_forecast_source = q0.5_median
+point_kind = q0.5_median
 uses_future_covariates = False
 uses_predict_df = False
 ```
@@ -72,7 +72,7 @@ X[T,F] -> X.T.copy()[F,T] -> inputs=[X.T.copy()]
 ```text
 raw quantiles[0]: [F, H, Q]
 raw mean[0]:      [F, H]
-mean:             [H, F]
+point:            [H, F]
 quantiles:        [Q, H, F]
 ```
 
@@ -115,7 +115,7 @@ adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> inputs=[X.T.copy()]
 native_multivariate_mode = True
 uses_future_covariates = False
-point_forecast_source = q0.5_median
+point_kind = q0.5_median
 raw_quantiles_shape = [6, 48, 3]
 raw_mean_shape = [6, 48]
 device_map = cpu

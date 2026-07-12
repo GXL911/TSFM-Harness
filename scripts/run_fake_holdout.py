@@ -36,7 +36,7 @@ def write_markdown_report(
     uses_future_covariates = result_metadata.get("uses_future_covariates", "unknown")
     model_family = result_metadata.get("model_family", "unknown")
     adapter_variant = result_metadata.get("current_adapter_variant", "unknown")
-    point_forecast_source = result_metadata.get("point_forecast_source", "unknown")
+    point_kind = result_metadata.get("point_kind", "unknown")
     training_mode = result_metadata.get("training_mode")
 
     lines = [
@@ -75,7 +75,7 @@ def write_markdown_report(
             f"input_contract = {input_contract}",
             f"native_multivariate_mode = {native_multivariate_mode}",
             f"uses_future_covariates = {uses_future_covariates}",
-            f"point_forecast_source = {point_forecast_source}",
+            f"point_kind = {point_kind}",
             *([f"training_mode = {training_mode}"] if training_mode is not None else []),
             "```",
             "",
@@ -128,6 +128,10 @@ def main() -> None:
     )
 
     scores = evaluate_forecast(y_true, result)
+    result_report_metadata = {
+        **result.metadata,
+        "point_kind": result.point_kind.value,
+    }
 
     print("scores:")
     for key, value in scores.items():
@@ -149,7 +153,7 @@ def main() -> None:
         "seed": args.seed,
         "quantiles": quantiles,
         "scores": scores,
-        "result_metadata": result.metadata,
+        "result_metadata": result_report_metadata,
     }
 
     json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -163,7 +167,7 @@ def main() -> None:
         seed=args.seed,
         quantiles=quantiles,
         scores=scores,
-        result_metadata=result.metadata,
+        result_metadata=result_report_metadata,
     )
 
     print(f"\nSaved JSON report to: {json_path}")

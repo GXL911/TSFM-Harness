@@ -218,7 +218,7 @@ model_id = Datadog/Toto-2.0-4m
 adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> target[1,F,T]
 native_multivariate_mode = True
-point_forecast_source = q0.5_median
+point_kind = q0.5_median
 toto2_source = git+https://github.com/DataDog/toto.git@c5dab989dfa06c97d515a290bb696911c7fddd2b#subdirectory=toto2
 ```
 
@@ -278,7 +278,7 @@ adapter_input_mode = native_multivariate
 input_contract = X[T,F] -> inputs=[X.T.copy()]
 native_multivariate_mode = True
 uses_future_covariates = False
-point_forecast_source = q0.5_median
+point_kind = q0.5_median
 raw_quantiles_shape = [6, 48, 3]
 raw_mean_shape = [6, 48]
 uses_predict_df = False

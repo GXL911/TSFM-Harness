@@ -5,7 +5,7 @@ Input mode:
 
 Output:
     Chronos2 quantiles[0][F,H,Q] and mean[0][F,H]
-    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
+    -> ForecastResult(point[H,F], quantiles[Q,H,F]).
 
 Important:
     This adapter uses the direct tensor/list Chronos2Pipeline API.
@@ -23,6 +23,7 @@ import numpy as np
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.contracts import NATIVE_MULTIVARIATE
+from tsfm_lab.core.point import PointKind
 
 
 DEFAULT_CHRONOS2_DIRECT_MODEL_ID = "amazon/chronos-2"
@@ -169,11 +170,12 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
         )
 
         return build_adapter_result(
-            mean=mean,
+            point=mean,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
             feature_names=prepared.feature_names,
+            point_kind=PointKind.Q0_5_MEDIAN,
             backend="chronos2_direct",
             model_id=self.model_id,
             adapter_input_mode=NATIVE_MULTIVARIATE,
@@ -184,7 +186,6 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
             current_adapter_variant="direct_tensor_multivariate",
             device_map=self.device_map,
             batch_size=self.batch_size,
-            point_forecast_source="q0.5_median",
             raw_quantiles_shape=list(np.asarray(raw_quantiles[0]).shape),
             raw_mean_shape=list(np.asarray(raw_mean[0]).shape),
         )

@@ -13,7 +13,7 @@ It summarizes the frozen fake-data holdout controls for non-trained classical ba
 ## Input contract
 
 ```text
-X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F])
+X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])
 ```
 
 ## Benchmark setup
@@ -30,7 +30,7 @@ Y_true = X_full[-H:]
 
 ## Reference metrics
 
-| Model | Backend | Adapter input mode | Family native MV | Environment | MAE | RMSE | Mean pinball | Coverage 80 | Width 80 | Point source |
+| Model | Backend | Adapter input mode | Family native MV | Environment | MAE | RMSE | Mean pinball | Coverage 80 | Width 80 | Point kind |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Last Value | Non-trained classical baseline | native_multivariate | rule_based_same_shape_no_cross_feature_learning | core | 1.360934 | 1.720802 | 0.495316 | 0.427083 | 1.882459 | last_observation |
 | Seasonal Naive | Non-trained classical baseline | native_multivariate | rule_based_same_shape_no_cross_feature_learning | core | 0.597398 | 0.748188 | 0.188470 | 0.777778 | 1.849534 | seasonal_lag_observation |
@@ -38,7 +38,7 @@ Y_true = X_full[-H:]
 | Chronos-2 | AutoGluon TimeSeriesPredictor | feature_as_item_univariate | yes_direct_pipeline | zero | 0.424320 | 0.533790 | 0.133247 | 0.722222 | 1.213862 | backend_mean |
 | Chronos2 Direct | Chronos2 direct tensor multivariate | native_multivariate | yes | zero-chronos2-direct | 0.424320 | 0.533790 | 0.133247 | 0.722222 | 1.213862 | q0.5_median |
 | TimesFM 2.5 | Hugging Face Transformers | feature_as_item_univariate | not_current_hf_route | zero-timesfm25 | 0.440561 | 0.557569 | 0.138593 | 0.756944 | 1.345539 | backend_mean |
-| Moirai2-small | Uni2TS + GluonTS | feature_as_item_univariate | no | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 | forecast.quantile(0.5) |
+| Moirai2-small | Uni2TS + GluonTS | feature_as_item_univariate | no | zero-moirai2 | 0.475525 | 0.592789 | 0.155168 | 0.833333 | 1.804883 | q0.5_median |
 | Toto2-4m | Toto2 native multivariate | native_multivariate | yes | zero-toto2 | 0.470952 | 0.586333 | 0.148357 | 0.788194 | 1.485510 | q0.5_median |
 
 Mode-reading note: baseline rows preserve the full `X[T,F]` shape, but they are rule-based controls and do not learn cross-feature interactions. `chronos2` and `chronos2_direct` are separate Chronos-2 adapter routes, not two independent model families.

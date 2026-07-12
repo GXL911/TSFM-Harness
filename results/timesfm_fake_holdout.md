@@ -93,7 +93,7 @@ input_contract = X[T,F] -> F univariate TimesFM series
 environment = zero-timesfm25
 native_multivariate_mode = False
 uses_future_covariates = False
-point_forecast_source = backend_mean
+point_kind = backend_mean
 ```
 
 ## Interpretation

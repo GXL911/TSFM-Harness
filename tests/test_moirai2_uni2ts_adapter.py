@@ -4,6 +4,7 @@ import pytest
 from tsfm_lab.adapters.moirai2_uni2ts import (
     _forecast_objects_to_result,
 )
+from tsfm_lab.core.point import PointKind
 
 
 class DummyQuantileForecast:
@@ -53,13 +54,14 @@ def test_moirai2_converter_uses_median_as_point_and_quantiles():
         freq="h",
     )
 
-    assert result.mean.shape == (4, 2)
+    assert result.point.shape == (4, 2)
     assert result.quantiles.shape == (3, 4, 2)
     assert result.quantile_levels == [0.1, 0.5, 0.9]
+    assert result.point_kind is PointKind.Q0_5_MEDIAN
     assert result.metadata["backend"] == "uni2ts_gluonts"
     assert result.metadata["forecast_object_types"] == ["DummyQuantileForecast"]
 
-    np.testing.assert_allclose(result.mean[:, 0], [1, 2, 3, 4])
+    np.testing.assert_allclose(result.point[:, 0], [1, 2, 3, 4])
     np.testing.assert_allclose(result.quantiles[0, :, 1], [9, 19, 29, 39])
     np.testing.assert_allclose(result.quantiles[2, :, 0], [2, 3, 4, 5])
 
@@ -85,9 +87,9 @@ def test_moirai2_converter_falls_back_to_samples():
         freq="h",
     )
 
-    assert result.mean.shape == (4, 1)
+    assert result.point.shape == (4, 1)
     assert result.quantiles.shape == (1, 4, 1)
-    np.testing.assert_allclose(result.mean[:, 0], [1, 2, 3, 4])
+    np.testing.assert_allclose(result.point[:, 0], [1, 2, 3, 4])
     np.testing.assert_allclose(result.quantiles[0, :, 0], [1, 2, 3, 4])
 
 

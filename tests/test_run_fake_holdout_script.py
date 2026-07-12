@@ -43,7 +43,7 @@ def test_write_markdown_report(tmp_path):
             "input_contract": "X[T,F] -> F item_id series",
             "native_multivariate_mode": False,
             "uses_future_covariates": False,
-            "point_forecast_source": "backend_mean",
+            "point_kind": "backend_mean",
         },
     )
 
@@ -56,4 +56,4 @@ def test_write_markdown_report(tmp_path):
     assert "model_id = autogluon/chronos-2" in text
     assert "adapter_input_mode = feature_as_item_univariate" in text
     assert "input_contract = X[T,F] -> F item_id series" in text
-    assert "point_forecast_source = backend_mean" in text
+    assert "point_kind = backend_mean" in text

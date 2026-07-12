@@ -4,6 +4,7 @@ import pytest
 
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.point import PointKind
 
 
 def test_prepare_forecast_input_normalizes_common_adapter_inputs():
@@ -24,11 +25,12 @@ def test_prepare_forecast_input_normalizes_common_adapter_inputs():
 
 def test_build_adapter_result_adds_standard_metadata_and_validates_shapes():
     result = build_adapter_result(
-        mean=np.zeros((2, 1), dtype=np.float32),
+        point=np.zeros((2, 1), dtype=np.float32),
         quantiles=np.zeros((1, 2, 1), dtype=np.float32),
         quantile_levels=[0.5],
         model_name="dummy",
         feature_names=["target"],
+        point_kind=PointKind.BACKEND_MEAN,
         backend="dummy_backend",
         model_id="dummy/model",
         adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
@@ -42,18 +44,19 @@ def test_build_adapter_result_adds_standard_metadata_and_validates_shapes():
 
     assert result.metadata["backend"] == "dummy_backend"
     assert result.metadata["adapter_input_mode"] == FEATURE_AS_ITEM_UNIVARIATE
-    assert result.metadata["point_forecast_source"] == "backend_mean"
+    assert result.point_kind is PointKind.BACKEND_MEAN
     assert result.metadata["pred_len"] == 2
 
 
 def test_build_adapter_result_rejects_invalid_result_shape():
-    with pytest.raises(ValueError, match="mean shape is inconsistent"):
+    with pytest.raises(ValueError, match="point shape is inconsistent"):
         build_adapter_result(
-            mean=np.zeros((2, 2), dtype=np.float32),
+            point=np.zeros((2, 2), dtype=np.float32),
             quantiles=np.zeros((1, 2, 1), dtype=np.float32),
             quantile_levels=[0.5],
             model_name="dummy",
             feature_names=["target"],
+            point_kind=PointKind.BACKEND_MEAN,
             backend="dummy_backend",
             adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
             input_contract="X[T,F] -> F dummy series",

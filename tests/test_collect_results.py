@@ -7,8 +7,7 @@ def test_generate_summary_contains_models():
     payload = {
         "benchmark_name": "fake_holdout",
         "input_contract": (
-            "X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, "
-            "quantiles[Q,H,F])"
+            "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])"
         ),
         "setup": {
             "T_full": 100,
@@ -45,6 +44,7 @@ def test_generate_summary_contains_models():
                     "coverage_80": 0.75,
                     "width_80": 3.0,
                 },
+                "point_kind": "backend_mean",
                 "validated_versions": {
                     "dummy-package": "0.1.0",
                 },
@@ -69,8 +69,7 @@ def test_collect_results_script_writes_markdown(tmp_path):
     payload = {
         "benchmark_name": "fake_holdout",
         "input_contract": (
-            "X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, "
-            "quantiles[Q,H,F])"
+            "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])"
         ),
         "setup": {
             "T_full": 100,

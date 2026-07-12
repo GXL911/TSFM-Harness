@@ -94,7 +94,7 @@ results/summary_fake_holdout.md
 docs/envs.md
 ```
 
-Every reference result must include `adapter_input_mode`, `model_family_capabilities`, and `point_forecast_source`. The validator also checks committed `results/*.md` metrics and optional `results/runs/*.json` artifacts when those run artifacts are present.
+Every reference result must include `adapter_input_mode`, `model_family_capabilities`, and `point_kind`. The validator also checks committed `results/*.md` metrics and optional `results/runs/*.json` artifacts when those run artifacts are present.
 
 ## Archive
 

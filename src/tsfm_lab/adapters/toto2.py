@@ -5,7 +5,7 @@ Input mode:
 
 Output:
     Toto2 quantiles[9,1,F,H]
-    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
+    -> ForecastResult(point[H,F], quantiles[Q,H,F]).
 
 Important:
     This adapter is a learned native-multivariate TSFM route: it preserves the
@@ -22,6 +22,7 @@ import numpy as np
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.contracts import NATIVE_MULTIVARIATE
+from tsfm_lab.core.point import PointKind
 
 
 DEFAULT_TOTO2_MODEL_ID = "Datadog/Toto-2.0-4m"
@@ -170,8 +171,7 @@ def _toto2_quantiles_to_arrays(
 
     source_index = {q: i for i, q in enumerate(TOTO2_SOURCE_QUANTILES)}
 
-    # Toto2 exposes quantile channels only; use q0.5 as the canonical point
-    # forecast and record that provenance in ``point_forecast_source``.
+    # Toto2 exposes quantile channels only; use q0.5 as the canonical point.
     median_idx = source_index[0.5]
     mean = raw[median_idx, 0, :, :pred_len].T
 
@@ -299,11 +299,12 @@ class Toto2Forecaster(BaseZeroShotForecaster):
         )
 
         return build_adapter_result(
-            mean=mean,
+            point=mean,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
             feature_names=prepared.feature_names,
+            point_kind=PointKind.Q0_5_MEDIAN,
             backend="toto2",
             model_id=self.model_id,
             adapter_input_mode=NATIVE_MULTIVARIATE,
@@ -320,6 +321,5 @@ class Toto2Forecaster(BaseZeroShotForecaster):
             context_patch_size=patch_size,
             original_context_len=prepared.X.shape[0],
             effective_context_len=effective_context_len,
-            point_forecast_source="q0.5_median",
             raw_output_shape=list(raw_np.shape),
         )

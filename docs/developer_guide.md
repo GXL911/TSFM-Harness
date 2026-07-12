@@ -14,11 +14,13 @@ Every backend returns `ForecastResult`:
 
 ```text
 ForecastResult.point:     [H, F]
-ForecastResult.mean:      [H, F] legacy alias for point
 ForecastResult.quantiles: [Q, H, F]
+ForecastResult.point_kind: semantic source of point
 ```
 
-Backend-specific objects must not leak into the public API. `ForecastResult.mean` is retained for backward compatibility, but adapter authors must set `metadata["point_forecast_source"]` because some backends expose q0.5/median instead of a statistical expectation.
+Backend-specific objects must not leak into the public API. Adapter authors
+must set `ForecastResult.point_kind` because some backends expose q0.5/median
+instead of a statistical expectation.
 
 ## 2. Adapter input modes
 
@@ -68,10 +70,12 @@ uses_future_covariates
 native_multivariate_mode
 model_family
 current_adapter_variant
-point_forecast_source
 ```
 
-Use `tsfm_lab.core.metadata.make_adapter_metadata(...)` through `tsfm_lab.adapters._common.build_adapter_result(...)` to build this consistently. Use `point_forecast_source="backend_mean"` only when the backend exposes a true point/mean forecast; use values such as `q0.5_median` or `forecast.quantile(0.5)` when the central forecast is median-derived.
+Use `tsfm_lab.adapters._common.build_adapter_result(...)` to build this
+consistently. Use `PointKind.BACKEND_MEAN` only when the backend exposes a true
+point/mean forecast; use `PointKind.Q0_5_MEDIAN` when the central forecast is
+median-derived.
 Shared contract constants live in `tsfm_lab.core.contracts`; do not duplicate
 adapter-mode or reference-schema constants inside scripts.
 

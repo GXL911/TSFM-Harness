@@ -13,7 +13,7 @@ environment = core
 model_id = baseline/last_value
 adapter_input_mode = native_multivariate
 training_mode = non_trained_rule
-point_forecast_source = last_observation
+point_kind = last_observation
 ```
 
 ## Results

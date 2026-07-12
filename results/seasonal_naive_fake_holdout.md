@@ -13,7 +13,7 @@ environment = core
 model_id = baseline/seasonal_naive_p24
 adapter_input_mode = native_multivariate
 training_mode = non_trained_rule
-point_forecast_source = seasonal_lag_observation
+point_kind = seasonal_lag_observation
 ```
 
 ## Results

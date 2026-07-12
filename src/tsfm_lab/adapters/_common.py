@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from tsfm_lab.core.metadata import make_adapter_metadata
+from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.validation import (
     coerce_X_and_feature_names,
@@ -67,26 +68,23 @@ def prepare_forecast_input(
 
 def build_forecast_result(
     *,
-    mean,
+    point,
     quantiles,
     quantile_levels: list[float],
     model_name: str,
     feature_names: list[str],
+    point_kind: PointKind,
     metadata: dict[str, Any],
 ) -> ForecastResult:
-    """Build and validate the standard adapter result object.
-
-    The argument name ``mean`` is retained because ``ForecastResult`` still uses
-    it as the backward-compatible storage field. Semantically this should be the
-    canonical point forecast and should be read through ``result.point``.
-    """
+    """Build and validate the standard adapter result object."""
 
     result = ForecastResult(
-        mean=np.asarray(mean, dtype=np.float32),
+        point=np.asarray(point, dtype=np.float32),
         quantiles=np.asarray(quantiles, dtype=np.float32),
         quantile_levels=list(quantile_levels),
         model_name=model_name,
         feature_names=list(feature_names),
+        point_kind=point_kind,
         metadata=metadata,
     )
     result.validate()
@@ -95,11 +93,12 @@ def build_forecast_result(
 
 def build_adapter_result(
     *,
-    mean,
+    point,
     quantiles,
     quantile_levels: list[float],
     model_name: str,
     feature_names: list[str],
+    point_kind: PointKind,
     backend: str,
     adapter_input_mode: str,
     input_contract: str,
@@ -108,18 +107,9 @@ def build_adapter_result(
     model_family: str,
     current_adapter_variant: str,
     model_id: str | None = None,
-    point_forecast_source: str = "backend_mean",
     **metadata_extra: Any,
 ) -> ForecastResult:
-    """Build a ``ForecastResult`` with standardized adapter metadata.
-
-    ``ForecastResult.mean`` remains the backward-compatible storage field, but
-    adapter authors must record where that point forecast came from. For
-    probabilistic-only backends this is often ``q0.5_median`` rather than a
-    statistical expectation.
-    """
-
-    metadata_extra.setdefault("point_forecast_source", point_forecast_source)
+    """Build a ``ForecastResult`` with standardized adapter metadata."""
 
     metadata = make_adapter_metadata(
         backend=backend,
@@ -134,10 +124,11 @@ def build_adapter_result(
     )
 
     return build_forecast_result(
-        mean=mean,
+        point=point,
         quantiles=quantiles,
         quantile_levels=quantile_levels,
         model_name=model_name,
         feature_names=feature_names,
+        point_kind=point_kind,
         metadata=metadata,
     )
