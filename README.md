@@ -145,13 +145,12 @@ It returns a `ForecastResult`:
 | Field | Shape | Meaning |
 |---|---|---|
 | `result.point` | `[H, F]` | canonical point forecast |
-| `result.mean` | `[H, F]` | compatibility alias for `point` |
 | `result.quantiles` | `[Q, H, F]` | quantile forecasts in the same feature order as `X` |
-| `result.metadata` | `dict` | backend route, input mode, point-source semantics, version notes |
+| `result.point_kind` | enum | semantic source of the point forecast |
+| `result.metadata` | `dict` | backend route, input mode, version notes |
 
-Use `result.point` in new code. Inspect
-`result.metadata["point_forecast_source"]` before interpreting the point forecast
-as a statistical mean or median.
+Inspect `result.point_kind` before interpreting the point forecast as a
+statistical mean or median.
 
 ## Backend Environments
 

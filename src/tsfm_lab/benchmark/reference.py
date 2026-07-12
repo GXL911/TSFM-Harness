@@ -20,6 +20,7 @@ from tsfm_lab.core.contracts import (
     REQUIRED_REFERENCE_TOP_LEVEL_FIELDS,
     VALID_ADAPTER_INPUT_MODES,
 )
+from tsfm_lab.core.point import PointKind
 
 
 def load_reference_results(path: Path) -> dict[str, Any]:
@@ -57,7 +58,7 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
         "Mean pinball",
         "Coverage 80",
         "Width 80",
-        "Point source",
+        "Point kind",
     ]
 
     lines = [
@@ -80,7 +81,7 @@ def make_markdown_table(results: list[dict[str, Any]]) -> str:
             format_float(metrics["mean_pinball_loss"]),
             format_float(metrics["coverage_80"]),
             format_float(metrics["width_80"]),
-            item.get("point_forecast_source", "unknown"),
+            item.get("point_kind", "unknown"),
         ]
 
         lines.append("| " + " | ".join(row) + " |")
@@ -385,7 +386,7 @@ def _validate_result_markdown(item: dict[str, Any], *, result_file: Path, repo_r
         item["model_name"],
         item["environment"],
         item["adapter_input_mode"],
-        item.get("point_forecast_source", ""),
+        item.get("point_kind", ""),
     ]
 
     model_id = item.get("model_id")
@@ -514,7 +515,7 @@ def _validate_matching_run_artifacts(
 
     comparable_metadata = {
         "adapter_input_mode": item["adapter_input_mode"],
-        "point_forecast_source": item.get("point_forecast_source"),
+        "point_kind": item["point_kind"],
         "model_id": item.get("model_id"),
     }
     for key, expected in comparable_metadata.items():
@@ -552,6 +553,11 @@ def validate_reference_payload(payload: dict[str, Any], *, repo_root: Path) -> N
 
         if item["status"] != "validated":
             raise ValueError(f"{label} status must be 'validated'.")
+
+        try:
+            PointKind(item["point_kind"])
+        except ValueError as exc:
+            raise ValueError(f"{label}.point_kind={item['point_kind']!r} is not valid.") from exc
 
         adapter_input_mode = item["adapter_input_mode"]
         if adapter_input_mode not in VALID_ADAPTER_INPUT_MODES:

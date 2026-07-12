@@ -1,7 +1,7 @@
 {
   "benchmark_name": "fake_holdout",
   "description": "Reference fake-data holdout benchmark for non-trained baseline controls and zero-shot TSFM adapters.",
-  "input_contract": "X[T,F] -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F])",
+  "input_contract": "X[T,F] -> ForecastResult(point[H,F], quantiles[Q,H,F])",
   "setup": {
     "T_full": 600,
     "F": 6,
@@ -45,7 +45,7 @@
       },
       "result_file": "results/last_value_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "last_observation"
+      "point_kind": "last_observation"
     },
     {
       "model_name": "seasonal_naive",
@@ -74,7 +74,7 @@
       },
       "result_file": "results/seasonal_naive_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "seasonal_lag_observation"
+      "point_kind": "seasonal_lag_observation"
     },
     {
       "model_name": "moving_average",
@@ -103,7 +103,7 @@
       },
       "result_file": "results/moving_average_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "rolling_window_mean"
+      "point_kind": "rolling_window_mean"
     },
     {
       "model_name": "chronos2",
@@ -135,7 +135,7 @@
       },
       "result_file": "results/chronos2_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "backend_mean"
+      "point_kind": "backend_mean"
     },
     {
       "model_name": "chronos2_direct",
@@ -173,7 +173,7 @@
       },
       "result_file": "results/chronos2_direct_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "q0.5_median"
+      "point_kind": "q0.5_median"
     },
     {
       "model_name": "timesfm",
@@ -204,7 +204,7 @@
       },
       "result_file": "results/timesfm_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "backend_mean"
+      "point_kind": "backend_mean"
     },
     {
       "model_name": "moirai2",
@@ -237,7 +237,7 @@
       },
       "result_file": "results/moirai2_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "forecast.quantile(0.5)"
+      "point_kind": "q0.5_median"
     },
     {
       "model_name": "toto2",
@@ -273,7 +273,7 @@
       },
       "result_file": "results/toto2_fake_holdout.md",
       "status": "validated",
-      "point_forecast_source": "q0.5_median"
+      "point_kind": "q0.5_median"
     }
   ],
   "interpretation_policy": [

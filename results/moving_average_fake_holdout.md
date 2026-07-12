@@ -13,7 +13,7 @@ environment = core
 model_id = baseline/moving_average_w24
 adapter_input_mode = native_multivariate
 training_mode = non_trained_rule
-point_forecast_source = rolling_window_mean
+point_kind = rolling_window_mean
 ```
 
 ## Results

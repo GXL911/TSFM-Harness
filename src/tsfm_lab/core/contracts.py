@@ -35,7 +35,6 @@ CORE_METADATA_KEYS = {
     "native_multivariate_mode",
     "model_family",
     "current_adapter_variant",
-    "point_forecast_source",
 }
 
 # Machine-checkable fake-holdout reference schema. Keeping the field lists here
@@ -55,7 +54,7 @@ REQUIRED_REFERENCE_RESULT_FIELDS = {
     "adapter_input_mode",
     "model_family_capabilities",
     "metrics",
-    "point_forecast_source",
+    "point_kind",
     "result_file",
     "status",
 }

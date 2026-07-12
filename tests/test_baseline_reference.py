@@ -16,4 +16,4 @@ def test_reference_includes_non_trained_baseline_controls_and_files():
         assert result_file.exists()
         assert item["model_id"] in text
         assert item["adapter_input_mode"] in text
-        assert item["point_forecast_source"] in text
+        assert item["point_kind"] in text

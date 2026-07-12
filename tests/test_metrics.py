@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.evaluation.metrics import (
     evaluate_forecast,
@@ -16,7 +17,7 @@ from tsfm_lab.evaluation.metrics import (
 
 def make_result() -> ForecastResult:
     return ForecastResult(
-        mean=np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32),
+        point=np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32),
         quantiles=np.array(
             [
                 [[0.0, 1.0], [2.0, 3.0]],
@@ -28,6 +29,7 @@ def make_result() -> ForecastResult:
         quantile_levels=[0.1, 0.5, 0.9],
         model_name="dummy",
         feature_names=["a", "b"],
+        point_kind=PointKind.BACKEND_MEAN,
         metadata={},
     )
 
@@ -110,7 +112,7 @@ def test_evaluate_forecast_rejects_y_true_shape_mismatch():
 
 def test_quantile_crossing_rate_reports_crossings_without_reordering():
     result = ForecastResult(
-        mean=np.zeros((2, 1), dtype=np.float32),
+        point=np.zeros((2, 1), dtype=np.float32),
         quantiles=np.array(
             [
                 [[1.0], [3.0]],
@@ -122,6 +124,7 @@ def test_quantile_crossing_rate_reports_crossings_without_reordering():
         quantile_levels=[0.1, 0.5, 0.9],
         model_name="dummy",
         feature_names=["a"],
+        point_kind=PointKind.BACKEND_MEAN,
         metadata={},
     )
 

@@ -5,7 +5,7 @@ Input mode:
 
 Output:
     AutoGluon prediction dataframe
-    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
+    -> ForecastResult(point[H,F], quantiles[Q,H,F]).
 
 Important:
     This adapter does not expose Chronos2Pipeline direct multivariate or
@@ -22,6 +22,7 @@ import pandas as pd
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
 
 
@@ -42,7 +43,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
 
     Output:
         ForecastResult
-            mean: [H, F]
+            point: [H, F]
             quantiles: [Q, H, F]
     """
 
@@ -272,11 +273,12 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
                 )
 
         return build_adapter_result(
-            mean=mean,
+            point=mean,
             quantiles=q_arr,
             quantile_levels=quantiles,
             model_name=self.model_name,
             feature_names=feature_names,
+            point_kind=PointKind.BACKEND_MEAN,
             backend="autogluon",
             model_id=self.model_id,
             adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,

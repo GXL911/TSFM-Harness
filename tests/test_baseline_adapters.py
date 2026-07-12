@@ -6,6 +6,7 @@ from tsfm_lab.adapters.baselines import (
     MovingAverageForecaster,
     SeasonalNaiveForecaster,
 )
+from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.registry import get_forecaster
 from tsfm_lab.evaluation.metrics import evaluate_forecast
 
@@ -27,7 +28,7 @@ def test_last_value_repeats_latest_row_and_records_metadata():
     np.testing.assert_allclose(result.point, [[7.0, 70.0], [7.0, 70.0], [7.0, 70.0]])
     assert result.quantiles.shape == (3, 3, 2)
     assert result.metadata["model_id"] == "baseline/last_value"
-    assert result.metadata["point_forecast_source"] == "last_observation"
+    assert result.point_kind is PointKind.LAST_OBSERVATION
     assert result.metadata["training_mode"] == "non_trained_rule"
 
 
@@ -58,7 +59,7 @@ def test_seasonal_naive_repeats_latest_seasonal_cycle():
 
     np.testing.assert_allclose(result.point, [X[3], X[4], X[5], X[3], X[4]])
     assert result.metadata["model_id"] == "baseline/seasonal_naive_p3"
-    assert result.metadata["point_forecast_source"] == "seasonal_lag_observation"
+    assert result.point_kind is PointKind.SEASONAL_LAG_OBSERVATION
     assert result.metadata["training_mode"] == "non_trained_rule"
 
 
@@ -74,7 +75,7 @@ def test_moving_average_repeats_latest_window_mean():
     expected = np.repeat(X[-3:].mean(axis=0, keepdims=True), 2, axis=0)
     np.testing.assert_allclose(result.point, expected)
     assert result.metadata["model_id"] == "baseline/moving_average_w3"
-    assert result.metadata["point_forecast_source"] == "rolling_window_mean"
+    assert result.point_kind is PointKind.ROLLING_WINDOW_MEAN
     assert result.metadata["training_mode"] == "non_trained_rule"
 
 

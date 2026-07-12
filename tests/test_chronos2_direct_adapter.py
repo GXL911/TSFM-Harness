@@ -6,6 +6,7 @@ from tsfm_lab.adapters.chronos2_direct import (
     Chronos2DirectForecaster,
     _chronos2_direct_outputs_to_arrays,
 )
+from tsfm_lab.core.point import PointKind
 
 
 def test_chronos2_direct_converter_shapes():
@@ -161,6 +162,7 @@ class FakeChronos2Pipeline:
         Q = len(quantile_levels)
         raw_q = np.zeros((F, H, Q), dtype=np.float32)
         raw_q[0, :, 0] = 10.0
+        raw_q[:, :, 1] = 5.0
         raw_q[-1, :, -1] = 90.0
         raw_m = np.ones((F, H), dtype=np.float32) * 5.0
         return [raw_q], [raw_m]
@@ -181,15 +183,15 @@ def test_chronos2_direct_adapter_metadata_native_multivariate(monkeypatch):
         pred_len=4,
     )
 
-    assert result.mean.shape == (4, 3)
+    assert result.point.shape == (4, 3)
     assert result.quantiles.shape == (3, 4, 3)
+    assert result.point_kind is PointKind.Q0_5_MEDIAN
     assert result.metadata["adapter_input_mode"] == "native_multivariate"
     assert result.metadata["input_contract"] == "X[T,F] -> inputs=[X.T.copy()]"
     assert result.metadata["native_multivariate_mode"] is True
     assert result.metadata["uses_future_covariates"] is False
     assert result.metadata["model_family"] == "chronos2"
     assert result.metadata["current_adapter_variant"] == "direct_tensor_multivariate"
-    assert result.metadata["point_forecast_source"] == "q0.5_median"
     assert result.metadata["raw_quantiles_shape"] == [3, 4, 3]
     assert result.metadata["raw_mean_shape"] == [3, 4]
     assert result.metadata["device_map"] == "cpu"

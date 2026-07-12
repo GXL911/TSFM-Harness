@@ -70,11 +70,8 @@ class BaseZeroShotForecaster(ABC):
         Returns
         -------
         ForecastResult
-            point/mean: [H, F]
+            point: [H, F]
             quantiles: [Q, H, F]
-
-            ``mean`` is retained as a legacy alias for the canonical point
-            forecast. Inspect ``metadata["point_forecast_source"]`` before
-            interpreting it as a statistical mean.
+            point_kind: semantic source of the point forecast.
         """
         pass

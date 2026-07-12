@@ -9,6 +9,7 @@ from tsfm_lab.adapters.timesfm_transformers import (
     _convert_timesfm_outputs_to_result,
     _validate_timesfm_quantiles,
 )
+from tsfm_lab.core.point import PointKind
 
 
 def test_timesfm_quantiles_accept_supported_values():
@@ -50,9 +51,10 @@ def test_convert_timesfm_outputs_with_point_plus_quantile_channels():
         model_id="dummy",
     )
 
-    assert result.mean.shape == (H, F)
+    assert result.point.shape == (H, F)
     assert result.quantiles.shape == (3, H, F)
     assert result.quantile_levels == [0.1, 0.5, 0.9]
+    assert result.point_kind is PointKind.BACKEND_MEAN
 
     assert np.all(result.quantiles[0] == 1)
     assert np.all(result.quantiles[1] == 5)
@@ -82,7 +84,7 @@ def test_convert_timesfm_outputs_with_quantile_only_channels():
         model_id="dummy",
     )
 
-    assert result.mean.shape == (H, F)
+    assert result.point.shape == (H, F)
     assert result.quantiles.shape == (3, H, F)
 
     assert np.all(result.quantiles[0] == 0)

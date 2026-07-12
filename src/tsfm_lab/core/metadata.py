@@ -19,7 +19,6 @@ def make_adapter_metadata(
     model_family: str,
     current_adapter_variant: str,
     model_id: str | None = None,
-    point_forecast_source: str = "backend_mean",
     **extra: Any,
 ) -> dict[str, Any]:
     """Build standardized metadata recorded on every ``ForecastResult``.
@@ -43,7 +42,6 @@ def make_adapter_metadata(
         "native_multivariate_mode": native_multivariate_mode,
         "model_family": model_family,
         "current_adapter_variant": current_adapter_variant,
-        "point_forecast_source": point_forecast_source,
     }
     metadata.update(extra)
     return metadata

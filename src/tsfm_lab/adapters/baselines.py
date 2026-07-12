@@ -14,6 +14,7 @@ import numpy as np
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import NATIVE_MULTIVARIATE
+from tsfm_lab.core.point import PointKind
 
 
 def _residual_quantile_array(
@@ -80,11 +81,12 @@ class LastValueForecaster(BaseZeroShotForecaster):
         )
 
         return build_adapter_result(
-            mean=point,
+            point=point,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
             feature_names=prepared.feature_names,
+            point_kind=PointKind.LAST_OBSERVATION,
             backend="baseline",
             model_id="baseline/last_value",
             adapter_input_mode=NATIVE_MULTIVARIATE,
@@ -93,7 +95,6 @@ class LastValueForecaster(BaseZeroShotForecaster):
             native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="last_value_empirical_residual_quantiles",
-            point_forecast_source="last_observation",
             training_mode="non_trained_rule",
             residual_policy="one_step_residual_quantiles_per_feature",
         )
@@ -141,11 +142,12 @@ class SeasonalNaiveForecaster(BaseZeroShotForecaster):
         )
 
         return build_adapter_result(
-            mean=point,
+            point=point,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
             feature_names=prepared.feature_names,
+            point_kind=PointKind.SEASONAL_LAG_OBSERVATION,
             backend="baseline",
             model_id=f"baseline/seasonal_naive_p{self.seasonal_period}",
             adapter_input_mode=NATIVE_MULTIVARIATE,
@@ -154,7 +156,6 @@ class SeasonalNaiveForecaster(BaseZeroShotForecaster):
             native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="seasonal_naive_empirical_residual_quantiles",
-            point_forecast_source="seasonal_lag_observation",
             training_mode="non_trained_rule",
             seasonal_period=self.seasonal_period,
             residual_policy="seasonal_lag_residual_quantiles_per_feature",
@@ -203,11 +204,12 @@ class MovingAverageForecaster(BaseZeroShotForecaster):
         )
 
         return build_adapter_result(
-            mean=point,
+            point=point,
             quantiles=quantile_array,
             quantile_levels=prepared.quantiles,
             model_name=self.model_name,
             feature_names=prepared.feature_names,
+            point_kind=PointKind.ROLLING_WINDOW_MEAN,
             backend="baseline",
             model_id=f"baseline/moving_average_w{self.window}",
             adapter_input_mode=NATIVE_MULTIVARIATE,
@@ -216,7 +218,6 @@ class MovingAverageForecaster(BaseZeroShotForecaster):
             native_multivariate_mode=True,
             model_family="classical_baseline",
             current_adapter_variant="moving_average_empirical_residual_quantiles",
-            point_forecast_source="rolling_window_mean",
             training_mode="non_trained_rule",
             window=self.window,
             residual_policy="rolling_window_residual_quantiles_per_feature",

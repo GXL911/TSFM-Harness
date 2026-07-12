@@ -3,6 +3,8 @@ from typing import Any
 
 import numpy as np
 
+from tsfm_lab.core.point import PointKind
+
 
 @dataclass
 class ForecastResult:
@@ -12,14 +14,10 @@ class ForecastResult:
     Shape contract
     --------------
     point:
-        [H, F]. Canonical point forecast exposed through the ``point`` property.
+        [H, F]. Canonical point forecast.
 
-    mean:
-        [H, F]. Backward-compatible storage field and legacy alias for
-        ``point``. This is not guaranteed to be a statistical expectation:
-        some probabilistic backends expose q0.5/median as their central point
-        forecast. Check ``metadata['point_forecast_source']`` before making
-        statistical claims about this field.
+    point_kind:
+        Semantic source of ``point``.
 
     quantiles:
         [Q, H, F]
@@ -28,36 +26,25 @@ class ForecastResult:
         length Q
     """
 
-    mean: np.ndarray
+    point: np.ndarray
     quantiles: np.ndarray
     quantile_levels: list[float]
     model_name: str
     feature_names: list[str]
+    point_kind: PointKind
     metadata: dict[str, Any]
-
-    @property
-    def point(self) -> np.ndarray:
-        """Canonical point forecast with shape [H, F].
-
-        This property intentionally returns ``mean`` for backward
-        compatibility. New code should prefer ``result.point`` and inspect
-        ``result.metadata['point_forecast_source']`` to distinguish a backend
-        mean from a q0.5/median-derived central forecast.
-        """
-
-        return self.mean
 
     def validate(self) -> None:
         """Validate array ranks, aligned dimensions, finite values, and quantile levels."""
 
-        if not isinstance(self.mean, np.ndarray):
-            raise TypeError("mean must be a numpy array.")
+        if not isinstance(self.point, np.ndarray):
+            raise TypeError("point must be a numpy array.")
 
         if not isinstance(self.quantiles, np.ndarray):
             raise TypeError("quantiles must be a numpy array.")
 
-        if self.mean.ndim != 2:
-            raise ValueError(f"mean must have shape [H, F], got {self.mean.shape}.")
+        if self.point.ndim != 2:
+            raise ValueError(f"point must have shape [H, F], got {self.point.shape}.")
 
         if self.quantiles.ndim != 3:
             raise ValueError(
@@ -66,14 +53,14 @@ class ForecastResult:
 
         q_count, horizon, feature_count = self.quantiles.shape
 
-        if self.mean.shape != (horizon, feature_count):
+        if self.point.shape != (horizon, feature_count):
             raise ValueError(
-                "mean shape is inconsistent with quantiles shape: "
-                f"mean={self.mean.shape}, quantiles={self.quantiles.shape}."
+                "point shape is inconsistent with quantiles shape: "
+                f"point={self.point.shape}, quantiles={self.quantiles.shape}."
             )
 
-        if not np.isfinite(self.mean).all():
-            raise ValueError("mean contains NaN or Inf.")
+        if not np.isfinite(self.point).all():
+            raise ValueError("point contains NaN or Inf.")
 
         if not np.isfinite(self.quantiles).all():
             raise ValueError("quantiles contains NaN or Inf.")
@@ -93,6 +80,20 @@ class ForecastResult:
 
         if sorted(self.quantile_levels) != list(self.quantile_levels):
             raise ValueError(f"quantile_levels must be sorted: {self.quantile_levels}")
+
+        if not isinstance(self.point_kind, PointKind):
+            try:
+                self.point_kind = PointKind(self.point_kind)
+            except ValueError as exc:
+                raise ValueError(f"Invalid point_kind={self.point_kind!r}.") from exc
+
+        if self.point_kind == PointKind.Q0_5_MEDIAN and 0.5 in self.quantile_levels:
+            median_idx = self.quantile_levels.index(0.5)
+            if not np.allclose(self.point, self.quantiles[median_idx], rtol=1e-5, atol=1e-6):
+                raise ValueError(
+                    "point_kind=q0.5_median requires point to match the requested "
+                    "q=0.5 quantile slice."
+                )
 
         # Do not reorder or repair crossing quantile arrays here. Crossing is a
         # forecast diagnostic, not a shape-contract violation.

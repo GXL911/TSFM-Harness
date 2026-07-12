@@ -76,7 +76,7 @@ input_contract = X[T,F] -> F item_id series
 environment = zero
 native_multivariate_mode = False
 uses_future_covariates = False
-point_forecast_source = backend_mean
+point_kind = backend_mean
 ```
 
 ## Interpretation

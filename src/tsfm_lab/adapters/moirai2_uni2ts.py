@@ -5,7 +5,7 @@ Input mode:
 
 Output:
     GluonTS QuantileForecast objects
-    -> ForecastResult(point[H,F], mean[H,F] legacy alias, quantiles[Q,H,F]).
+    -> ForecastResult(point[H,F], quantiles[Q,H,F]).
 
 Important:
     Moirai2 treats multivariate data as independent univariate tasks; this
@@ -20,6 +20,7 @@ import pandas as pd
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.input_modes import FEATURE_AS_ITEM_UNIVARIATE
+from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
 
 
@@ -154,11 +155,12 @@ def _forecast_objects_to_result(
             )
 
     return build_adapter_result(
-        mean=mean,
+        point=mean,
         quantiles=q_arr,
         quantile_levels=quantiles,
         model_name=model_name,
         feature_names=feature_names,
+        point_kind=PointKind.Q0_5_MEDIAN,
         backend="uni2ts_gluonts",
         model_id=model_id,
         adapter_input_mode=FEATURE_AS_ITEM_UNIVARIATE,
@@ -172,7 +174,6 @@ def _forecast_objects_to_result(
         freq=freq,
         requested_quantiles=quantiles,
         forecast_object_types=sorted(set(forecast_types)),
-        point_forecast_source="forecast.quantile(0.5)",
         point_forecast_note="Moirai2 QuantileForecast does not store a separate mean.",
     )
 
@@ -191,7 +192,7 @@ class Moirai2Uni2TSForecaster(BaseZeroShotForecaster):
 
     Output:
         ForecastResult
-            mean: [H, F]
+            point: [H, F]
             quantiles: [Q, H, F]
     """
 
