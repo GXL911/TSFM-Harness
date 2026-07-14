@@ -15,9 +15,13 @@ from typing import Any
 
 import numpy as np
 
-from check_backend_env import check_backend
-from tsfm_lab import forecast_zero_shot, make_fake_X
-from tsfm_lab.evidence.schema import validate_evidence_manifest
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from check_backend_env import check_backend  # noqa: E402
+from tsfm_lab import forecast_zero_shot, make_fake_X  # noqa: E402
+from tsfm_lab.evidence.schema import validate_evidence_manifest  # noqa: E402
 
 BACKENDS = ("chronos2", "chronos2_direct", "timesfm", "moirai2", "toto2")
 PACKAGE_NAMES = {
