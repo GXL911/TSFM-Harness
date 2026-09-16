@@ -9,6 +9,7 @@ from typing import Any
 
 from tsfm_lab.benchmark.control import BenchmarkSpec, ExperimentPlan, ExperimentSpec
 from tsfm_lab.benchmark.governance import (
+    AcceptancePolicy,
     AcceptanceReport,
     ComparisonSet,
     ExperimentEvidence,
@@ -142,6 +143,16 @@ class FileBenchmarkStore:
             evidence.evidence_id,
         )
 
+    def persist_acceptance_policy(self, policy: AcceptancePolicy) -> str:
+        if not isinstance(policy, AcceptancePolicy):
+            raise TypeError("policy must be an AcceptancePolicy.")
+        identity = policy.fingerprint()
+        return _persist_immutable(
+            self._path("acceptance-policies", identity),
+            policy.to_bytes(),
+            identity,
+        )
+
     def persist_acceptance(self, report: AcceptanceReport) -> str:
         if not isinstance(report, AcceptanceReport):
             raise TypeError("report must be an AcceptanceReport.")
@@ -154,15 +165,9 @@ class FileBenchmarkStore:
     def persist_comparison(self, comparison: ComparisonSet) -> str:
         if not isinstance(comparison, ComparisonSet):
             raise TypeError("comparison must be a ComparisonSet.")
-        data = _canonical_bytes(
-            {
-                "benchmark_fingerprint": comparison.benchmark_fingerprint,
-                "experiment_evidence_ids": list(comparison.experiment_evidence_ids),
-            }
-        )
         return _persist_immutable(
             self._path("comparisons", comparison.comparison_id),
-            data,
+            comparison.to_bytes(),
             comparison.comparison_id,
         )
 
@@ -172,6 +177,7 @@ class FileBenchmarkStore:
             "experiments",
             "plans",
             "evidence",
+            "acceptance-policies",
             "acceptance",
             "comparisons",
         }:
