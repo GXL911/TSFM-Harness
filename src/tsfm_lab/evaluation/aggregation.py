@@ -63,6 +63,7 @@ class AggregateRecord:
 
     metric_name: str
     metric_version: str
+    metric_spec_fingerprint: str
     family: MetricFamily
     mode: AggregationMode
     source_reduction: ReductionKind
@@ -87,6 +88,15 @@ class AggregateRecord:
             raise ValueError("metric_name must be a non-empty string.")
         if not isinstance(self.metric_version, str) or not self.metric_version:
             raise ValueError("metric_version must be a non-empty string.")
+        if (
+            not isinstance(self.metric_spec_fingerprint, str)
+            or len(self.metric_spec_fingerprint) != 64
+        ):
+            raise ValueError("metric_spec_fingerprint must be a SHA-256 hex digest.")
+        try:
+            int(self.metric_spec_fingerprint, 16)
+        except ValueError as exc:
+            raise ValueError("metric_spec_fingerprint must be hexadecimal.") from exc
         object.__setattr__(self, "family", MetricFamily(self.family))
         object.__setattr__(self, "mode", AggregationMode(self.mode))
         object.__setattr__(self, "source_reduction", ReductionKind(self.source_reduction))
@@ -118,6 +128,7 @@ class AggregateRecord:
             "schema_version": self.schema_version,
             "metric_name": self.metric_name,
             "metric_version": self.metric_version,
+            "metric_spec_fingerprint": self.metric_spec_fingerprint,
             "family": self.family.value,
             "mode": self.mode.value,
             "source_reduction": self.source_reduction.value,
@@ -169,6 +180,8 @@ def _aggregate_group(
             raise ValueError("cannot aggregate different metric names in one group.")
         if record.metric_version != first.metric_version:
             raise ValueError("cannot aggregate different metric versions in one group.")
+        if record.metric_spec_fingerprint != first.metric_spec_fingerprint:
+            raise ValueError("cannot aggregate different metric specs in one group.")
         if record.family is not first.family:
             raise ValueError("cannot aggregate different metric families in one group.")
         if record.reduction is not first.reduction:
@@ -203,6 +216,7 @@ def _aggregate_group(
     return AggregateRecord(
         metric_name=first.metric_name,
         metric_version=first.metric_version,
+        metric_spec_fingerprint=first.metric_spec_fingerprint,
         family=first.family,
         mode=mode,
         source_reduction=first.reduction,
@@ -225,8 +239,7 @@ def aggregate_metric_records(
         "run_id",
         "task_fingerprint",
         "model_route_fingerprint",
-        "metric_name",
-        "metric_version",
+        "metric_spec_fingerprint",
     ),
     mode: AggregationMode = AggregationMode.MICRO,
 ) -> tuple[AggregateRecord, ...]:
