@@ -39,6 +39,10 @@ class ExecutionProtocolError(ExecutionError):
     """Provider/worker exchanged malformed or inconsistent data."""
 
 
+class ExecutionPersistenceError(ExecutionError):
+    """Execution failed and the durable failure fact could not be persisted."""
+
+
 class UnsupportedExecutionPolicyError(ExecutionError):
     """A provider cannot safely enforce the requested execution policy."""
 
@@ -181,6 +185,8 @@ class ExecutionContext:
         if type(self.attempt) is not int or self.attempt < 1:
             raise ValueError("attempt must be a positive integer.")
         if self.timeout_seconds is not None:
+            if type(self.timeout_seconds) not in {int, float}:
+                raise TypeError("timeout_seconds must be numeric when provided.")
             timeout = float(self.timeout_seconds)
             if timeout <= 0.0:
                 raise ValueError("timeout_seconds must be positive when provided.")
@@ -200,7 +206,7 @@ class ExecutionContext:
             raise TypeError("job must be a ForecastJob.")
         settings = json.loads(job.runtime_policy.settings_json)
         raw_timeout = settings.get("timeout_seconds")
-        if raw_timeout is not None and not isinstance(raw_timeout, (int, float)):
+        if raw_timeout is not None and type(raw_timeout) not in {int, float}:
             raise TypeError("runtime_policy.settings.timeout_seconds must be numeric.")
         return cls(
             attempt=attempt,
