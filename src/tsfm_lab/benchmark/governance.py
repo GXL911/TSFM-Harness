@@ -75,7 +75,8 @@ class CellObservation:
             raise ValueError("job_id must be a non-empty string.")
         object.__setattr__(self, "job_status", JobStatus(self.job_status))
         if self.evaluation_evidence is not None and not isinstance(
-            self.evaluation_evidence, EvaluationEvidence
+            self.evaluation_evidence,
+            EvaluationEvidence,
         ):
             raise TypeError("evaluation_evidence must be None or EvaluationEvidence.")
         if (
@@ -145,6 +146,12 @@ class ExperimentEvidence:
             self.cell_resolutions
         ):
             raise ValueError("cell_resolutions must contain unique cell ids.")
+        verification_keys = [
+            (item.evidence_kind, item.evidence_id)
+            for item in self.verification_evidence
+        ]
+        if len(verification_keys) != len(set(verification_keys)):
+            raise ValueError("verification evidence references must be unique.")
         object.__setattr__(
             self,
             "cell_resolutions",
@@ -166,7 +173,8 @@ class ExperimentEvidence:
     def completeness_summary(self) -> dict[str, int]:
         return {
             status.value: sum(
-                resolution.status is status for resolution in self.cell_resolutions
+                resolution.status is status
+                for resolution in self.cell_resolutions
             )
             for status in CellResolutionStatus
         }
@@ -203,8 +211,11 @@ def resolve_experiment_evidence(
         raise TypeError("plan must be an ExperimentPlan.")
     unknown = set(observations_by_cell_id) - {cell.cell_id for cell in plan.cells}
     if unknown:
-        raise ValueError(f"observations contain unknown experiment cells: {sorted(unknown)}.")
+        raise ValueError(
+            f"observations contain unknown experiment cells: {sorted(unknown)}."
+        )
 
+    used_execution_instances: set[tuple[str, str]] = set()
     resolutions: list[CellResolution] = []
     for cell in plan.cells:
         observation = observations_by_cell_id.get(cell.cell_id)
@@ -225,6 +236,12 @@ def resolve_experiment_evidence(
             raise ValueError(
                 f"cell {cell.cell_id!r} observed job_id does not match expected_job_id."
             )
+        execution_instance = (observation.run_id, observation.job_id)
+        if execution_instance in used_execution_instances:
+            raise ValueError(
+                "one execution instance cannot resolve multiple experiment cells."
+            )
+        used_execution_instances.add(execution_instance)
 
         if observation.job_status is not JobStatus.COMMITTED:
             if observation.evaluation_evidence is not None:
@@ -242,8 +259,8 @@ def resolve_experiment_evidence(
             )
             continue
 
-        evidence = observation.evaluation_evidence
-        if evidence is None:
+        evaluation = observation.evaluation_evidence
+        if evaluation is None:
             resolutions.append(
                 CellResolution(
                     cell_id=cell.cell_id,
@@ -258,14 +275,22 @@ def resolve_experiment_evidence(
             continue
 
         case = plan.experiment.benchmark.case_by_id(cell.benchmark_case_id)
-        if evidence.plan_fingerprint != case.evaluation_plan_fingerprint:
+        if evaluation.plan_fingerprint != case.evaluation_plan_fingerprint:
             raise ValueError("evaluation evidence plan does not match benchmark case.")
         records = tuple(
-            record for record in evidence.metric_records if record.job_id == cell.expected_job_id
+            record
+            for record in evaluation.metric_records
+            if record.job_id == cell.expected_job_id
         )
         if not records:
-            raise ValueError("evaluation evidence contains no metric records for expected job.")
+            raise ValueError(
+                "evaluation evidence contains no metric records for expected job."
+            )
         by_spec = {record.metric_spec_fingerprint: record for record in records}
+        if len(by_spec) != len(records):
+            raise ValueError(
+                "evaluation evidence contains duplicate metric specs for expected job."
+            )
         expected_specs = {
             metric.fingerprint() for metric in case.evaluation_plan.metrics
         }
@@ -282,7 +307,7 @@ def resolve_experiment_evidence(
                 status=CellResolutionStatus.EVALUATED,
                 run_id=observation.run_id,
                 observed_job_id=observation.job_id,
-                evaluation_evidence_id=evidence.evidence_id,
+                evaluation_evidence_id=evaluation.evidence_id,
                 metric_statuses=tuple(
                     sorted(
                         (
@@ -323,7 +348,9 @@ class AcceptancePolicy:
             isinstance(kind, str) and kind.strip()
             for kind in self.required_verification_kinds
         ):
-            raise TypeError("required_verification_kinds must contain non-empty strings.")
+            raise TypeError(
+                "required_verification_kinds must contain non-empty strings."
+            )
         object.__setattr__(self, "policy_name", self.policy_name.strip())
         object.__setattr__(self, "version", self.version.strip())
         object.__setattr__(
@@ -337,12 +364,19 @@ class AcceptancePolicy:
             "policy_name": self.policy_name,
             "version": self.version,
             "require_all_cells_evaluated": self.require_all_cells_evaluated,
-            "require_required_metrics_computed": self.require_required_metrics_computed,
-            "required_verification_kinds": list(self.required_verification_kinds),
+            "require_required_metrics_computed": (
+                self.require_required_metrics_computed
+            ),
+            "required_verification_kinds": list(
+                self.required_verification_kinds
+            ),
         }
 
     def fingerprint(self) -> str:
         return _fingerprint(self.identity_payload())
+
+    def to_bytes(self) -> bytes:
+        return _canonical_json(self.identity_payload()).encode("utf-8")
 
 
 class AcceptanceStatus(str, Enum):
@@ -371,13 +405,46 @@ class AcceptanceReport:
             "acceptance_policy_fingerprint": self.acceptance_policy_fingerprint,
             "status": self.status.value,
             "checks": [
-                {"name": name, "passed": passed} for name, passed in self.checks
+                {"name": name, "passed": passed}
+                for name, passed in self.checks
             ],
             "reasons": list(self.reasons),
         }
 
     def to_bytes(self) -> bytes:
         return _canonical_json(self.identity_payload()).encode("utf-8")
+
+
+def _validate_evidence_against_plan(
+    plan: ExperimentPlan,
+    evidence: ExperimentEvidence,
+) -> None:
+    if evidence.plan_fingerprint != plan.plan_fingerprint:
+        raise ValueError("experiment evidence does not belong to plan.")
+    if evidence.benchmark_fingerprint != plan.benchmark_fingerprint:
+        raise ValueError("experiment evidence benchmark identity does not match plan.")
+    if evidence.experiment_fingerprint != plan.experiment_fingerprint:
+        raise ValueError("experiment evidence experiment identity does not match plan.")
+
+    expected = {cell.cell_id: cell for cell in plan.cells}
+    actual = {resolution.cell_id: resolution for resolution in evidence.cell_resolutions}
+    if set(actual) != set(expected):
+        raise ValueError(
+            "experiment evidence must resolve exactly the expected experiment cells."
+        )
+    for cell_id, resolution in actual.items():
+        cell = expected[cell_id]
+        if resolution.benchmark_case_id != cell.benchmark_case_id:
+            raise ValueError("cell resolution benchmark-case identity mismatch.")
+        if resolution.sut_id != cell.sut_id:
+            raise ValueError("cell resolution SUT identity mismatch.")
+        if resolution.expected_job_id != cell.expected_job_id:
+            raise ValueError("cell resolution expected-job identity mismatch.")
+        if (
+            resolution.observed_job_id is not None
+            and resolution.observed_job_id != cell.expected_job_id
+        ):
+            raise ValueError("cell resolution observed-job identity mismatch.")
 
 
 def evaluate_acceptance(
@@ -387,8 +454,7 @@ def evaluate_acceptance(
 ) -> AcceptanceReport:
     """Apply a versioned policy without mutating experiment evidence."""
 
-    if evidence.plan_fingerprint != plan.plan_fingerprint:
-        raise ValueError("experiment evidence does not belong to plan.")
+    _validate_evidence_against_plan(plan, evidence)
     checks: list[tuple[str, bool]] = []
     reasons: list[str] = []
 
@@ -405,10 +471,11 @@ def evaluate_acceptance(
         passed = True
         for resolution in evidence.cell_resolutions:
             if resolution.status is not CellResolutionStatus.EVALUATED:
-                passed = False
                 continue
-            case = plan.experiment.benchmark.case_by_id(resolution.benchmark_case_id)
-            for fingerprint in case.required_metric_spec_fingerprints:
+            case = plan.experiment.benchmark.case_by_id(
+                resolution.benchmark_case_id
+            )
+            for fingerprint in case.required_metric_spec_fingerprints or ():
                 if resolution.metric_status(fingerprint) is not MetricStatus.COMPUTED:
                     passed = False
         checks.append(("required_metrics_computed", passed))
@@ -420,13 +487,20 @@ def evaluate_acceptance(
         verification_by_kind.setdefault(item.evidence_kind, []).append(item)
     for kind in policy.required_verification_kinds:
         passed = any(
-            item.status == "passed" for item in verification_by_kind.get(kind, [])
+            item.status == "passed"
+            for item in verification_by_kind.get(kind, [])
         )
         checks.append((f"verification:{kind}", passed))
         if not passed:
-            reasons.append(f"required verification evidence {kind!r} has no passing fact")
+            reasons.append(
+                f"required verification evidence {kind!r} has no passing fact"
+            )
 
-    status = AcceptanceStatus.ACCEPTED if all(passed for _, passed in checks) else AcceptanceStatus.REJECTED
+    status = (
+        AcceptanceStatus.ACCEPTED
+        if all(passed for _, passed in checks)
+        else AcceptanceStatus.REJECTED
+    )
     return AcceptanceReport(
         experiment_evidence_id=evidence.evidence_id,
         acceptance_policy_fingerprint=policy.fingerprint(),
@@ -437,33 +511,57 @@ def evaluate_acceptance(
 
 
 @dataclass(frozen=True)
+class ComparisonMember:
+    experiment_evidence_id: str
+    acceptance_report_id: str
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "experiment_evidence_id": self.experiment_evidence_id,
+            "acceptance_report_id": self.acceptance_report_id,
+        }
+
+
+@dataclass(frozen=True)
 class ComparisonSet:
-    """Identity-only comparison set over accepted, benchmark-compatible evidence."""
+    """Comparison membership with explicit acceptance provenance."""
 
     benchmark_fingerprint: str
-    experiment_evidence_ids: tuple[str, ...]
+    members: tuple[ComparisonMember, ...]
     comparison_id: str = field(init=False)
 
     def __post_init__(self) -> None:
-        if len(self.experiment_evidence_ids) < 2:
+        if len(self.members) < 2:
             raise ValueError("comparison requires at least two accepted experiments.")
-        if len(set(self.experiment_evidence_ids)) != len(self.experiment_evidence_ids):
-            raise ValueError("comparison evidence ids must be unique.")
+        if not all(isinstance(member, ComparisonMember) for member in self.members):
+            raise TypeError("members must contain only ComparisonMember objects.")
+        evidence_ids = [member.experiment_evidence_id for member in self.members]
+        if len(set(evidence_ids)) != len(evidence_ids):
+            raise ValueError("comparison experiment evidence ids must be unique.")
         object.__setattr__(
             self,
-            "experiment_evidence_ids",
-            tuple(sorted(self.experiment_evidence_ids)),
-        )
-        object.__setattr__(
-            self,
-            "comparison_id",
-            _fingerprint(
-                {
-                    "benchmark_fingerprint": self.benchmark_fingerprint,
-                    "experiment_evidence_ids": list(self.experiment_evidence_ids),
-                }
+            "members",
+            tuple(
+                sorted(
+                    self.members,
+                    key=lambda member: member.experiment_evidence_id,
+                )
             ),
         )
+        object.__setattr__(self, "comparison_id", _fingerprint(self.identity_payload()))
+
+    @property
+    def experiment_evidence_ids(self) -> tuple[str, ...]:
+        return tuple(member.experiment_evidence_id for member in self.members)
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "benchmark_fingerprint": self.benchmark_fingerprint,
+            "members": [member.to_dict() for member in self.members],
+        }
+
+    def to_bytes(self) -> bytes:
+        return _canonical_json(self.identity_payload()).encode("utf-8")
 
 
 def build_comparison_set(
@@ -472,7 +570,7 @@ def build_comparison_set(
     if len(accepted) < 2:
         raise ValueError("comparison requires at least two evidence/report pairs.")
     benchmark_fingerprints: set[str] = set()
-    evidence_ids: list[str] = []
+    members: list[ComparisonMember] = []
     for evidence, report in accepted:
         if not isinstance(evidence, ExperimentEvidence):
             raise TypeError("comparison evidence must be ExperimentEvidence.")
@@ -483,12 +581,19 @@ def build_comparison_set(
         if report.status is not AcceptanceStatus.ACCEPTED:
             raise ValueError("comparison accepts only ACCEPTED experiment evidence.")
         benchmark_fingerprints.add(evidence.benchmark_fingerprint)
-        evidence_ids.append(evidence.evidence_id)
+        members.append(
+            ComparisonMember(
+                experiment_evidence_id=evidence.evidence_id,
+                acceptance_report_id=report.report_id,
+            )
+        )
     if len(benchmark_fingerprints) != 1:
-        raise ValueError("comparison requires identical benchmark_fingerprint values.")
+        raise ValueError(
+            "comparison requires identical benchmark_fingerprint values."
+        )
     return ComparisonSet(
         benchmark_fingerprint=next(iter(benchmark_fingerprints)),
-        experiment_evidence_ids=tuple(evidence_ids),
+        members=tuple(members),
     )
 
 
@@ -524,7 +629,9 @@ def comparison_metric_rows(
                         "cell_id": resolution.cell_id,
                         "benchmark_case_id": resolution.benchmark_case_id,
                         "sut_id": resolution.sut_id,
-                        "metric_spec_fingerprint": record.metric_spec_fingerprint,
+                        "metric_spec_fingerprint": (
+                            record.metric_spec_fingerprint
+                        ),
                         "metric_name": record.metric_name,
                         "status": record.status.value,
                         "value": record.value,
