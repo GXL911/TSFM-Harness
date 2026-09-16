@@ -8,6 +8,15 @@ from typing import Any
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
 
+_JOB_IDENTITY_FIELDS = (
+    "task_fingerprint",
+    "request_fingerprint",
+    "series_key",
+    "origin",
+    "model_route_fingerprint",
+    "runtime_policy_fingerprint",
+)
+
 
 def _canonical_config(raw: dict[str, Any]) -> str:
     try:
@@ -24,6 +33,47 @@ def _canonical_config(raw: dict[str, Any]) -> str:
 
 def _fingerprint(raw: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_config(raw).encode("utf-8")).hexdigest()
+
+
+def semantic_job_id_from_schedule_payload(payload: dict[str, Any]) -> str:
+    """Recompute the run-independent job id from durable scheduling semantics."""
+
+    if not isinstance(payload, dict):
+        raise TypeError("schedule payload must be a dict.")
+    missing = [field for field in _JOB_IDENTITY_FIELDS if field not in payload]
+    if missing:
+        raise ValueError(f"schedule payload is missing identity fields: {missing}.")
+    identity_payload = {field: payload[field] for field in _JOB_IDENTITY_FIELDS}
+    return _fingerprint(identity_payload)
+
+
+def validate_scheduled_job_identity(job_id: str, payload: dict[str, Any]) -> None:
+    """Validate redundant schedule metadata against one canonical semantic identity."""
+
+    if not isinstance(job_id, str) or not job_id:
+        raise ValueError("job_id must be a non-empty string.")
+    expected_job_id = semantic_job_id_from_schedule_payload(payload)
+    if job_id != expected_job_id:
+        raise ValueError("job_scheduled job_id does not match semantic identity payload.")
+
+    for config_field, fingerprint_field in (
+        ("model_route", "model_route_fingerprint"),
+        ("runtime_policy", "runtime_policy_fingerprint"),
+    ):
+        raw_config = payload.get(config_field)
+        if not isinstance(raw_config, dict):
+            raise ValueError(f"job_scheduled payload requires object field {config_field!r}.")
+        if _fingerprint(raw_config) != payload[fingerprint_field]:
+            raise ValueError(
+                f"job_scheduled {config_field} does not match {fingerprint_field}."
+            )
+
+    request_relative_path = payload.get("request_relative_path")
+    expected_request_path = f"requests/{job_id}.json"
+    if request_relative_path != expected_request_path:
+        raise ValueError(
+            "job_scheduled request_relative_path does not match canonical job request path."
+        )
 
 
 @dataclass(frozen=True)
@@ -144,7 +194,11 @@ class ForecastJob:
 
         request_fingerprint = forecast_request_fingerprint(self.request)
         object.__setattr__(self, "request_fingerprint", request_fingerprint)
-        object.__setattr__(self, "job_id", _fingerprint(self.identity_payload()))
+        object.__setattr__(
+            self,
+            "job_id",
+            semantic_job_id_from_schedule_payload(self.identity_payload()),
+        )
 
     def identity_payload(self) -> dict[str, Any]:
         """Return run-independent semantic job identity."""
