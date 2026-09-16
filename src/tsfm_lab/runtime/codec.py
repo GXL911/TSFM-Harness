@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from tsfm_lab._internal.canonical import canonical_json, sha256_text
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.tasks.origin import ForecastOrigin
 
@@ -138,16 +137,10 @@ def forecast_request_from_dict(raw: dict[str, Any]) -> ForecastRequest:
 def canonical_request_json(request: ForecastRequest) -> str:
     """Return the canonical JSON representation used for persistence and hashing."""
 
-    return json.dumps(
-        forecast_request_to_dict(request),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
+    return canonical_json(forecast_request_to_dict(request))
 
 
 def forecast_request_fingerprint(request: ForecastRequest) -> str:
     """Hash the exact model-legal request payload."""
 
-    return hashlib.sha256(canonical_request_json(request).encode("utf-8")).hexdigest()
+    return sha256_text(canonical_request_json(request))

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
+
+from tsfm_lab._internal.canonical import canonical_json, sha256_text
 
 RUN_EVENT_SCHEMA_VERSION = 1
 
@@ -22,16 +23,10 @@ class RunEventType(str, Enum):
 
 
 def _canonical_json(raw: dict[str, Any]) -> str:
-    try:
-        return json.dumps(
-            raw,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        raise TypeError("event payload must contain canonical JSON values.") from exc
+    return canonical_json(
+        raw,
+        error_message="event payload must contain canonical JSON values.",
+    )
 
 
 def _normalize_utc_timestamp(value: str) -> str:
@@ -117,7 +112,7 @@ class RunEvent:
         }
 
     def compute_event_id(self) -> str:
-        return hashlib.sha256(_canonical_json(self.identity_payload()).encode("utf-8")).hexdigest()
+        return sha256_text(_canonical_json(self.identity_payload()))
 
     def to_dict(self) -> dict[str, Any]:
         return {**self.identity_payload(), "event_id": self.event_id}

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json, fingerprint_json
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
 
@@ -19,20 +19,17 @@ _JOB_IDENTITY_FIELDS = (
 
 
 def _canonical_config(raw: dict[str, Any]) -> str:
-    try:
-        return json.dumps(
-            raw,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        raise TypeError("runtime configuration must contain canonical JSON values.") from exc
+    return canonical_json(
+        raw,
+        error_message="runtime configuration must contain canonical JSON values.",
+    )
 
 
 def _fingerprint(raw: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical_config(raw).encode("utf-8")).hexdigest()
+    return fingerprint_json(
+        raw,
+        error_message="runtime configuration must contain canonical JSON values.",
+    )
 
 
 def semantic_job_id_from_schedule_payload(payload: dict[str, Any]) -> str:
