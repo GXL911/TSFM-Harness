@@ -36,10 +36,28 @@ class ForecastRequest:
     static_features: dict[str, object]
 
     def __post_init__(self) -> None:
+        if not isinstance(self.task_fingerprint, str) or not self.task_fingerprint:
+            raise ValueError("task_fingerprint must be a non-empty string.")
+        if type(self.horizon) is not int or self.horizon < 1:
+            raise ValueError("horizon must be a positive integer.")
+        if self.frequency is not None and (
+            not isinstance(self.frequency, str) or not self.frequency.strip()
+        ):
+            raise ValueError("frequency must be None or a non-empty string.")
+
+        quantiles = tuple(float(q) for q in self.quantiles)
+        if not quantiles or tuple(sorted(set(quantiles))) != quantiles:
+            raise ValueError("quantiles must be non-empty, sorted, and unique.")
+        if any(not 0.0 < q < 1.0 for q in quantiles):
+            raise ValueError("quantiles must lie strictly inside (0, 1).")
+        self.quantiles = quantiles
+
         if self.history.shape != self.history_available.shape:
             raise ValueError("history and history_available must have identical shape.")
         if tuple(self.history.columns) != tuple(self.history_available.columns):
             raise ValueError("history and history_available columns must match.")
+        if not all(pd.api.types.is_bool_dtype(dtype) for dtype in self.history_available.dtypes):
+            raise TypeError("history_available columns must have boolean dtype.")
 
         expected_history = self.target_columns + self.past_covariates + self.future_covariates
         if tuple(self.history.columns) != expected_history:
@@ -48,10 +66,24 @@ class ForecastRequest:
             )
         if tuple(self.future_known.columns) != self.future_covariates:
             raise ValueError("future_known columns must equal future_covariates.")
-        if len(self.future_known) not in (0, self.horizon):
-            raise ValueError("future_known must be empty or contain exactly horizon rows.")
+        expected_future_rows = self.horizon if self.future_covariates else 0
+        if len(self.future_known) != expected_future_rows:
+            raise ValueError(
+                "future_known row count must be horizon when future covariates exist "
+                "and zero otherwise."
+            )
         if set(self.static_features) != set(self.static_feature_names):
             raise ValueError("static_features keys must equal static_feature_names.")
+
+        role_groups = (
+            self.target_columns,
+            self.past_covariates,
+            self.future_covariates,
+            self.static_feature_names,
+        )
+        all_names = tuple(name for group in role_groups for name in group)
+        if len(set(all_names)) != len(all_names):
+            raise ValueError("feature roles must not overlap inside ForecastRequest.")
 
     def legacy_target_matrix(self) -> np.ndarray:
         """Project to the legacy finite ``X[T,F]`` adapter contract.
