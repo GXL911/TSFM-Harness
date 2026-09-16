@@ -10,6 +10,7 @@ from tsfm_lab.evaluation.plan import EvaluationPlan
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.protocol.rolling import RollingOriginProtocol
 from tsfm_lab.protocol.runtime import iter_requests
+from tsfm_lab.runtime.codec import forecast_request_fingerprint
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
 from tsfm_lab.tasks.spec import ForecastTaskSpec
 
@@ -29,6 +30,32 @@ def _canonical_json(raw: dict[str, Any]) -> str:
 
 def _fingerprint(raw: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_json(raw).encode("utf-8")).hexdigest()
+
+
+def _validate_sha256(value: str, *, label: str) -> None:
+    if not isinstance(value, str) or len(value) != 64:
+        raise ValueError(f"{label} must be a 64-character SHA-256 hex digest.")
+    try:
+        int(value, 16)
+    except ValueError as exc:
+        raise ValueError(f"{label} must be hexadecimal.") from exc
+
+
+def _cell_identity_payload(
+    *,
+    benchmark_case_fingerprint: str,
+    sut_fingerprint: str,
+    repetition_id: int,
+    request_fingerprint: str,
+    expected_job_id: str,
+) -> dict[str, Any]:
+    return {
+        "benchmark_case_fingerprint": benchmark_case_fingerprint,
+        "sut_fingerprint": sut_fingerprint,
+        "repetition_id": repetition_id,
+        "request_fingerprint": request_fingerprint,
+        "expected_job_id": expected_job_id,
+    }
 
 
 def rolling_origin_protocol_payload(protocol: RollingOriginProtocol) -> dict[str, Any]:
@@ -261,6 +288,46 @@ class ExperimentCell:
     expected_job_id: str
     request: ForecastRequest = field(repr=False, compare=False)
 
+    def __post_init__(self) -> None:
+        for label, value in (
+            ("cell_id", self.cell_id),
+            ("benchmark_case_id", self.benchmark_case_id),
+            ("benchmark_case_fingerprint", self.benchmark_case_fingerprint),
+            ("sut_id", self.sut_id),
+            ("sut_fingerprint", self.sut_fingerprint),
+            ("task_fingerprint", self.task_fingerprint),
+            ("request_fingerprint", self.request_fingerprint),
+            ("model_route_fingerprint", self.model_route_fingerprint),
+            ("runtime_policy_fingerprint", self.runtime_policy_fingerprint),
+            ("expected_job_id", self.expected_job_id),
+        ):
+            if not isinstance(value, str) or not value:
+                raise ValueError(f"{label} must be a non-empty string.")
+        for label in (
+            "cell_id",
+            "benchmark_case_fingerprint",
+            "sut_fingerprint",
+            "request_fingerprint",
+            "model_route_fingerprint",
+            "runtime_policy_fingerprint",
+            "expected_job_id",
+        ):
+            _validate_sha256(getattr(self, label), label=label)
+        if type(self.repetition_id) is not int or self.repetition_id < 1:
+            raise ValueError("repetition_id must be a positive integer.")
+        if not isinstance(self.request, ForecastRequest):
+            raise TypeError("request must be a ForecastRequest.")
+        if forecast_request_fingerprint(self.request) != self.request_fingerprint:
+            raise ValueError("experiment cell request_fingerprint does not match request.")
+        if self.request.task_fingerprint != self.task_fingerprint:
+            raise ValueError("experiment cell task_fingerprint does not match request.")
+        if tuple(str(value) for value in self.request.series_key) != self.series_key:
+            raise ValueError("experiment cell series_key does not match request.")
+        if self.request.origin.target_start_index != self.origin_target_start_index:
+            raise ValueError("experiment cell origin index does not match request.")
+        if self.request.origin.timestamp != self.origin_timestamp:
+            raise ValueError("experiment cell origin timestamp does not match request.")
+
     def identity_payload(self) -> dict[str, Any]:
         return {
             "benchmark_case_id": self.benchmark_case_id,
@@ -294,9 +361,57 @@ class ExperimentPlan:
             raise ValueError("cells must be a non-empty tuple.")
         if not all(isinstance(cell, ExperimentCell) for cell in self.cells):
             raise TypeError("cells must contain only ExperimentCell objects.")
+
+        sut_by_id = {sut.sut_id: sut for sut in self.experiment.suts}
+        for cell in self.cells:
+            try:
+                case = self.experiment.benchmark.case_by_id(cell.benchmark_case_id)
+            except KeyError as exc:
+                raise ValueError(
+                    f"experiment cell references unknown benchmark case {cell.benchmark_case_id!r}."
+                ) from exc
+            sut = sut_by_id.get(cell.sut_id)
+            if sut is None:
+                raise ValueError(
+                    f"experiment cell references unknown SUT {cell.sut_id!r}."
+                )
+            if cell.benchmark_case_fingerprint != case.fingerprint():
+                raise ValueError("experiment cell benchmark-case identity mismatch.")
+            if cell.sut_fingerprint != sut.fingerprint():
+                raise ValueError("experiment cell SUT identity mismatch.")
+            if cell.task_fingerprint != case.task.fingerprint():
+                raise ValueError("experiment cell task identity mismatch.")
+            if cell.model_route_fingerprint != sut.model_route.fingerprint():
+                raise ValueError("experiment cell model-route identity mismatch.")
+            if cell.runtime_policy_fingerprint != sut.runtime_policy.fingerprint():
+                raise ValueError("experiment cell runtime-policy identity mismatch.")
+            if cell.repetition_id > self.experiment.repetitions:
+                raise ValueError("experiment cell repetition exceeds experiment policy.")
+
+            expected_job = ForecastJob(
+                run_id="v0.12-plan-verify",
+                request=cell.request,
+                model_route=sut.model_route,
+                runtime_policy=sut.runtime_policy,
+            )
+            if cell.expected_job_id != expected_job.job_id:
+                raise ValueError("experiment cell expected_job_id does not self-verify.")
+            expected_cell_id = _fingerprint(
+                _cell_identity_payload(
+                    benchmark_case_fingerprint=case.fingerprint(),
+                    sut_fingerprint=sut.fingerprint(),
+                    repetition_id=cell.repetition_id,
+                    request_fingerprint=expected_job.request_fingerprint,
+                    expected_job_id=expected_job.job_id,
+                )
+            )
+            if cell.cell_id != expected_cell_id:
+                raise ValueError("experiment cell cell_id does not self-verify.")
+
         cell_ids = [cell.cell_id for cell in self.cells]
         if len(cell_ids) != len(set(cell_ids)):
             raise ValueError("experiment cell identities must be unique.")
+        object.__setattr__(self, "cells", tuple(sorted(self.cells, key=lambda cell: cell.cell_id)))
         object.__setattr__(self, "plan_fingerprint", self.compute_fingerprint())
 
     @property
@@ -355,14 +470,15 @@ def materialize_experiment_plan(
                     model_route=sut.model_route,
                     runtime_policy=sut.runtime_policy,
                 )
-                payload = {
-                    "benchmark_case_fingerprint": case.fingerprint(),
-                    "sut_fingerprint": sut.fingerprint(),
-                    "repetition_id": 1,
-                    "request_fingerprint": job.request_fingerprint,
-                    "expected_job_id": job.job_id,
-                }
-                cell_id = _fingerprint(payload)
+                cell_id = _fingerprint(
+                    _cell_identity_payload(
+                        benchmark_case_fingerprint=case.fingerprint(),
+                        sut_fingerprint=sut.fingerprint(),
+                        repetition_id=1,
+                        request_fingerprint=job.request_fingerprint,
+                        expected_job_id=job.job_id,
+                    )
+                )
                 cells.append(
                     ExperimentCell(
                         cell_id=cell_id,
@@ -383,13 +499,4 @@ def materialize_experiment_plan(
                     )
                 )
 
-    cells.sort(
-        key=lambda cell: (
-            cell.benchmark_case_id,
-            cell.origin_target_start_index,
-            cell.series_key,
-            cell.sut_id,
-            cell.cell_id,
-        )
-    )
     return ExperimentPlan(experiment=experiment, cells=tuple(cells))
