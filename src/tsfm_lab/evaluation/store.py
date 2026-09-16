@@ -17,7 +17,8 @@ def _safe_component(value: str, *, label: str) -> str:
         raise ValueError(f"{label} must be a non-empty safe path component.")
     if not _SAFE_COMPONENT.fullmatch(value):
         raise ValueError(
-            f"{label} may contain only letters, digits, '.', '_', and '-': {value!r}."
+            f"{label} must be a safe path component containing only letters, "
+            f"digits, '.', '_', and '-': {value!r}."
         )
     return value
 
