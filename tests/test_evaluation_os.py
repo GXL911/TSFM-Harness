@@ -27,6 +27,7 @@ from tsfm_lab.evaluation.evidence import EvaluationEvidence
 from tsfm_lab.evaluation.records import (
     MetricFamily,
     MetricRecord,
+    MetricStatus,
     ReductionKind,
     finalize_reduction,
 )
@@ -43,20 +44,21 @@ SEMANTICS = ForecastSemantics(
 )
 
 
-def _forecast_result(*, point_offset: float = 0.0) -> ForecastResult:
+def _forecast_result(
+    *,
+    point_offset: float = 0.0,
+    quantile_levels: tuple[float, ...] = (0.1, 0.5, 0.9),
+) -> ForecastResult:
     point = np.array([[1.0], [2.0]], dtype=np.float32) + point_offset
-    quantiles = np.array(
-        [
-            [[0.0], [1.0]],
-            [[1.0], [2.0]],
-            [[2.0], [3.0]],
-        ],
-        dtype=np.float32,
-    ) + point_offset
+    quantile_slices = []
+    for quantile in quantile_levels:
+        offset = (quantile - 0.5) * 2.5
+        quantile_slices.append(point + offset)
+    quantiles = np.stack(quantile_slices, axis=0).astype(np.float32)
     return ForecastResult(
         point=point,
         quantiles=quantiles,
-        quantile_levels=[0.1, 0.5, 0.9],
+        quantile_levels=list(quantile_levels),
         model_name="dummy",
         feature_names=["y"],
         point_kind=PointKind.BACKEND_MEAN,
@@ -179,6 +181,8 @@ def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
     assert by_name["width_80"].value == pytest.approx(2.0)
     assert by_name["rmse"].total == pytest.approx(1.0)
     assert by_name["rmse"].count == 2
+    assert all(record.status is MetricStatus.COMPUTED for record in records)
+    assert evaluation_request.forecast_request.task_fingerprint == job.request.task_fingerprint
 
     for record in records:
         assert record.run_id == job.run_id
@@ -190,6 +194,28 @@ def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
             == evaluation_request.forecast_artifact_sha256
         )
         assert record.target_fingerprint == evaluation_request.target_fingerprint
+
+
+def test_missing_interval_quantiles_are_explicit_not_applicable_evidence(tmp_path):
+    store = FileRunStore(tmp_path / "runs")
+    job = _job("run-no-interval")
+    _commit_forecast(
+        store,
+        job,
+        _forecast_result(quantile_levels=(0.2, 0.5, 0.8)),
+    )
+    request = build_evaluation_request(store, job.run_id, job.job_id, _target())
+    records = {record.metric_name: record for record in evaluate_request(request)}
+
+    assert records["mean_pinball_loss"].status is MetricStatus.COMPUTED
+    for metric_name in ("coverage_80", "width_80"):
+        record = records[metric_name]
+        assert record.status is MetricStatus.NOT_APPLICABLE
+        assert record.value is None
+        assert record.total is None
+        assert record.count == 0
+        assert record.reduction is ReductionKind.NONE
+        assert "required interval quantiles" in record.reason
 
 
 def _rmse_record(
@@ -227,6 +253,30 @@ def _rmse_record(
         count=count,
         reduction=ReductionKind.ROOT_MEAN,
         dimensions={"feature_names": [feature_name]},
+    )
+
+
+def _not_applicable_rmse_record() -> MetricRecord:
+    return MetricRecord(
+        run_id="run-aggregate",
+        job_id="job-na",
+        task_fingerprint="task-1",
+        request_fingerprint="request-job-na",
+        model_route_fingerprint="model-route-1",
+        runtime_policy_fingerprint="policy-1",
+        target_fingerprint="target-job-na",
+        forecast_artifact_sha256="b" * 64,
+        series_key=("DE",),
+        origin=ForecastOrigin(target_start_index=30, origin_id="origin-30"),
+        metric_name="rmse",
+        family=MetricFamily.POINT_ACCURACY,
+        value=None,
+        total=None,
+        count=0,
+        reduction=ReductionKind.NONE,
+        status=MetricStatus.NOT_APPLICABLE,
+        reason="synthetic non-applicability for aggregation contract test.",
+        dimensions={"feature_names": ["y"]},
     )
 
 
@@ -271,6 +321,19 @@ def test_aggregation_rejects_different_metric_dimensions():
 
     with pytest.raises(ValueError, match="different metric dimensions"):
         aggregate_metric_records([first, second])
+
+
+def test_aggregation_requires_explicit_filtering_of_noncomputed_records():
+    computed = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_total=1.0,
+        count=1,
+    )
+    not_applicable = _not_applicable_rmse_record()
+
+    with pytest.raises(ValueError, match="filter non-computed evidence explicitly"):
+        aggregate_metric_records([computed, not_applicable])
 
 
 def test_evaluation_evidence_is_order_independent_and_closes_aggregate_refs():
