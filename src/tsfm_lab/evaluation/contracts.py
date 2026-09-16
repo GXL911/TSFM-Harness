@@ -7,14 +7,15 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from tsfm_lab.core.result import ForecastResult
-from tsfm_lab.protocol.window import ForecastWindow
-from tsfm_lab.runtime.state import JobStatus
-from tsfm_lab.runtime.store import FileRunStore
-from tsfm_lab.tasks.origin import ForecastOrigin
 from tsfm_lab.evaluation.artifacts import (
     forecast_artifact_sha256,
     forecast_result_from_artifact_bytes,
 )
+from tsfm_lab.protocol.request import ForecastRequest
+from tsfm_lab.protocol.window import ForecastWindow
+from tsfm_lab.runtime.state import JobStatus
+from tsfm_lab.runtime.store import FileRunStore
+from tsfm_lab.tasks.origin import ForecastOrigin
 
 
 def _target_payload(target: EvaluationTarget) -> dict[str, object]:
@@ -65,6 +66,10 @@ class EvaluationTarget:
         if not np.isfinite(self.values).all():
             raise ValueError("values contains NaN or Inf.")
 
+        frozen_values = np.array(self.values, copy=True)
+        frozen_values.setflags(write=False)
+        object.__setattr__(self, "values", frozen_values)
+
     def fingerprint(self) -> str:
         encoded = json.dumps(
             _target_payload(self),
@@ -102,6 +107,7 @@ class EvaluationRequest:
     origin: ForecastOrigin
     forecast_artifact_name: str
     forecast_artifact_sha256: str
+    forecast_request: ForecastRequest = field(repr=False, compare=False)
     forecast: ForecastResult = field(repr=False, compare=False)
     target: EvaluationTarget = field(repr=False, compare=False)
 
@@ -126,10 +132,19 @@ class EvaluationRequest:
             raise ValueError("forecast_artifact_sha256 must be hexadecimal.") from exc
         if not isinstance(self.origin, ForecastOrigin):
             raise TypeError("origin must be a ForecastOrigin.")
+        if not isinstance(self.forecast_request, ForecastRequest):
+            raise TypeError("forecast_request must be a ForecastRequest.")
         if not isinstance(self.forecast, ForecastResult):
             raise TypeError("forecast must be a ForecastResult.")
         if not isinstance(self.target, EvaluationTarget):
             raise TypeError("target must be an EvaluationTarget.")
+
+        if self.forecast_request.task_fingerprint != self.task_fingerprint:
+            raise ValueError("forecast_request task does not match evaluation request.")
+        if self.forecast_request.origin != self.origin:
+            raise ValueError("forecast_request origin does not match evaluation request.")
+        if self.forecast_request.series_key != self.series_key:
+            raise ValueError("forecast_request series_key does not match evaluation request.")
 
         self.forecast.validate()
         if self.target.task_fingerprint != self.task_fingerprint:
@@ -138,6 +153,8 @@ class EvaluationRequest:
             raise ValueError("target origin does not match evaluation request.")
         if self.target.series_key != self.series_key:
             raise ValueError("target series_key does not match evaluation request.")
+        if self.target.feature_names != self.forecast_request.target_columns:
+            raise ValueError("target features must match forecast_request target_columns.")
         if tuple(self.forecast.feature_names) != self.target.feature_names:
             raise ValueError("forecast feature_names must exactly match target feature_names.")
         if self.forecast.point.shape != self.target.values.shape:
@@ -207,6 +224,7 @@ def build_evaluation_request(
         origin=request.origin,
         forecast_artifact_name=artifact_name,
         forecast_artifact_sha256=digest,
+        forecast_request=request,
         forecast=forecast,
         target=target,
     )
