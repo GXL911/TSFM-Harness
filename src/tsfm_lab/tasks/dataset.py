@@ -23,7 +23,13 @@ def _normalize_names(field_name: str, values: tuple[str, ...]) -> tuple[str, ...
 
 @dataclass(frozen=True)
 class DatasetSpec:
-    """Dataset identity and schema independent of any concrete model backend."""
+    """Dataset identity and schema independent of any concrete model backend.
+
+    ``data_revision`` identifies the concrete dataset snapshot (for example a
+    file hash, immutable dataset revision, or versioned release tag). It is part
+    of the enclosing task fingerprint so data changes cannot silently reuse the
+    same experiment identity.
+    """
 
     dataset_id: str
     target_columns: tuple[str, ...]
@@ -34,6 +40,7 @@ class DatasetSpec:
     timezone: str | None = None
     time_column: str | None = None
     series_id_columns: tuple[str, ...] = ()
+    data_revision: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dataset_id, str) or not self.dataset_id.strip():
@@ -84,12 +91,25 @@ class DatasetSpec:
                     )
                 owner[column] = group_name
 
-        for field_name in ("frequency", "timezone", "time_column"):
+        for field_name in ("frequency", "timezone", "time_column", "data_revision"):
             value = getattr(self, field_name)
             if value is not None:
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"{field_name} must be None or a non-empty string.")
                 object.__setattr__(self, field_name, value.strip())
+
+        metadata_owner = set(self.series_id_columns)
+        if self.time_column is not None:
+            if self.time_column in metadata_owner:
+                raise ValueError("time_column must not also be a series_id_column.")
+            metadata_owner.add(self.time_column)
+
+        overlap = sorted(metadata_owner.intersection(owner))
+        if overlap:
+            raise ValueError(
+                "time/series identity columns must be separate from model features: "
+                f"{overlap}."
+            )
 
     @property
     def feature_columns(self) -> tuple[str, ...]:
