@@ -24,6 +24,7 @@ from tsfm_lab.evaluation.contracts import (
 )
 from tsfm_lab.evaluation.engine import evaluate_request
 from tsfm_lab.evaluation.evidence import EvaluationEvidence
+from tsfm_lab.evaluation.plan import MetricSpec, default_evaluation_plan
 from tsfm_lab.evaluation.records import (
     MetricFamily,
     MetricRecord,
@@ -128,6 +129,14 @@ def _commit_forecast(
     store.commit_job(job.run_id, job.job_id)
 
 
+def _evaluation_request(tmp_path, *, run_id: str = "run-eval", result=None):
+    store = FileRunStore(tmp_path / "runs")
+    job = _job(run_id)
+    _commit_forecast(store, job, result or _forecast_result())
+    request = build_evaluation_request(store, job.run_id, job.job_id, _target())
+    return request, job
+
+
 def test_forecast_artifact_is_deterministic_and_round_trippable():
     result = _forecast_result()
     first = forecast_result_artifact_bytes(result)
@@ -155,36 +164,35 @@ def test_evaluation_requires_committed_forecast_job(tmp_path):
 
 
 def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
-    store = FileRunStore(tmp_path / "runs")
-    job = _job()
-    _commit_forecast(store, job, _forecast_result())
-
-    evaluation_request = build_evaluation_request(
-        store,
-        job.run_id,
-        job.job_id,
-        _target(),
-    )
-    records = evaluate_request(evaluation_request)
+    evaluation_request, job = _evaluation_request(tmp_path)
+    plan = default_evaluation_plan()
+    records = evaluate_request(evaluation_request, plan)
 
     assert {record.metric_name for record in records} == {
         "mae",
         "rmse",
         "mean_pinball_loss",
-        "coverage_80",
-        "width_80",
+        "mean_weighted_quantile_loss",
+        "interval_coverage",
+        "interval_width",
+        "quantile_crossing_rate",
     }
     by_name = {record.metric_name: record for record in records}
     assert by_name["mae"].value == pytest.approx(0.5)
     assert by_name["rmse"].value == pytest.approx(np.sqrt(0.5))
-    assert by_name["coverage_80"].value == pytest.approx(1.0)
-    assert by_name["width_80"].value == pytest.approx(2.0)
+    assert by_name["mean_pinball_loss"].value == pytest.approx(0.15)
+    assert by_name["mean_weighted_quantile_loss"].value == pytest.approx(0.15)
+    assert by_name["mean_weighted_quantile_loss"].reduction is ReductionKind.RATIO
+    assert by_name["interval_coverage"].value == pytest.approx(1.0)
+    assert by_name["interval_width"].value == pytest.approx(2.0)
+    assert by_name["quantile_crossing_rate"].value == pytest.approx(0.0)
     assert by_name["rmse"].numerator == pytest.approx(1.0)
     assert by_name["rmse"].normalizer == pytest.approx(2.0)
     assert by_name["rmse"].sample_count == 2
     assert all(record.status is MetricStatus.COMPUTED for record in records)
     assert evaluation_request.forecast_request.task_fingerprint == job.request.task_fingerprint
 
+    plan_specs = {spec.name: spec for spec in plan.metrics}
     for record in records:
         assert record.run_id == job.run_id
         assert record.job_id == job.job_id
@@ -195,21 +203,20 @@ def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
             == evaluation_request.forecast_artifact_sha256
         )
         assert record.target_fingerprint == evaluation_request.target_fingerprint
+        assert record.metric_spec_fingerprint == plan_specs[record.metric_name].fingerprint()
 
 
 def test_missing_interval_quantiles_are_explicit_not_applicable_evidence(tmp_path):
-    store = FileRunStore(tmp_path / "runs")
-    job = _job("run-no-interval")
-    _commit_forecast(
-        store,
-        job,
-        _forecast_result(quantile_levels=(0.2, 0.5, 0.8)),
+    request, _ = _evaluation_request(
+        tmp_path,
+        run_id="run-no-interval",
+        result=_forecast_result(quantile_levels=(0.2, 0.5, 0.8)),
     )
-    request = build_evaluation_request(store, job.run_id, job.job_id, _target())
     records = {record.metric_name: record for record in evaluate_request(request)}
 
     assert records["mean_pinball_loss"].status is MetricStatus.COMPUTED
-    for metric_name in ("coverage_80", "width_80"):
+    assert records["mean_weighted_quantile_loss"].status is MetricStatus.COMPUTED
+    for metric_name in ("interval_coverage", "interval_width"):
         record = records[metric_name]
         assert record.status is MetricStatus.NOT_APPLICABLE
         assert record.value is None
@@ -218,6 +225,40 @@ def test_missing_interval_quantiles_are_explicit_not_applicable_evidence(tmp_pat
         assert record.sample_count == 0
         assert record.reduction is ReductionKind.NONE
         assert "required interval quantiles" in record.reason
+
+
+def test_evaluation_plan_fingerprint_tracks_metric_configuration():
+    one = default_evaluation_plan(mase_seasonality=1)
+    two = default_evaluation_plan(mase_seasonality=2)
+
+    assert one.fingerprint() != two.fingerprint()
+    assert one.fingerprint() == default_evaluation_plan(mase_seasonality=1).fingerprint()
+
+
+def test_mase_uses_persisted_history_and_explicit_seasonality(tmp_path):
+    request, _ = _evaluation_request(tmp_path, run_id="run-mase")
+    plan = default_evaluation_plan(mase_seasonality=1)
+    records = {record.metric_name: record for record in evaluate_request(request, plan)}
+
+    mase = records["mase"]
+    assert mase.status is MetricStatus.COMPUTED
+    assert mase.value == pytest.approx(1.0)
+    assert mase.dimensions["seasonality"] == 1
+    assert mase.sample_count == 2
+
+
+def test_mase_reports_not_applicable_when_history_is_too_short(tmp_path):
+    request, _ = _evaluation_request(tmp_path, run_id="run-mase-short")
+    plan = default_evaluation_plan(mase_seasonality=3)
+    records = {record.metric_name: record for record in evaluate_request(request, plan)}
+
+    mase = records["mase"]
+    assert mase.status is MetricStatus.NOT_APPLICABLE
+    assert "more history rows" in mase.reason
+
+
+def _rmse_spec() -> MetricSpec:
+    return MetricSpec.from_dict("rmse")
 
 
 def _rmse_record(
@@ -233,6 +274,7 @@ def _rmse_record(
         target_start_index=origin_index,
         origin_id=f"origin-{origin_index}",
     )
+    spec = _rmse_spec()
     value = finalize_reduction(
         ReductionKind.ROOT_MEAN,
         numerator=squared_numerator,
@@ -250,6 +292,8 @@ def _rmse_record(
         series_key=("DE",),
         origin=origin,
         metric_name="rmse",
+        metric_spec_fingerprint=spec.fingerprint(),
+        metric_version=spec.version,
         family=MetricFamily.POINT_ACCURACY,
         value=value,
         numerator=squared_numerator,
@@ -261,6 +305,7 @@ def _rmse_record(
 
 
 def _not_applicable_rmse_record() -> MetricRecord:
+    spec = _rmse_spec()
     return MetricRecord(
         run_id="run-aggregate",
         job_id="job-na",
@@ -273,6 +318,8 @@ def _not_applicable_rmse_record() -> MetricRecord:
         series_key=("DE",),
         origin=ForecastOrigin(target_start_index=30, origin_id="origin-30"),
         metric_name="rmse",
+        metric_spec_fingerprint=spec.fingerprint(),
+        metric_version=spec.version,
         family=MetricFamily.POINT_ACCURACY,
         value=None,
         numerator=None,
@@ -340,6 +387,42 @@ def test_aggregation_rejects_different_metric_dimensions():
 
     with pytest.raises(ValueError, match="different metric dimensions"):
         aggregate_metric_records([first, second])
+
+
+def test_aggregation_rejects_different_metric_specs():
+    first = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
+    )
+    other_spec = MetricSpec.from_dict("rmse", params={"synthetic": True})
+    second = MetricRecord(
+        run_id="run-aggregate",
+        job_id="job-b",
+        task_fingerprint="task-1",
+        request_fingerprint="request-job-b",
+        model_route_fingerprint="model-route-1",
+        runtime_policy_fingerprint="policy-1",
+        target_fingerprint="target-job-b",
+        forecast_artifact_sha256="a" * 64,
+        series_key=("DE",),
+        origin=ForecastOrigin(target_start_index=20, origin_id="origin-20"),
+        metric_name="rmse",
+        metric_spec_fingerprint=other_spec.fingerprint(),
+        metric_version=other_spec.version,
+        family=MetricFamily.POINT_ACCURACY,
+        value=1.0,
+        numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
+        reduction=ReductionKind.ROOT_MEAN,
+        dimensions={"feature_names": ["y"]},
+    )
+
+    aggregates = aggregate_metric_records([first, second])
+    assert len(aggregates) == 2
 
 
 def test_aggregation_requires_explicit_filtering_of_noncomputed_records():
