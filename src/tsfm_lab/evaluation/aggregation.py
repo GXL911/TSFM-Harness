@@ -11,6 +11,7 @@ import numpy as np
 from tsfm_lab.evaluation.records import (
     MetricFamily,
     MetricRecord,
+    MetricStatus,
     ReductionKind,
     finalize_reduction,
 )
@@ -36,6 +37,8 @@ def _canonical_json(raw: dict[str, Any]) -> str:
 def _field_value(record: MetricRecord, field_name: str) -> Any:
     if field_name == "family":
         return record.family.value
+    if field_name == "status":
+        return record.status.value
     if field_name == "reduction":
         return record.reduction.value
     if field_name == "series_key":
@@ -56,7 +59,7 @@ def _field_value(record: MetricRecord, field_name: str) -> Any:
 
 @dataclass(frozen=True)
 class AggregateRecord:
-    """One reproducible aggregation over a named set of MetricRecords."""
+    """One reproducible aggregation over a named set of computed MetricRecords."""
 
     metric_name: str
     metric_version: str
@@ -128,6 +131,20 @@ class AggregateRecord:
         return {**self.identity_payload(), "aggregate_id": self.aggregate_id}
 
 
+def _require_computed(records: list[MetricRecord]) -> None:
+    noncomputed = [
+        (record.record_id, record.status.value)
+        for record in records
+        if record.status is not MetricStatus.COMPUTED
+    ]
+    if noncomputed:
+        raise ValueError(
+            "aggregation requires only computed MetricRecords; "
+            "filter non-computed evidence explicitly before aggregation: "
+            f"{noncomputed}."
+        )
+
+
 def _aggregate_group(
     records: list[MetricRecord],
     *,
@@ -135,6 +152,7 @@ def _aggregate_group(
     group_by: tuple[str, ...],
     group_values: dict[str, Any],
 ) -> AggregateRecord:
+    _require_computed(records)
     first = records[0]
     for record in records[1:]:
         if record.metric_name != first.metric_name:
@@ -148,14 +166,19 @@ def _aggregate_group(
         if record.dimensions != first.dimensions:
             raise ValueError("cannot aggregate records with different metric dimensions.")
 
+    totals = [record.total for record in records]
+    values = [record.value for record in records]
+    if any(total is None for total in totals) or any(value is None for value in values):
+        raise RuntimeError("computed metric record is missing numeric sufficient statistics.")
+
     if mode is AggregationMode.MICRO:
         if first.reduction is ReductionKind.NONE:
             raise ValueError("micro aggregation requires reducible sufficient statistics.")
-        total = float(sum(record.total for record in records))
+        total = float(sum(float(item) for item in totals if item is not None))
         count = int(sum(record.count for record in records))
         value = finalize_reduction(first.reduction, total=total, count=count)
     else:
-        total = float(sum(record.value for record in records))
+        total = float(sum(float(item) for item in values if item is not None))
         count = len(records)
         value = total / count
 
@@ -187,7 +210,7 @@ def aggregate_metric_records(
     ),
     mode: AggregationMode = AggregationMode.MICRO,
 ) -> tuple[AggregateRecord, ...]:
-    """Aggregate metric facts while retaining explicit grouping identity."""
+    """Aggregate computed metric facts while retaining explicit grouping identity."""
 
     mode = AggregationMode(mode)
     records_list = list(records)
