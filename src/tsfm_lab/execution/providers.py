@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tsfm_lab.evaluation.artifacts import forecast_result_from_artifact_bytes
+from tsfm_lab.core.forecast_artifact import forecast_result_from_artifact_bytes
 from tsfm_lab.execution.adapter import execute_forecast_request
 from tsfm_lab.execution.contracts import (
     ExecutionBackendError,

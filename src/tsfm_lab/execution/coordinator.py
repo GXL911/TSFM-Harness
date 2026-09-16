@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 
 from tsfm_lab.benchmark.control import ExperimentPlan
-from tsfm_lab.evaluation.artifacts import forecast_result_artifact_bytes
+from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.execution.contracts import (
     CancellationToken,
     ExecutionContext,

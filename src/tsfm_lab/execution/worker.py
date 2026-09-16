@@ -9,7 +9,7 @@ from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
-from tsfm_lab.evaluation.artifacts import forecast_result_artifact_bytes
+from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.execution.adapter import execute_forecast_request
 from tsfm_lab.runtime.codec import forecast_request_fingerprint, forecast_request_from_dict
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
