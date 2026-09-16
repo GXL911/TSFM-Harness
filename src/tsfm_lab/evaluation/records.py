@@ -78,6 +78,15 @@ def _validate_dimensions(raw: dict[str, Any]) -> dict[str, Any]:
         raise TypeError("dimensions must contain canonical JSON values.") from exc
 
 
+def _validate_sha256(value: str, *, label: str) -> None:
+    if not isinstance(value, str) or len(value) != 64:
+        raise ValueError(f"{label} must be a 64-character SHA-256 hex digest.")
+    try:
+        int(value, 16)
+    except ValueError as exc:
+        raise ValueError(f"{label} must be hexadecimal.") from exc
+
+
 @dataclass(frozen=True)
 class MetricRecord:
     """One identity-rich metric fact for one committed forecast job.
@@ -100,6 +109,7 @@ class MetricRecord:
     series_key: tuple[str, ...]
     origin: ForecastOrigin
     metric_name: str
+    metric_spec_fingerprint: str
     family: MetricFamily
     value: float | None
     numerator: float | None
@@ -126,12 +136,19 @@ class MetricRecord:
             ("model_route_fingerprint", self.model_route_fingerprint),
             ("runtime_policy_fingerprint", self.runtime_policy_fingerprint),
             ("target_fingerprint", self.target_fingerprint),
-            ("forecast_artifact_sha256", self.forecast_artifact_sha256),
             ("metric_name", self.metric_name),
             ("metric_version", self.metric_version),
         ):
             if not isinstance(value, str) or not value:
                 raise ValueError(f"{label} must be a non-empty string.")
+        _validate_sha256(
+            self.forecast_artifact_sha256,
+            label="forecast_artifact_sha256",
+        )
+        _validate_sha256(
+            self.metric_spec_fingerprint,
+            label="metric_spec_fingerprint",
+        )
         if not isinstance(self.series_key, tuple) or not all(
             isinstance(value, str) for value in self.series_key
         ):
@@ -212,6 +229,7 @@ class MetricRecord:
             },
             "metric_name": self.metric_name,
             "metric_version": self.metric_version,
+            "metric_spec_fingerprint": self.metric_spec_fingerprint,
             "family": self.family.value,
             "status": self.status.value,
             "reason": self.reason,
