@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from tsfm_lab.core.point import PointKind
@@ -34,7 +35,6 @@ from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.origin import ForecastOrigin
 
-
 SEMANTICS = ForecastSemantics(
     input_layout=InputLayout.FEATURE_AS_ITEM,
     cross_feature_semantics=CrossFeatureSemantics.SHARED_MODEL_INDEPENDENT,
@@ -66,8 +66,6 @@ def _forecast_result(*, point_offset: float = 0.0) -> ForecastResult:
 
 
 def _request() -> ForecastRequest:
-    import pandas as pd
-
     return ForecastRequest(
         task_fingerprint="task-fingerprint-001",
         origin=ForecastOrigin(
@@ -110,7 +108,11 @@ def _target() -> EvaluationTarget:
     )
 
 
-def _commit_forecast(store: FileRunStore, job: ForecastJob, result: ForecastResult) -> None:
+def _commit_forecast(
+    store: FileRunStore,
+    job: ForecastJob,
+    result: ForecastResult,
+) -> None:
     store.start_run(job.run_id)
     store.schedule_job(job)
     store.start_job(job.run_id, job.job_id)
@@ -183,12 +185,25 @@ def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
         assert record.job_id == job.job_id
         assert record.task_fingerprint == job.request.task_fingerprint
         assert record.request_fingerprint == job.request_fingerprint
-        assert record.forecast_artifact_sha256 == evaluation_request.forecast_artifact_sha256
+        assert (
+            record.forecast_artifact_sha256
+            == evaluation_request.forecast_artifact_sha256
+        )
         assert record.target_fingerprint == evaluation_request.target_fingerprint
 
 
-def _rmse_record(*, job_id: str, origin_index: int, squared_total: float, count: int):
-    origin = ForecastOrigin(target_start_index=origin_index, origin_id=f"origin-{origin_index}")
+def _rmse_record(
+    *,
+    job_id: str,
+    origin_index: int,
+    squared_total: float,
+    count: int,
+    feature_name: str = "y",
+) -> MetricRecord:
+    origin = ForecastOrigin(
+        target_start_index=origin_index,
+        origin_id=f"origin-{origin_index}",
+    )
     value = finalize_reduction(
         ReductionKind.ROOT_MEAN,
         total=squared_total,
@@ -211,13 +226,23 @@ def _rmse_record(*, job_id: str, origin_index: int, squared_total: float, count:
         total=squared_total,
         count=count,
         reduction=ReductionKind.ROOT_MEAN,
-        dimensions={"feature_names": ["y"]},
+        dimensions={"feature_names": [feature_name]},
     )
 
 
 def test_micro_rmse_uses_sufficient_statistics_not_mean_of_rmse():
-    first = _rmse_record(job_id="job-a", origin_index=10, squared_total=4.0, count=1)
-    second = _rmse_record(job_id="job-b", origin_index=20, squared_total=0.0, count=9)
+    first = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_total=4.0,
+        count=1,
+    )
+    second = _rmse_record(
+        job_id="job-b",
+        origin_index=20,
+        squared_total=0.0,
+        count=9,
+    )
 
     micro = aggregate_metric_records([first, second], mode=AggregationMode.MICRO)[0]
     macro = aggregate_metric_records([first, second], mode=AggregationMode.MACRO)[0]
@@ -230,16 +255,18 @@ def test_micro_rmse_uses_sufficient_statistics_not_mean_of_rmse():
 
 
 def test_aggregation_rejects_different_metric_dimensions():
-    first = _rmse_record(job_id="job-a", origin_index=10, squared_total=1.0, count=1)
-    second = MetricRecord(
-        **{
-            **first.__dict__,
-            "job_id": "job-b",
-            "request_fingerprint": "request-job-b",
-            "target_fingerprint": "target-job-b",
-            "origin": ForecastOrigin(target_start_index=20, origin_id="origin-20"),
-            "dimensions": {"feature_names": ["other"]},
-        }
+    first = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_total=1.0,
+        count=1,
+    )
+    second = _rmse_record(
+        job_id="job-b",
+        origin_index=20,
+        squared_total=1.0,
+        count=1,
+        feature_name="other",
     )
 
     with pytest.raises(ValueError, match="different metric dimensions"):
@@ -247,8 +274,18 @@ def test_aggregation_rejects_different_metric_dimensions():
 
 
 def test_evaluation_evidence_is_order_independent_and_closes_aggregate_refs():
-    first = _rmse_record(job_id="job-a", origin_index=10, squared_total=4.0, count=1)
-    second = _rmse_record(job_id="job-b", origin_index=20, squared_total=0.0, count=9)
+    first = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_total=4.0,
+        count=1,
+    )
+    second = _rmse_record(
+        job_id="job-b",
+        origin_index=20,
+        squared_total=0.0,
+        count=9,
+    )
     aggregate = aggregate_metric_records([first, second])[0]
 
     evidence_a = EvaluationEvidence(
