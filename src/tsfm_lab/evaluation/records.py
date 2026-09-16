@@ -22,6 +22,12 @@ class MetricFamily(str, Enum):
     PROTOCOL_COMPLIANCE = "protocol_compliance"
 
 
+class MetricStatus(str, Enum):
+    COMPUTED = "computed"
+    NOT_APPLICABLE = "not_applicable"
+    FAILED = "failed"
+
+
 class ReductionKind(str, Enum):
     """How sufficient statistics become a metric value during micro aggregation."""
 
@@ -81,10 +87,12 @@ class MetricRecord:
     origin: ForecastOrigin
     metric_name: str
     family: MetricFamily
-    value: float
-    total: float
+    value: float | None
+    total: float | None
     count: int
     reduction: ReductionKind
+    status: MetricStatus = MetricStatus.COMPUTED
+    reason: str | None = None
     metric_version: str = "1"
     dimensions: dict[str, Any] = field(default_factory=dict)
     record_id: str = field(init=False)
@@ -117,16 +125,21 @@ class MetricRecord:
             raise TypeError("origin must be a ForecastOrigin.")
         object.__setattr__(self, "family", MetricFamily(self.family))
         object.__setattr__(self, "reduction", ReductionKind(self.reduction))
-        if not np.isfinite(self.value):
-            raise ValueError("metric value must be finite.")
-        if not np.isfinite(self.total):
-            raise ValueError("metric total must be finite.")
-        if type(self.count) is not int or self.count < 1:
-            raise ValueError("metric count must be a positive integer.")
+        object.__setattr__(self, "status", MetricStatus(self.status))
         canonical_dimensions = _validate_dimensions(self.dimensions)
         object.__setattr__(self, "dimensions", canonical_dimensions)
 
-        if self.reduction is not ReductionKind.NONE:
+        if self.status is MetricStatus.COMPUTED:
+            if self.value is None or not np.isfinite(self.value):
+                raise ValueError("computed metric value must be finite.")
+            if self.total is None or not np.isfinite(self.total):
+                raise ValueError("computed metric total must be finite.")
+            if type(self.count) is not int or self.count < 1:
+                raise ValueError("computed metric count must be a positive integer.")
+            if self.reduction is ReductionKind.NONE:
+                raise ValueError("computed metric requires reduction semantics.")
+            if self.reason is not None:
+                raise ValueError("computed metric must not carry a failure reason.")
             expected = finalize_reduction(
                 self.reduction,
                 total=float(self.total),
@@ -136,8 +149,22 @@ class MetricRecord:
                 raise ValueError(
                     "metric value does not match its sufficient statistics/reduction."
                 )
+        else:
+            if self.value is not None or self.total is not None or self.count != 0:
+                raise ValueError(
+                    "non-computed metrics must use value=None, total=None, count=0."
+                )
+            if self.reduction is not ReductionKind.NONE:
+                raise ValueError("non-computed metrics must use reduction=none.")
+            if not isinstance(self.reason, str) or not self.reason.strip():
+                raise ValueError("non-computed metrics require a non-empty reason.")
+            object.__setattr__(self, "reason", self.reason.strip())
 
         object.__setattr__(self, "record_id", self.compute_record_id())
+
+    @property
+    def is_computed(self) -> bool:
+        return self.status is MetricStatus.COMPUTED
 
     def identity_payload(self) -> dict[str, Any]:
         return {
@@ -159,8 +186,10 @@ class MetricRecord:
             "metric_name": self.metric_name,
             "metric_version": self.metric_version,
             "family": self.family.value,
-            "value": float(self.value),
-            "total": float(self.total),
+            "status": self.status.value,
+            "reason": self.reason,
+            "value": None if self.value is None else float(self.value),
+            "total": None if self.total is None else float(self.total),
             "count": self.count,
             "reduction": self.reduction.value,
             "dimensions": self.dimensions,
