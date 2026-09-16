@@ -51,12 +51,34 @@ class ForecastWindow:
     evaluation_target: pd.DataFrame
 
     def __post_init__(self) -> None:
+        if not isinstance(self.task_fingerprint, str) or not self.task_fingerprint:
+            raise ValueError("task_fingerprint must be a non-empty string.")
         if self.history.shape != self.history_available.shape:
             raise ValueError("history and history_available must have identical shape.")
         if tuple(self.history.columns) != tuple(self.history_available.columns):
             raise ValueError("history and history_available columns must match.")
-        if self.history_available.to_numpy(dtype=bool).shape != self.history.shape:
-            raise ValueError("history_available must be boolean-compatible.")
+        if not self.history.index.equals(self.history_available.index):
+            raise ValueError("history and history_available indices must match.")
+        if not all(pd.api.types.is_bool_dtype(dtype) for dtype in self.history_available.dtypes):
+            raise TypeError("history_available columns must have boolean dtype.")
+
+        context_start, context_end = self.context_bounds
+        target_start, target_end = self.target_bounds
+        if not (0 <= context_start < context_end == self.origin.target_start_index):
+            raise ValueError("context_bounds must end exactly at the forecast origin.")
+        if not (target_start == self.origin.target_start_index < target_end):
+            raise ValueError("target_bounds must start exactly at the forecast origin.")
+
+        context_rows = context_end - context_start
+        horizon = target_end - target_start
+        if len(self.history) != context_rows:
+            raise ValueError("history row count must match context_bounds.")
+        if len(self.future_known) != horizon:
+            raise ValueError("future_known row count must match target horizon.")
+        if len(self.evaluation_target) != horizon:
+            raise ValueError("evaluation_target row count must match target horizon.")
+        if not self.future_known.index.equals(self.evaluation_target.index):
+            raise ValueError("future_known and evaluation_target indices must align.")
 
 
 def materialize_window(
