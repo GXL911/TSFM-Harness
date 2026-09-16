@@ -59,7 +59,7 @@ def _field_value(record: MetricRecord, field_name: str) -> Any:
 
 @dataclass(frozen=True)
 class AggregateRecord:
-    """One reproducible aggregation over a named set of computed MetricRecords."""
+    """One reproducible aggregation over compatible computed MetricRecords."""
 
     metric_name: str
     metric_version: str
@@ -67,8 +67,10 @@ class AggregateRecord:
     mode: AggregationMode
     source_reduction: ReductionKind
     value: float
-    total: float
-    count: int
+    numerator: float
+    normalizer: float
+    sample_count: int
+    record_count: int
     dimensions: dict[str, Any]
     group_by: tuple[str, ...]
     group_values: dict[str, Any]
@@ -88,12 +90,18 @@ class AggregateRecord:
         object.__setattr__(self, "family", MetricFamily(self.family))
         object.__setattr__(self, "mode", AggregationMode(self.mode))
         object.__setattr__(self, "source_reduction", ReductionKind(self.source_reduction))
-        if not np.isfinite(self.value) or not np.isfinite(self.total):
-            raise ValueError("aggregate value and total must be finite.")
-        if type(self.count) is not int or self.count < 1:
-            raise ValueError("aggregate count must be a positive integer.")
+        if not np.isfinite(self.value) or not np.isfinite(self.numerator):
+            raise ValueError("aggregate value and numerator must be finite.")
+        if not np.isfinite(self.normalizer) or self.normalizer <= 0.0:
+            raise ValueError("aggregate normalizer must be finite and positive.")
+        if type(self.sample_count) is not int or self.sample_count < 1:
+            raise ValueError("aggregate sample_count must be a positive integer.")
+        if type(self.record_count) is not int or self.record_count < 1:
+            raise ValueError("aggregate record_count must be a positive integer.")
         if not self.contributing_record_ids:
             raise ValueError("aggregate must contain at least one contributing record.")
+        if len(self.contributing_record_ids) != self.record_count:
+            raise ValueError("record_count must match contributing_record_ids length.")
         canonical_dimensions = json.loads(_canonical_json(self.dimensions))
         canonical_group_values = json.loads(_canonical_json(self.group_values))
         object.__setattr__(self, "dimensions", canonical_dimensions)
@@ -114,8 +122,10 @@ class AggregateRecord:
             "mode": self.mode.value,
             "source_reduction": self.source_reduction.value,
             "value": float(self.value),
-            "total": float(self.total),
-            "count": self.count,
+            "numerator": float(self.numerator),
+            "normalizer": float(self.normalizer),
+            "sample_count": self.sample_count,
+            "record_count": self.record_count,
             "dimensions": self.dimensions,
             "group_by": list(self.group_by),
             "group_values": self.group_values,
@@ -166,21 +176,29 @@ def _aggregate_group(
         if record.dimensions != first.dimensions:
             raise ValueError("cannot aggregate records with different metric dimensions.")
 
-    totals = [record.total for record in records]
+    numerators = [record.numerator for record in records]
+    normalizers = [record.normalizer for record in records]
     values = [record.value for record in records]
-    if any(total is None for total in totals) or any(value is None for value in values):
-        raise RuntimeError("computed metric record is missing numeric sufficient statistics.")
+    if (
+        any(item is None for item in numerators)
+        or any(item is None for item in normalizers)
+        or any(item is None for item in values)
+    ):
+        raise RuntimeError("computed metric record is missing sufficient statistics.")
 
+    sample_count = int(sum(record.sample_count for record in records))
     if mode is AggregationMode.MICRO:
-        if first.reduction is ReductionKind.NONE:
-            raise ValueError("micro aggregation requires reducible sufficient statistics.")
-        total = float(sum(float(item) for item in totals if item is not None))
-        count = int(sum(record.count for record in records))
-        value = finalize_reduction(first.reduction, total=total, count=count)
+        numerator = float(sum(float(item) for item in numerators if item is not None))
+        normalizer = float(sum(float(item) for item in normalizers if item is not None))
+        value = finalize_reduction(
+            first.reduction,
+            numerator=numerator,
+            normalizer=normalizer,
+        )
     else:
-        total = float(sum(float(item) for item in values if item is not None))
-        count = len(records)
-        value = total / count
+        numerator = float(sum(float(item) for item in values if item is not None))
+        normalizer = float(len(records))
+        value = numerator / normalizer
 
     return AggregateRecord(
         metric_name=first.metric_name,
@@ -189,8 +207,10 @@ def _aggregate_group(
         mode=mode,
         source_reduction=first.reduction,
         value=float(value),
-        total=total,
-        count=count,
+        numerator=numerator,
+        normalizer=normalizer,
+        sample_count=sample_count,
+        record_count=len(records),
         dimensions=first.dimensions,
         group_by=group_by,
         group_values=group_values,
