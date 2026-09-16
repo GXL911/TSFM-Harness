@@ -29,27 +29,34 @@ class MetricStatus(str, Enum):
 
 
 class ReductionKind(str, Enum):
-    """How sufficient statistics become a metric value during micro aggregation."""
+    """How additive sufficient statistics become a metric value."""
 
     MEAN = "mean"
     ROOT_MEAN = "root_mean"
+    RATIO = "ratio"
     NONE = "none"
 
 
-def finalize_reduction(kind: ReductionKind, *, total: float, count: int) -> float:
+def finalize_reduction(
+    kind: ReductionKind,
+    *,
+    numerator: float,
+    normalizer: float,
+) -> float:
     kind = ReductionKind(kind)
-    if type(count) is not int or count < 1:
-        raise ValueError("count must be a positive integer.")
-    if not np.isfinite(total):
-        raise ValueError("total must be finite.")
-    mean = total / count
-    if kind is ReductionKind.MEAN:
-        return float(mean)
+    if not np.isfinite(numerator):
+        raise ValueError("numerator must be finite.")
+    if not np.isfinite(normalizer) or normalizer <= 0.0:
+        raise ValueError("normalizer must be finite and positive.")
+
+    ratio = numerator / normalizer
+    if kind in {ReductionKind.MEAN, ReductionKind.RATIO}:
+        return float(ratio)
     if kind is ReductionKind.ROOT_MEAN:
-        if mean < 0.0:
-            raise ValueError("root_mean requires non-negative mean sufficient statistic.")
-        return float(np.sqrt(mean))
-    raise ValueError("ReductionKind.NONE cannot be finalized from total/count.")
+        if ratio < 0.0:
+            raise ValueError("root_mean requires a non-negative normalized statistic.")
+        return float(np.sqrt(ratio))
+    raise ValueError("ReductionKind.NONE cannot finalize sufficient statistics.")
 
 
 def _canonical_json(raw: dict[str, Any]) -> str:
@@ -73,7 +80,14 @@ def _validate_dimensions(raw: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class MetricRecord:
-    """One identity-rich metric fact for one committed forecast job."""
+    """One identity-rich metric fact for one committed forecast job.
+
+    Computed records retain additive sufficient statistics. ``numerator`` and
+    ``normalizer`` are the quantities that may be summed across compatible
+    origins before the metric reduction is re-applied. ``sample_count`` is
+    retained separately as evidence and must not be confused with a ratio
+    metric's mathematical denominator.
+    """
 
     run_id: str
     job_id: str
@@ -88,8 +102,9 @@ class MetricRecord:
     metric_name: str
     family: MetricFamily
     value: float | None
-    total: float | None
-    count: int
+    numerator: float | None
+    normalizer: float | None
+    sample_count: int
     reduction: ReductionKind
     status: MetricStatus = MetricStatus.COMPUTED
     reason: str | None = None
@@ -132,27 +147,39 @@ class MetricRecord:
         if self.status is MetricStatus.COMPUTED:
             if self.value is None or not np.isfinite(self.value):
                 raise ValueError("computed metric value must be finite.")
-            if self.total is None or not np.isfinite(self.total):
-                raise ValueError("computed metric total must be finite.")
-            if type(self.count) is not int or self.count < 1:
-                raise ValueError("computed metric count must be a positive integer.")
+            if self.numerator is None or not np.isfinite(self.numerator):
+                raise ValueError("computed metric numerator must be finite.")
+            if (
+                self.normalizer is None
+                or not np.isfinite(self.normalizer)
+                or self.normalizer <= 0.0
+            ):
+                raise ValueError("computed metric normalizer must be finite and positive.")
+            if type(self.sample_count) is not int or self.sample_count < 1:
+                raise ValueError("computed metric sample_count must be a positive integer.")
             if self.reduction is ReductionKind.NONE:
                 raise ValueError("computed metric requires reduction semantics.")
             if self.reason is not None:
                 raise ValueError("computed metric must not carry a failure reason.")
             expected = finalize_reduction(
                 self.reduction,
-                total=float(self.total),
-                count=self.count,
+                numerator=float(self.numerator),
+                normalizer=float(self.normalizer),
             )
             if not np.isclose(expected, self.value, rtol=1e-12, atol=1e-12):
                 raise ValueError(
                     "metric value does not match its sufficient statistics/reduction."
                 )
         else:
-            if self.value is not None or self.total is not None or self.count != 0:
+            if (
+                self.value is not None
+                or self.numerator is not None
+                or self.normalizer is not None
+                or self.sample_count != 0
+            ):
                 raise ValueError(
-                    "non-computed metrics must use value=None, total=None, count=0."
+                    "non-computed metrics must use value/numerator/normalizer=None "
+                    "and sample_count=0."
                 )
             if self.reduction is not ReductionKind.NONE:
                 raise ValueError("non-computed metrics must use reduction=none.")
@@ -189,8 +216,9 @@ class MetricRecord:
             "status": self.status.value,
             "reason": self.reason,
             "value": None if self.value is None else float(self.value),
-            "total": None if self.total is None else float(self.total),
-            "count": self.count,
+            "numerator": None if self.numerator is None else float(self.numerator),
+            "normalizer": None if self.normalizer is None else float(self.normalizer),
+            "sample_count": self.sample_count,
             "reduction": self.reduction.value,
             "dimensions": self.dimensions,
         }
