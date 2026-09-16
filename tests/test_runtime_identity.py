@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 import pytest
 
@@ -5,6 +7,7 @@ from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.runtime.events import RunEvent, RunEventType
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
 from tsfm_lab.runtime.state import RunState, apply_event
+from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.origin import ForecastOrigin
 
 
@@ -146,3 +149,32 @@ def test_job_scheduled_rejects_noncanonical_request_path():
 
     with pytest.raises(ValueError, match="request_relative_path"):
         apply_event(state, event)
+
+
+def test_persisted_request_corruption_fails_closed(tmp_path):
+    job = _job()
+    store = FileRunStore(tmp_path / "runs")
+    store.start_run(job.run_id)
+    store.schedule_job(job)
+
+    request_path = tmp_path / "runs" / job.run_id / "requests" / f"{job.job_id}.json"
+    raw = json.loads(request_path.read_text(encoding="utf-8"))
+    raw["history"]["values"][0][0] = 999.0
+    request_path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="fingerprint"):
+        store.load_request(job.run_id, job.job_id)
+
+
+def test_event_stream_gap_fails_closed(tmp_path):
+    job = _job()
+    store = FileRunStore(tmp_path / "runs")
+    store.start_run(job.run_id)
+    store.schedule_job(job)
+
+    events_dir = tmp_path / "runs" / job.run_id / "events"
+    second_event = events_dir / "000000000002.json"
+    second_event.rename(events_dir / "000000000003.json")
+
+    with pytest.raises(RuntimeError, match="not contiguous"):
+        store.read_events(job.run_id)
