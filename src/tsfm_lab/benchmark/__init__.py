@@ -1,1 +1,55 @@
-"""Benchmark utilities for TSFM-Harness."""
+"""Benchmark control-plane and legacy reference utilities for TSFM-Harness."""
+
+from tsfm_lab.benchmark.control import (
+    BenchmarkCaseSpec,
+    BenchmarkSpec,
+    ExperimentCell,
+    ExperimentPlan,
+    ExperimentSpec,
+    SystemUnderTestSpec,
+    materialize_experiment_plan,
+    rolling_origin_protocol_fingerprint,
+    rolling_origin_protocol_payload,
+)
+from tsfm_lab.benchmark.governance import (
+    AcceptancePolicy,
+    AcceptanceReport,
+    AcceptanceStatus,
+    CellObservation,
+    CellResolution,
+    CellResolutionStatus,
+    ComparisonSet,
+    ExperimentEvidence,
+    VerificationEvidenceRef,
+    build_comparison_set,
+    comparison_metric_rows,
+    evaluate_acceptance,
+    resolve_experiment_evidence,
+)
+from tsfm_lab.benchmark.store import FileBenchmarkStore
+
+__all__ = [
+    "AcceptancePolicy",
+    "AcceptanceReport",
+    "AcceptanceStatus",
+    "BenchmarkCaseSpec",
+    "BenchmarkSpec",
+    "CellObservation",
+    "CellResolution",
+    "CellResolutionStatus",
+    "ComparisonSet",
+    "ExperimentCell",
+    "ExperimentEvidence",
+    "ExperimentPlan",
+    "ExperimentSpec",
+    "FileBenchmarkStore",
+    "SystemUnderTestSpec",
+    "VerificationEvidenceRef",
+    "build_comparison_set",
+    "comparison_metric_rows",
+    "evaluate_acceptance",
+    "materialize_experiment_plan",
+    "resolve_experiment_evidence",
+    "rolling_origin_protocol_fingerprint",
+    "rolling_origin_protocol_payload",
+]
