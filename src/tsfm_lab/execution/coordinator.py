@@ -8,6 +8,7 @@ from tsfm_lab.evaluation.artifacts import forecast_result_artifact_bytes
 from tsfm_lab.execution.contracts import (
     CancellationToken,
     ExecutionContext,
+    ExecutionPersistenceError,
     ExecutionProtocolError,
     ExecutionResult,
 )
@@ -145,8 +146,11 @@ class ExecutionCoordinator:
                         error_type=type(exc).__name__,
                         message=str(exc),
                     )
-                except Exception:
-                    pass
+                except Exception as persistence_exc:
+                    raise ExecutionPersistenceError(
+                        "execution failed and JobFailed could not be durably persisted; "
+                        f"original={type(exc).__name__}: {exc}"
+                    ) from persistence_exc
             raise
 
     def execute_plan_cell(
