@@ -5,6 +5,7 @@ from tsfm_lab.benchmark import (
     AcceptancePolicy,
     BenchmarkCaseSpec,
     BenchmarkSpec,
+    ComparisonMember,
     ComparisonSet,
     ExperimentSpec,
     FileBenchmarkStore,
@@ -67,22 +68,33 @@ def _objects():
     )
     plan = materialize_experiment_plan(experiment, {"store-case": dataset})
     evidence = resolve_experiment_evidence(plan, {})
-    report = evaluate_acceptance(plan, evidence, AcceptancePolicy())
+    policy = AcceptancePolicy()
+    report = evaluate_acceptance(plan, evidence, policy)
     comparison = ComparisonSet(
         benchmark_fingerprint=benchmark.fingerprint(),
-        experiment_evidence_ids=("a" * 64, "b" * 64),
+        members=(
+            ComparisonMember(
+                experiment_evidence_id="a" * 64,
+                acceptance_report_id="c" * 64,
+            ),
+            ComparisonMember(
+                experiment_evidence_id="b" * 64,
+                acceptance_report_id="d" * 64,
+            ),
+        ),
     )
-    return benchmark, experiment, plan, evidence, report, comparison
+    return benchmark, experiment, plan, evidence, policy, report, comparison
 
 
 def test_file_benchmark_store_persists_control_plane_truth_idempotently(tmp_path):
-    benchmark, experiment, plan, evidence, report, comparison = _objects()
+    benchmark, experiment, plan, evidence, policy, report, comparison = _objects()
     store = FileBenchmarkStore(tmp_path / "benchmark-truth")
 
     benchmark_id = store.persist_benchmark(benchmark)
     experiment_id = store.persist_experiment(experiment)
     plan_id = store.persist_plan(plan)
     evidence_id = store.persist_evidence(evidence)
+    policy_id = store.persist_acceptance_policy(policy)
     report_id = store.persist_acceptance(report)
     comparison_id = store.persist_comparison(comparison)
 
@@ -90,16 +102,20 @@ def test_file_benchmark_store_persists_control_plane_truth_idempotently(tmp_path
     assert experiment_id == experiment.fingerprint()
     assert plan_id == plan.plan_fingerprint
     assert evidence_id == evidence.evidence_id
+    assert policy_id == policy.fingerprint()
     assert report_id == report.report_id
     assert comparison_id == comparison.comparison_id
 
     assert store.persist_plan(plan) == plan_id
+    assert store.persist_acceptance_policy(policy) == policy_id
     assert store.read_bytes("plans", plan_id)
     assert store.read_bytes("evidence", evidence_id) == evidence.to_bytes()
+    assert store.read_bytes("acceptance-policies", policy_id) == policy.to_bytes()
+    assert store.read_bytes("comparisons", comparison_id) == comparison.to_bytes()
 
 
 def test_file_benchmark_store_fails_closed_on_corruption(tmp_path):
-    _, _, plan, _, _, _ = _objects()
+    _, _, plan, _, _, _, _ = _objects()
     store = FileBenchmarkStore(tmp_path / "benchmark-truth")
     plan_id = store.persist_plan(plan)
     path = tmp_path / "benchmark-truth" / "plans" / f"{plan_id}.json"
