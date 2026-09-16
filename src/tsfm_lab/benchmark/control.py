@@ -1,0 +1,395 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+from tsfm_lab.data.dataset import ForecastDataset
+from tsfm_lab.evaluation.plan import EvaluationPlan
+from tsfm_lab.protocol.request import ForecastRequest
+from tsfm_lab.protocol.rolling import RollingOriginProtocol
+from tsfm_lab.protocol.runtime import iter_requests
+from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
+from tsfm_lab.tasks.spec import ForecastTaskSpec
+
+
+def _canonical_json(raw: dict[str, Any]) -> str:
+    try:
+        return json.dumps(
+            raw,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise TypeError("benchmark identity must contain canonical JSON values.") from exc
+
+
+def _fingerprint(raw: dict[str, Any]) -> str:
+    return hashlib.sha256(_canonical_json(raw).encode("utf-8")).hexdigest()
+
+
+def rolling_origin_protocol_payload(protocol: RollingOriginProtocol) -> dict[str, Any]:
+    """Return the canonical V0.9 rolling-origin protocol identity payload."""
+
+    if not isinstance(protocol, RollingOriginProtocol):
+        raise TypeError("protocol must be a RollingOriginProtocol.")
+    return {
+        "kind": "rolling_origin",
+        "stride": protocol.stride,
+        "first_target_start_index": protocol.first_target_start_index,
+        "num_origins": protocol.num_origins,
+    }
+
+
+def rolling_origin_protocol_fingerprint(protocol: RollingOriginProtocol) -> str:
+    return _fingerprint(rolling_origin_protocol_payload(protocol))
+
+
+@dataclass(frozen=True)
+class BenchmarkCaseSpec:
+    """One model-independent forecasting case with fixed protocol/evaluation semantics."""
+
+    case_id: str
+    task: ForecastTaskSpec
+    protocol: RollingOriginProtocol
+    evaluation_plan: EvaluationPlan
+    required_metric_spec_fingerprints: tuple[str, ...] = ()
+    optional_metric_spec_fingerprints: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.case_id, str) or not self.case_id.strip():
+            raise ValueError("case_id must be a non-empty string.")
+        object.__setattr__(self, "case_id", self.case_id.strip())
+        if not isinstance(self.task, ForecastTaskSpec):
+            raise TypeError("task must be a ForecastTaskSpec.")
+        if not isinstance(self.protocol, RollingOriginProtocol):
+            raise TypeError("protocol must be a RollingOriginProtocol.")
+        if not isinstance(self.evaluation_plan, EvaluationPlan):
+            raise TypeError("evaluation_plan must be an EvaluationPlan.")
+
+        plan_fingerprints = tuple(
+            metric.fingerprint() for metric in self.evaluation_plan.metrics
+        )
+        required = self.required_metric_spec_fingerprints or plan_fingerprints
+        optional = self.optional_metric_spec_fingerprints
+        if len(required) != len(set(required)) or len(optional) != len(set(optional)):
+            raise ValueError("required/optional metric fingerprints must be unique.")
+        overlap = set(required) & set(optional)
+        if overlap:
+            raise ValueError("required and optional metric specs must not overlap.")
+        unknown = (set(required) | set(optional)) - set(plan_fingerprints)
+        if unknown:
+            raise ValueError(
+                "benchmark case references metric specs outside evaluation plan: "
+                f"{sorted(unknown)}."
+            )
+        object.__setattr__(self, "required_metric_spec_fingerprints", tuple(required))
+        object.__setattr__(self, "optional_metric_spec_fingerprints", tuple(optional))
+
+        if not isinstance(self.tags, tuple) or not all(
+            isinstance(tag, str) and tag.strip() for tag in self.tags
+        ):
+            raise TypeError("tags must be a tuple of non-empty strings.")
+        object.__setattr__(self, "tags", tuple(tag.strip() for tag in self.tags))
+
+    @property
+    def protocol_fingerprint(self) -> str:
+        return rolling_origin_protocol_fingerprint(self.protocol)
+
+    @property
+    def evaluation_plan_fingerprint(self) -> str:
+        return self.evaluation_plan.fingerprint()
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "task": self.task.to_dict(),
+            "task_fingerprint": self.task.fingerprint(),
+            "protocol": rolling_origin_protocol_payload(self.protocol),
+            "protocol_fingerprint": self.protocol_fingerprint,
+            "evaluation_plan": self.evaluation_plan.identity_payload(),
+            "evaluation_plan_fingerprint": self.evaluation_plan_fingerprint,
+            "required_metric_spec_fingerprints": list(
+                self.required_metric_spec_fingerprints
+            ),
+            "optional_metric_spec_fingerprints": list(
+                self.optional_metric_spec_fingerprints
+            ),
+        }
+
+    def fingerprint(self) -> str:
+        return _fingerprint(self.identity_payload())
+
+
+@dataclass(frozen=True)
+class BenchmarkSpec:
+    """Deterministic model-independent benchmark definition."""
+
+    benchmark_id: str
+    benchmark_version: str
+    cases: tuple[BenchmarkCaseSpec, ...]
+
+    def __post_init__(self) -> None:
+        for label, value in (
+            ("benchmark_id", self.benchmark_id),
+            ("benchmark_version", self.benchmark_version),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{label} must be a non-empty string.")
+            object.__setattr__(self, label, value.strip())
+        if not isinstance(self.cases, tuple) or not self.cases:
+            raise ValueError("cases must be a non-empty tuple.")
+        if not all(isinstance(case, BenchmarkCaseSpec) for case in self.cases):
+            raise TypeError("cases must contain only BenchmarkCaseSpec objects.")
+        case_ids = [case.case_id for case in self.cases]
+        if len(case_ids) != len(set(case_ids)):
+            raise ValueError("benchmark case_id values must be unique.")
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "benchmark_version": self.benchmark_version,
+            "cases": [
+                {"case_id": case.case_id, **case.identity_payload()}
+                for case in self.cases
+            ],
+        }
+
+    def fingerprint(self) -> str:
+        return _fingerprint(self.identity_payload())
+
+    def case_by_id(self, case_id: str) -> BenchmarkCaseSpec:
+        for case in self.cases:
+            if case.case_id == case_id:
+                return case
+        raise KeyError(case_id)
+
+
+@dataclass(frozen=True)
+class SystemUnderTestSpec:
+    """Candidate forecasting system identity, separate from benchmark identity."""
+
+    sut_id: str
+    model_route: ModelRoute
+    runtime_policy: RuntimePolicy = field(default_factory=RuntimePolicy)
+    display_name: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sut_id, str) or not self.sut_id.strip():
+            raise ValueError("sut_id must be a non-empty string.")
+        object.__setattr__(self, "sut_id", self.sut_id.strip())
+        if not isinstance(self.model_route, ModelRoute):
+            raise TypeError("model_route must be a ModelRoute.")
+        if not isinstance(self.runtime_policy, RuntimePolicy):
+            raise TypeError("runtime_policy must be a RuntimePolicy.")
+        if self.display_name is not None:
+            if not isinstance(self.display_name, str) or not self.display_name.strip():
+                raise ValueError("display_name must be None or a non-empty string.")
+            object.__setattr__(self, "display_name", self.display_name.strip())
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "model_route": self.model_route.to_dict(),
+            "model_route_fingerprint": self.model_route.fingerprint(),
+            "runtime_policy": self.runtime_policy.to_dict(),
+            "runtime_policy_fingerprint": self.runtime_policy.fingerprint(),
+        }
+
+    def fingerprint(self) -> str:
+        return _fingerprint(self.identity_payload())
+
+
+@dataclass(frozen=True)
+class ExperimentSpec:
+    """Bind one benchmark to a declared set of candidate systems."""
+
+    benchmark: BenchmarkSpec
+    suts: tuple[SystemUnderTestSpec, ...]
+    repetitions: int = 1
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.benchmark, BenchmarkSpec):
+            raise TypeError("benchmark must be a BenchmarkSpec.")
+        if not isinstance(self.suts, tuple) or not self.suts:
+            raise ValueError("suts must be a non-empty tuple.")
+        if not all(isinstance(sut, SystemUnderTestSpec) for sut in self.suts):
+            raise TypeError("suts must contain only SystemUnderTestSpec objects.")
+        sut_ids = [sut.sut_id for sut in self.suts]
+        if len(sut_ids) != len(set(sut_ids)):
+            raise ValueError("sut_id values must be unique.")
+        if type(self.repetitions) is not int or self.repetitions < 1:
+            raise ValueError("repetitions must be a positive integer.")
+        if self.repetitions != 1:
+            raise ValueError(
+                "V0.12 forbids implicit identical repetitions; encode any seed/config "
+                "that changes execution semantics in request/model-route/runtime-policy identity."
+            )
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "benchmark_fingerprint": self.benchmark.fingerprint(),
+            "suts": [
+                {"sut_id": sut.sut_id, "sut_fingerprint": sut.fingerprint()}
+                for sut in self.suts
+            ],
+            "repetitions": self.repetitions,
+        }
+
+    def fingerprint(self) -> str:
+        return _fingerprint(self.identity_payload())
+
+
+@dataclass(frozen=True)
+class ExperimentCell:
+    """One exact expected semantic job in an experiment matrix."""
+
+    cell_id: str
+    benchmark_case_id: str
+    benchmark_case_fingerprint: str
+    sut_id: str
+    sut_fingerprint: str
+    repetition_id: int
+    task_fingerprint: str
+    request_fingerprint: str
+    model_route_fingerprint: str
+    runtime_policy_fingerprint: str
+    series_key: tuple[str, ...]
+    origin_target_start_index: int
+    origin_timestamp: str | None
+    expected_job_id: str
+    request: ForecastRequest = field(repr=False, compare=False)
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "benchmark_case_id": self.benchmark_case_id,
+            "benchmark_case_fingerprint": self.benchmark_case_fingerprint,
+            "sut_id": self.sut_id,
+            "sut_fingerprint": self.sut_fingerprint,
+            "repetition_id": self.repetition_id,
+            "task_fingerprint": self.task_fingerprint,
+            "request_fingerprint": self.request_fingerprint,
+            "model_route_fingerprint": self.model_route_fingerprint,
+            "runtime_policy_fingerprint": self.runtime_policy_fingerprint,
+            "series_key": list(self.series_key),
+            "origin_target_start_index": self.origin_target_start_index,
+            "origin_timestamp": self.origin_timestamp,
+            "expected_job_id": self.expected_job_id,
+        }
+
+
+@dataclass(frozen=True)
+class ExperimentPlan:
+    """Immutable expected experiment matrix materialized before execution."""
+
+    experiment: ExperimentSpec
+    cells: tuple[ExperimentCell, ...]
+    plan_fingerprint: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.experiment, ExperimentSpec):
+            raise TypeError("experiment must be an ExperimentSpec.")
+        if not isinstance(self.cells, tuple) or not self.cells:
+            raise ValueError("cells must be a non-empty tuple.")
+        if not all(isinstance(cell, ExperimentCell) for cell in self.cells):
+            raise TypeError("cells must contain only ExperimentCell objects.")
+        cell_ids = [cell.cell_id for cell in self.cells]
+        if len(cell_ids) != len(set(cell_ids)):
+            raise ValueError("experiment cell identities must be unique.")
+        object.__setattr__(self, "plan_fingerprint", self.compute_fingerprint())
+
+    @property
+    def benchmark_fingerprint(self) -> str:
+        return self.experiment.benchmark.fingerprint()
+
+    @property
+    def experiment_fingerprint(self) -> str:
+        return self.experiment.fingerprint()
+
+    def identity_payload(self) -> dict[str, Any]:
+        return {
+            "benchmark_fingerprint": self.benchmark_fingerprint,
+            "experiment_fingerprint": self.experiment_fingerprint,
+            "cells": [cell.identity_payload() for cell in self.cells],
+        }
+
+    def compute_fingerprint(self) -> str:
+        return _fingerprint(self.identity_payload())
+
+    def cell_by_id(self, cell_id: str) -> ExperimentCell:
+        for cell in self.cells:
+            if cell.cell_id == cell_id:
+                return cell
+        raise KeyError(cell_id)
+
+
+def materialize_experiment_plan(
+    experiment: ExperimentSpec,
+    datasets_by_case_id: dict[str, ForecastDataset],
+) -> ExperimentPlan:
+    """Materialize the complete expected request/job matrix before execution."""
+
+    if not isinstance(experiment, ExperimentSpec):
+        raise TypeError("experiment must be an ExperimentSpec.")
+    expected_case_ids = {case.case_id for case in experiment.benchmark.cases}
+    if set(datasets_by_case_id) != expected_case_ids:
+        raise ValueError(
+            "datasets_by_case_id must exactly cover benchmark cases; "
+            f"expected={sorted(expected_case_ids)}, got={sorted(datasets_by_case_id)}."
+        )
+
+    cells: list[ExperimentCell] = []
+    for case in experiment.benchmark.cases:
+        dataset = datasets_by_case_id[case.case_id]
+        if not isinstance(dataset, ForecastDataset):
+            raise TypeError("datasets_by_case_id values must be ForecastDataset objects.")
+        requests = tuple(iter_requests(dataset, case.task, case.protocol))
+        if not requests:
+            raise ValueError(f"benchmark case {case.case_id!r} materialized no requests.")
+        for request in requests:
+            for sut in experiment.suts:
+                job = ForecastJob(
+                    run_id="v0.12-plan",
+                    request=request,
+                    model_route=sut.model_route,
+                    runtime_policy=sut.runtime_policy,
+                )
+                payload = {
+                    "benchmark_case_fingerprint": case.fingerprint(),
+                    "sut_fingerprint": sut.fingerprint(),
+                    "repetition_id": 1,
+                    "request_fingerprint": job.request_fingerprint,
+                    "expected_job_id": job.job_id,
+                }
+                cell_id = _fingerprint(payload)
+                cells.append(
+                    ExperimentCell(
+                        cell_id=cell_id,
+                        benchmark_case_id=case.case_id,
+                        benchmark_case_fingerprint=case.fingerprint(),
+                        sut_id=sut.sut_id,
+                        sut_fingerprint=sut.fingerprint(),
+                        repetition_id=1,
+                        task_fingerprint=request.task_fingerprint,
+                        request_fingerprint=job.request_fingerprint,
+                        model_route_fingerprint=sut.model_route.fingerprint(),
+                        runtime_policy_fingerprint=sut.runtime_policy.fingerprint(),
+                        series_key=tuple(str(value) for value in request.series_key),
+                        origin_target_start_index=request.origin.target_start_index,
+                        origin_timestamp=request.origin.timestamp,
+                        expected_job_id=job.job_id,
+                        request=request,
+                    )
+                )
+
+    cells.sort(
+        key=lambda cell: (
+            cell.benchmark_case_id,
+            cell.origin_target_start_index,
+            cell.series_key,
+            cell.sut_id,
+            cell.cell_id,
+        )
+    )
+    return ExperimentPlan(experiment=experiment, cells=tuple(cells))
