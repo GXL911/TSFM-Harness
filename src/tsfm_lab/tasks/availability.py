@@ -50,9 +50,11 @@ class FeatureAvailabilityRule:
                 raise ValueError("static features cannot have a publication lag.")
             if self.max_future_steps is not None:
                 raise ValueError("static features must use max_future_steps=None.")
-        elif self.kind is FeatureAvailabilityKind.KNOWN_FUTURE:
-            if self.max_future_steps == 0:
-                raise ValueError("known_future features must expose at least one future step.")
+        elif (
+            self.kind is FeatureAvailabilityKind.KNOWN_FUTURE
+            and self.max_future_steps == 0
+        ):
+            raise ValueError("known_future features must expose at least one future step.")
 
 
 @dataclass(frozen=True)
@@ -83,9 +85,12 @@ class InformationAvailabilityContract:
             raise ValueError("horizon must be a positive integer.")
 
         for rule in self.rules:
-            if rule.kind is FeatureAvailabilityKind.KNOWN_FUTURE:
-                if rule.max_future_steps is not None and rule.max_future_steps < horizon:
-                    raise ValueError(
-                        f"known_future feature {rule.feature!r} exposes only "
-                        f"{rule.max_future_steps} future steps, shorter than horizon={horizon}."
-                    )
+            if (
+                rule.kind is FeatureAvailabilityKind.KNOWN_FUTURE
+                and rule.max_future_steps is not None
+                and rule.max_future_steps < horizon
+            ):
+                raise ValueError(
+                    f"known_future feature {rule.feature!r} exposes only "
+                    f"{rule.max_future_steps} future steps, shorter than horizon={horizon}."
+                )
