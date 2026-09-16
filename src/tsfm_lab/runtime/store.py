@@ -215,6 +215,19 @@ class FileRunStore:
         digest = forecast_request_fingerprint(request)
         if digest != job.request_fingerprint:
             raise RuntimeError("persisted request fingerprint does not match scheduled job.")
+
+        scheduled_origin = job.schedule_payload["origin"]
+        request_origin = {
+            "target_start_index": request.origin.target_start_index,
+            "timestamp": request.origin.timestamp,
+            "origin_id": request.origin.origin_id,
+        }
+        if request.task_fingerprint != job.task_fingerprint:
+            raise RuntimeError("persisted request task does not match scheduled job.")
+        if list(request.series_key) != job.schedule_payload["series_key"]:
+            raise RuntimeError("persisted request series_key does not match scheduled job.")
+        if request_origin != scheduled_origin:
+            raise RuntimeError("persisted request origin does not match scheduled job.")
         return request
 
     def schedule_job(self, job: ForecastJob) -> RunEvent:
