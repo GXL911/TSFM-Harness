@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pandas as pd
-
 from tsfm_lab.tasks.dataset import DatasetSpec
 
 
@@ -40,8 +39,8 @@ class ForecastDataset:
         if missing:
             raise ValueError(f"frame is missing required columns: {missing}.")
 
-        # Own a shallow schema-preserving copy so caller column insertion or
-        # deletion cannot mutate the canonical runtime object by alias.
+        # Own a schema-preserving copy so caller mutation cannot alter the
+        # canonical runtime object through the original DataFrame reference.
         self.frame = self.frame.copy()
 
         for key in self.series_keys():
