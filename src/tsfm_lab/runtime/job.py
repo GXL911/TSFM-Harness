@@ -49,7 +49,7 @@ class ModelRoute:
         except json.JSONDecodeError as exc:
             raise ValueError("adapter_kwargs_json must contain valid JSON.") from exc
         if not isinstance(kwargs, dict):
-            raise ValueError("adapter_kwargs_json must encode a JSON object.")
+            raise TypeError("adapter_kwargs_json must encode a JSON object.")
         object.__setattr__(self, "adapter_kwargs_json", _canonical_config(kwargs))
 
     @classmethod
@@ -98,7 +98,7 @@ class RuntimePolicy:
         except json.JSONDecodeError as exc:
             raise ValueError("settings_json must contain valid JSON.") from exc
         if not isinstance(settings, dict):
-            raise ValueError("settings_json must encode a JSON object.")
+            raise TypeError("settings_json must encode a JSON object.")
         object.__setattr__(self, "settings_json", _canonical_config(settings))
 
     @classmethod
