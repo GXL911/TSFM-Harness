@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from tsfm_lab.data.dataset import ForecastDataset, SeriesKey
+from tsfm_lab.tasks.availability import FeatureAvailabilityKind
+from tsfm_lab.tasks.origin import ForecastOrigin
+from tsfm_lab.tasks.spec import ForecastTaskSpec
+
+
+def _require_numeric_finite(frame: pd.DataFrame, *, label: str) -> None:
+    if frame.empty and len(frame.columns) > 0:
+        raise ValueError(f"{label} must contain at least one row.")
+    for column in frame.columns:
+        values = pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=np.float64)
+        if not np.isfinite(values).all():
+            raise ValueError(f"{label}.{column} contains non-numeric, NaN, or Inf values.")
+
+
+@dataclass
+class ForecastWindow:
+    """Canonical materialization of one task at one forecast origin.
+
+    ``history`` contains time-varying model-side fields aligned to the context
+    interval. Cells that are not legally observable at the origin are masked to
+    NaN and marked ``False`` in ``history_available``. ``evaluation_target`` is
+    retained only for scoring and must never be copied into a ForecastRequest.
+    """
+
+    task_fingerprint: str
+    origin: ForecastOrigin
+    series_key: SeriesKey
+    context_bounds: tuple[int, int]
+    target_bounds: tuple[int, int]
+    history: pd.DataFrame
+    history_available: pd.DataFrame
+    future_known: pd.DataFrame
+    static_features: dict[str, object]
+    evaluation_target: pd.DataFrame
+
+    def __post_init__(self) -> None:
+        if self.history.shape != self.history_available.shape:
+            raise ValueError("history and history_available must have identical shape.")
+        if tuple(self.history.columns) != tuple(self.history_available.columns):
+            raise ValueError("history and history_available columns must match.")
+        if self.history_available.to_numpy(dtype=bool).shape != self.history.shape:
+            raise ValueError("history_available must be boolean-compatible.")
+
+
+def materialize_window(
+    dataset: ForecastDataset,
+    task: ForecastTaskSpec,
+    origin: ForecastOrigin,
+    *,
+    series_key: SeriesKey = (),
+) -> ForecastWindow:
+    """Materialize one leakage-safe canonical evaluation window."""
+
+    if not isinstance(dataset, ForecastDataset):
+        raise TypeError("dataset must be a ForecastDataset.")
+    if not isinstance(task, ForecastTaskSpec):
+        raise TypeError("task must be a ForecastTaskSpec.")
+    if dataset.spec != task.dataset:
+        raise ValueError("dataset.spec must exactly match task.dataset.")
+
+    series = dataset.series_frame(series_key)
+    total_length = len(series)
+    task.validate_origin(origin, total_length=total_length)
+
+    context_start, context_end = origin.context_bounds(task.context_length)
+    target_start, target_end = origin.target_bounds(task.horizon)
+
+    dynamic_columns = list(task.dataset.feature_columns)
+    history_source = series.iloc[context_start:context_end].loc[:, dynamic_columns].copy()
+    target = series.iloc[target_start:target_end].loc[:, list(task.dataset.target_columns)].copy()
+    future_known = series.iloc[target_start:target_end].loc[
+        :, list(task.dataset.future_covariates)
+    ].copy()
+
+    _require_numeric_finite(history_source, label="history")
+    _require_numeric_finite(target, label="evaluation_target")
+    if task.dataset.future_covariates:
+        _require_numeric_finite(future_known, label="future_known")
+
+    history = history_source.copy()
+    available = pd.DataFrame(True, index=history.index, columns=history.columns, dtype=bool)
+
+    for column in dynamic_columns:
+        rule = task.availability.rule_for(column)
+        if rule.kind is FeatureAvailabilityKind.STATIC:
+            raise ValueError(f"dynamic column {column!r} cannot use STATIC availability.")
+        lag = rule.publication_lag_steps
+        if lag > 0:
+            unavailable_rows = min(lag, len(history))
+            unavailable_index = history.index[-unavailable_rows:]
+            available.loc[unavailable_index, column] = False
+            history.loc[unavailable_index, column] = np.nan
+
+    return ForecastWindow(
+        task_fingerprint=task.fingerprint(),
+        origin=origin,
+        series_key=series_key,
+        context_bounds=(context_start, context_end),
+        target_bounds=(target_start, target_end),
+        history=history,
+        history_available=available,
+        future_known=future_known,
+        static_features=dataset.static_values(series_key),
+        evaluation_target=target,
+    )
