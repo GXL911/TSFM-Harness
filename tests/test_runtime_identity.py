@@ -4,8 +4,14 @@ import pandas as pd
 import pytest
 
 from tsfm_lab.protocol.request import ForecastRequest
+from tsfm_lab.runtime.codec import canonical_request_json
 from tsfm_lab.runtime.events import RunEvent, RunEventType
-from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
+from tsfm_lab.runtime.job import (
+    ForecastJob,
+    ModelRoute,
+    RuntimePolicy,
+    semantic_job_id_from_schedule_payload,
+)
 from tsfm_lab.runtime.state import RunState, apply_event
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.origin import ForecastOrigin
@@ -178,3 +184,27 @@ def test_event_stream_gap_fails_closed(tmp_path):
 
     with pytest.raises(RuntimeError, match="not contiguous"):
         store.read_events(job.run_id)
+
+
+def test_request_bytes_must_match_scheduled_task_semantics(tmp_path):
+    job = _job()
+    store = FileRunStore(tmp_path / "runs")
+    store.start_run(job.run_id)
+
+    payload = job.schedule_payload()
+    payload["task_fingerprint"] = "different-task-fingerprint"
+    mismatched_job_id = semantic_job_id_from_schedule_payload(payload)
+    payload["request_relative_path"] = f"requests/{mismatched_job_id}.json"
+    store.append_event(
+        job.run_id,
+        RunEventType.JOB_SCHEDULED,
+        job_id=mismatched_job_id,
+        payload=payload,
+    )
+
+    request_path = tmp_path / "runs" / job.run_id / "requests" / f"{mismatched_job_id}.json"
+    request_path.parent.mkdir(parents=True, exist_ok=True)
+    request_path.write_text(canonical_request_json(job.request) + "\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="task does not match"):
+        store.load_request(job.run_id, mismatched_job_id)
