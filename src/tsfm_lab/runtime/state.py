@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any
 
 from tsfm_lab.runtime.events import RunEvent, RunEventType
+from tsfm_lab.runtime.job import validate_scheduled_job_identity
 
 
 class RunStatus(str, Enum):
@@ -139,10 +140,16 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
             {
                 "task_fingerprint",
                 "request_fingerprint",
+                "series_key",
+                "origin",
                 "model_route_fingerprint",
                 "runtime_policy_fingerprint",
+                "model_route",
+                "runtime_policy",
+                "request_relative_path",
             },
         )
+        validate_scheduled_job_identity(job_id, event.payload)
         state.jobs[job_id] = JobState(
             job_id=job_id,
             status=JobStatus.PENDING,
