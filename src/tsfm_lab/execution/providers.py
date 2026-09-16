@@ -162,8 +162,10 @@ class PythonSubprocessProvider(ExecutionProvider):
             "job_id": job.job_id,
             "request_fingerprint": job.request_fingerprint,
             "model_route_fingerprint": job.model_route.fingerprint(),
+            "runtime_policy_fingerprint": job.runtime_policy.fingerprint(),
             "request": forecast_request_to_dict(job.request),
             "model_route": job.model_route.to_dict(),
+            "runtime_policy": job.runtime_policy.to_dict(),
         }
 
     def execute(self, job: ForecastJob, context: ExecutionContext) -> ExecutionResult:
@@ -272,6 +274,16 @@ class PythonSubprocessProvider(ExecutionProvider):
                 raise ExecutionProtocolError(
                     "subprocess worker metadata must be a JSON object."
                 )
+            for field_name, expected in (
+                ("job_id", job.job_id),
+                ("request_fingerprint", job.request_fingerprint),
+                ("model_route_fingerprint", job.model_route.fingerprint()),
+                ("runtime_policy_fingerprint", job.runtime_policy.fingerprint()),
+            ):
+                if child_metadata.get(field_name) != expected:
+                    raise ExecutionProtocolError(
+                        f"subprocess worker metadata mismatch for {field_name}."
+                    )
 
         elapsed = time.monotonic() - started
         return ExecutionResult.build(
