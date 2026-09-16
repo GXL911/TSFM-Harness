@@ -131,6 +131,8 @@ def _terminate_process(process: subprocess.Popen[bytes]) -> None:
 class PythonSubprocessProvider(ExecutionProvider):
     """Execute one ForecastJob in a separate Python worker process."""
 
+    _CAPABILITIES = ("hard_timeout", "hard_cancellation", "process_isolation")
+
     def __init__(
         self,
         *,
@@ -149,7 +151,7 @@ class PythonSubprocessProvider(ExecutionProvider):
             provider_name="python_subprocess",
             provider_kind=ProviderKind.PYTHON_SUBPROCESS,
             python_executable=executable,
-            capabilities=("hard_timeout", "hard_cancellation", "process_isolation"),
+            capabilities=self._CAPABILITIES,
         )
 
     @property
@@ -167,6 +169,36 @@ class PythonSubprocessProvider(ExecutionProvider):
             "model_route": job.model_route.to_dict(),
             "runtime_policy": job.runtime_policy.to_dict(),
         }
+
+    def _actual_descriptor(self, child_metadata: dict[str, object]) -> ProviderDescriptor:
+        required = (
+            "python_executable",
+            "python_version",
+            "platform",
+            "harness_version",
+        )
+        values: dict[str, str] = {}
+        for field_name in required:
+            value = child_metadata.get(field_name)
+            if not isinstance(value, str) or not value:
+                raise ExecutionProtocolError(
+                    f"subprocess worker metadata requires non-empty {field_name}."
+                )
+            values[field_name] = value
+        return ProviderDescriptor(
+            provider_name="python_subprocess",
+            provider_kind=ProviderKind.PYTHON_SUBPROCESS,
+            python_executable=values["python_executable"],
+            python_version=values["python_version"],
+            platform=values["platform"],
+            harness_version=values["harness_version"],
+            capabilities=self._CAPABILITIES,
+            metadata_json=json.dumps(
+                {"configured_python_executable": self.python_executable},
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+        )
 
     def execute(self, job: ForecastJob, context: ExecutionContext) -> ExecutionResult:
         if not isinstance(job, ForecastJob):
@@ -284,11 +316,12 @@ class PythonSubprocessProvider(ExecutionProvider):
                     raise ExecutionProtocolError(
                         f"subprocess worker metadata mismatch for {field_name}."
                     )
+            actual_descriptor = self._actual_descriptor(child_metadata)
 
         elapsed = time.monotonic() - started
         return ExecutionResult.build(
             forecast=forecast,
-            provider=self.descriptor,
+            provider=actual_descriptor,
             attempt=context.attempt,
             started_at_utc=started_at,
             finished_at_utc=_utc_now(),
