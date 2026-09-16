@@ -7,6 +7,7 @@ from tsfm_lab.data.fake import make_fake_X
 from tsfm_lab.evaluation.split import split_single_holdout
 from tsfm_lab.protocol.request import build_forecast_request
 from tsfm_lab.protocol.rolling import RollingOriginProtocol
+from tsfm_lab.protocol.runtime import iter_requests, iter_windows
 from tsfm_lab.protocol.window import materialize_window
 from tsfm_lab.tasks.availability import (
     FeatureAvailabilityKind,
@@ -166,6 +167,7 @@ def test_materialize_window_enforces_publication_lag_and_future_known_horizon():
 
     assert window.context_bounds == (1, 5)
     assert window.target_bounds == (5, 7)
+    assert window.origin.timestamp == "2026-01-01T05:00:00"
     assert list(window.history.columns) == ["y", "load", "calendar"]
     np.testing.assert_array_equal(window.history["y"].to_numpy(), np.array([1, 2, 3, 4]))
     assert window.history["load"].iloc[:2].notna().all()
@@ -182,6 +184,17 @@ def test_materialize_window_enforces_publication_lag_and_future_known_horizon():
     assert window.static_features == {"zone": "DE"}
 
 
+def test_materialize_window_rejects_origin_timestamp_mismatch():
+    dataset, task = _rich_dataset_and_task()
+    origin = ForecastOrigin(
+        target_start_index=5,
+        timestamp="2026-01-01T04:00:00",
+    )
+
+    with pytest.raises(ValueError, match="timestamp does not match"):
+        materialize_window(dataset, task, origin)
+
+
 def test_forecast_request_physically_excludes_target_and_is_self_describing():
     dataset, task = _rich_dataset_and_task()
     window = materialize_window(dataset, task, ForecastOrigin(target_start_index=5))
@@ -190,6 +203,7 @@ def test_forecast_request_physically_excludes_target_and_is_self_describing():
 
     assert not hasattr(request, "evaluation_target")
     assert request.origin.target_start_index == 5
+    assert request.origin.timestamp == "2026-01-01T05:00:00"
     assert request.horizon == 2
     assert request.target_columns == ("y",)
     assert request.past_covariates == ("load",)
@@ -197,6 +211,63 @@ def test_forecast_request_physically_excludes_target_and_is_self_describing():
     assert request.static_feature_names == ("zone",)
     assert request.future_known.equals(window.future_known)
     assert request.history_available.equals(window.history_available)
+
+
+def test_control_plane_windows_and_execution_plane_requests_stay_separate():
+    dataset, task = _rich_dataset_and_task()
+    protocol = RollingOriginProtocol(stride=2, num_origins=2)
+
+    windows = list(iter_windows(dataset, task, protocol))
+    requests = list(iter_requests(dataset, task, protocol))
+
+    assert [window.origin.target_start_index for window in windows] == [6, 8]
+    assert [request.origin.target_start_index for request in requests] == [6, 8]
+    assert all(hasattr(window, "evaluation_target") for window in windows)
+    assert all(not hasattr(request, "evaluation_target") for request in requests)
+    assert [request.origin.timestamp for request in requests] == [
+        "2026-01-01T06:00:00",
+        "2026-01-01T08:00:00",
+    ]
+
+
+def test_protocol_runtime_preserves_panel_series_identity():
+    frame = pd.DataFrame(
+        {
+            "series": ["a"] * 5 + ["b"] * 5,
+            "time": list(range(5)) + list(range(5)),
+            "y": [1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 11.0, 12.0, 13.0, 14.0],
+        }
+    )
+    spec = DatasetSpec(
+        dataset_id="panel-runtime",
+        target_columns=("y",),
+        time_column="time",
+        series_id_columns=("series",),
+        data_revision="panel-v1",
+    )
+    task = ForecastTaskSpec(
+        task_id="panel-task",
+        dataset=spec,
+        horizon=1,
+        context_length=2,
+    )
+    dataset = ForecastDataset(spec=spec, frame=frame)
+
+    requests = list(iter_requests(dataset, task, RollingOriginProtocol.single_holdout()))
+
+    assert [(request.series_key, request.origin.target_start_index) for request in requests] == [
+        (("a",), 4),
+        (("b",), 4),
+    ]
+    assert [request.origin.timestamp for request in requests] == ["4", "4"]
+    np.testing.assert_array_equal(
+        requests[0].legacy_target_matrix(),
+        np.array([[3.0], [4.0]], dtype=np.float32),
+    )
+    np.testing.assert_array_equal(
+        requests[1].legacy_target_matrix(),
+        np.array([[12.0], [13.0]], dtype=np.float32),
+    )
 
 
 def test_legacy_target_matrix_matches_existing_single_holdout_contract():
