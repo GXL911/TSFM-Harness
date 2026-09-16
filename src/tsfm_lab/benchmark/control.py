@@ -83,7 +83,7 @@ class BenchmarkCaseSpec:
     task: ForecastTaskSpec
     protocol: RollingOriginProtocol
     evaluation_plan: EvaluationPlan
-    required_metric_spec_fingerprints: tuple[str, ...] = ()
+    required_metric_spec_fingerprints: tuple[str, ...] | None = None
     optional_metric_spec_fingerprints: tuple[str, ...] = ()
     tags: tuple[str, ...] = ()
 
@@ -101,21 +101,31 @@ class BenchmarkCaseSpec:
         plan_fingerprints = tuple(
             metric.fingerprint() for metric in self.evaluation_plan.metrics
         )
-        required = self.required_metric_spec_fingerprints or plan_fingerprints
-        optional = self.optional_metric_spec_fingerprints
+        optional = tuple(self.optional_metric_spec_fingerprints)
+        if self.required_metric_spec_fingerprints is None:
+            optional_set = set(optional)
+            required = tuple(
+                fingerprint
+                for fingerprint in plan_fingerprints
+                if fingerprint not in optional_set
+            )
+        else:
+            required = tuple(self.required_metric_spec_fingerprints)
+
         if len(required) != len(set(required)) or len(optional) != len(set(optional)):
             raise ValueError("required/optional metric fingerprints must be unique.")
         overlap = set(required) & set(optional)
         if overlap:
             raise ValueError("required and optional metric specs must not overlap.")
-        unknown = (set(required) | set(optional)) - set(plan_fingerprints)
-        if unknown:
+        classified = set(required) | set(optional)
+        plan_set = set(plan_fingerprints)
+        if classified != plan_set:
             raise ValueError(
-                "benchmark case references metric specs outside evaluation plan: "
-                f"{sorted(unknown)}."
+                "every evaluation-plan metric must be classified exactly once as "
+                "required or optional."
             )
-        object.__setattr__(self, "required_metric_spec_fingerprints", tuple(required))
-        object.__setattr__(self, "optional_metric_spec_fingerprints", tuple(optional))
+        object.__setattr__(self, "required_metric_spec_fingerprints", required)
+        object.__setattr__(self, "optional_metric_spec_fingerprints", optional)
 
         if not isinstance(self.tags, tuple) or not all(
             isinstance(tag, str) and tag.strip() for tag in self.tags
@@ -140,7 +150,7 @@ class BenchmarkCaseSpec:
             "evaluation_plan": self.evaluation_plan.identity_payload(),
             "evaluation_plan_fingerprint": self.evaluation_plan_fingerprint,
             "required_metric_spec_fingerprints": list(
-                self.required_metric_spec_fingerprints
+                self.required_metric_spec_fingerprints or ()
             ),
             "optional_metric_spec_fingerprints": list(
                 self.optional_metric_spec_fingerprints
@@ -230,7 +240,7 @@ class SystemUnderTestSpec:
 
 @dataclass(frozen=True)
 class ExperimentSpec:
-    """Bind one benchmark to a declared set of candidate systems."""
+    """Bind one benchmark to a declared set of candidate systems and repetitions."""
 
     benchmark: BenchmarkSpec
     suts: tuple[SystemUnderTestSpec, ...]
@@ -248,17 +258,17 @@ class ExperimentSpec:
             raise ValueError("sut_id values must be unique.")
         if type(self.repetitions) is not int or self.repetitions < 1:
             raise ValueError("repetitions must be a positive integer.")
-        if self.repetitions != 1:
-            raise ValueError(
-                "V0.12 forbids implicit identical repetitions; encode any seed/config "
-                "that changes execution semantics in request/model-route/runtime-policy identity."
-            )
+        object.__setattr__(self, "suts", tuple(sorted(self.suts, key=lambda sut: sut.sut_id)))
 
     def identity_payload(self) -> dict[str, Any]:
         return {
             "benchmark_fingerprint": self.benchmark.fingerprint(),
             "suts": [
-                {"sut_id": sut.sut_id, "sut_fingerprint": sut.fingerprint()}
+                {
+                    "sut_id": sut.sut_id,
+                    "sut_fingerprint": sut.fingerprint(),
+                    "sut": sut.identity_payload(),
+                }
                 for sut in self.suts
             ],
             "repetitions": self.repetitions,
@@ -270,7 +280,7 @@ class ExperimentSpec:
 
 @dataclass(frozen=True)
 class ExperimentCell:
-    """One exact expected semantic job in an experiment matrix."""
+    """One exact expected semantic job occurrence in an experiment matrix."""
 
     cell_id: str
     benchmark_case_id: str
@@ -470,33 +480,34 @@ def materialize_experiment_plan(
                     model_route=sut.model_route,
                     runtime_policy=sut.runtime_policy,
                 )
-                cell_id = _fingerprint(
-                    _cell_identity_payload(
-                        benchmark_case_fingerprint=case.fingerprint(),
-                        sut_fingerprint=sut.fingerprint(),
-                        repetition_id=1,
-                        request_fingerprint=job.request_fingerprint,
-                        expected_job_id=job.job_id,
+                for repetition_id in range(1, experiment.repetitions + 1):
+                    cell_id = _fingerprint(
+                        _cell_identity_payload(
+                            benchmark_case_fingerprint=case.fingerprint(),
+                            sut_fingerprint=sut.fingerprint(),
+                            repetition_id=repetition_id,
+                            request_fingerprint=job.request_fingerprint,
+                            expected_job_id=job.job_id,
+                        )
                     )
-                )
-                cells.append(
-                    ExperimentCell(
-                        cell_id=cell_id,
-                        benchmark_case_id=case.case_id,
-                        benchmark_case_fingerprint=case.fingerprint(),
-                        sut_id=sut.sut_id,
-                        sut_fingerprint=sut.fingerprint(),
-                        repetition_id=1,
-                        task_fingerprint=request.task_fingerprint,
-                        request_fingerprint=job.request_fingerprint,
-                        model_route_fingerprint=sut.model_route.fingerprint(),
-                        runtime_policy_fingerprint=sut.runtime_policy.fingerprint(),
-                        series_key=tuple(str(value) for value in request.series_key),
-                        origin_target_start_index=request.origin.target_start_index,
-                        origin_timestamp=request.origin.timestamp,
-                        expected_job_id=job.job_id,
-                        request=request,
+                    cells.append(
+                        ExperimentCell(
+                            cell_id=cell_id,
+                            benchmark_case_id=case.case_id,
+                            benchmark_case_fingerprint=case.fingerprint(),
+                            sut_id=sut.sut_id,
+                            sut_fingerprint=sut.fingerprint(),
+                            repetition_id=repetition_id,
+                            task_fingerprint=request.task_fingerprint,
+                            request_fingerprint=job.request_fingerprint,
+                            model_route_fingerprint=sut.model_route.fingerprint(),
+                            runtime_policy_fingerprint=sut.runtime_policy.fingerprint(),
+                            series_key=tuple(str(value) for value in request.series_key),
+                            origin_target_start_index=request.origin.target_start_index,
+                            origin_timestamp=request.origin.timestamp,
+                            expected_job_id=job.job_id,
+                            request=request,
+                        )
                     )
-                )
 
     return ExperimentPlan(experiment=experiment, cells=tuple(cells))
