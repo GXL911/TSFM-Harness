@@ -300,7 +300,15 @@ class FileRunStore:
             raise ValueError(f"job {job_id!r} is not scheduled.")
         if job.status is not JobStatus.SUCCEEDED_UNCOMMITTED:
             raise ValueError("artifacts may only be committed after forecast completion.")
+        if any(
+            record.attempt == job.attempts and record.name == name
+            for record in job.artifacts
+        ):
+            raise ValueError(
+                f"artifact {name!r} is already committed for attempt {job.attempts}."
+            )
 
+        # Validate the final path before performing any filesystem side effect.
         path = self._artifact_path(
             run_id,
             job_id,
@@ -308,6 +316,11 @@ class FileRunStore:
             name=name,
         )
         digest = _sha256(data)
+
+        # An existing file with no corresponding ArtifactCommitted event is an
+        # orphan from a crash between the atomic write and event append. It is
+        # not canonical truth and may be safely replaced on retry. Event-backed
+        # artifacts were rejected above and can never be overwritten here.
         _atomic_write(path, data)
         relative_path = path.relative_to(self._run_dir(run_id)).as_posix()
         return self.append_event(
