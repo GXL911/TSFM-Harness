@@ -179,8 +179,9 @@ def test_committed_forecast_flows_to_identity_rich_metric_records(tmp_path):
     assert by_name["rmse"].value == pytest.approx(np.sqrt(0.5))
     assert by_name["coverage_80"].value == pytest.approx(1.0)
     assert by_name["width_80"].value == pytest.approx(2.0)
-    assert by_name["rmse"].total == pytest.approx(1.0)
-    assert by_name["rmse"].count == 2
+    assert by_name["rmse"].numerator == pytest.approx(1.0)
+    assert by_name["rmse"].normalizer == pytest.approx(2.0)
+    assert by_name["rmse"].sample_count == 2
     assert all(record.status is MetricStatus.COMPUTED for record in records)
     assert evaluation_request.forecast_request.task_fingerprint == job.request.task_fingerprint
 
@@ -212,8 +213,9 @@ def test_missing_interval_quantiles_are_explicit_not_applicable_evidence(tmp_pat
         record = records[metric_name]
         assert record.status is MetricStatus.NOT_APPLICABLE
         assert record.value is None
-        assert record.total is None
-        assert record.count == 0
+        assert record.numerator is None
+        assert record.normalizer is None
+        assert record.sample_count == 0
         assert record.reduction is ReductionKind.NONE
         assert "required interval quantiles" in record.reason
 
@@ -222,8 +224,9 @@ def _rmse_record(
     *,
     job_id: str,
     origin_index: int,
-    squared_total: float,
-    count: int,
+    squared_numerator: float,
+    normalizer: float,
+    sample_count: int,
     feature_name: str = "y",
 ) -> MetricRecord:
     origin = ForecastOrigin(
@@ -232,8 +235,8 @@ def _rmse_record(
     )
     value = finalize_reduction(
         ReductionKind.ROOT_MEAN,
-        total=squared_total,
-        count=count,
+        numerator=squared_numerator,
+        normalizer=normalizer,
     )
     return MetricRecord(
         run_id="run-aggregate",
@@ -249,8 +252,9 @@ def _rmse_record(
         metric_name="rmse",
         family=MetricFamily.POINT_ACCURACY,
         value=value,
-        total=squared_total,
-        count=count,
+        numerator=squared_numerator,
+        normalizer=normalizer,
+        sample_count=sample_count,
         reduction=ReductionKind.ROOT_MEAN,
         dimensions={"feature_names": [feature_name]},
     )
@@ -271,8 +275,9 @@ def _not_applicable_rmse_record() -> MetricRecord:
         metric_name="rmse",
         family=MetricFamily.POINT_ACCURACY,
         value=None,
-        total=None,
-        count=0,
+        numerator=None,
+        normalizer=None,
+        sample_count=0,
         reduction=ReductionKind.NONE,
         status=MetricStatus.NOT_APPLICABLE,
         reason="synthetic non-applicability for aggregation contract test.",
@@ -284,38 +289,52 @@ def test_micro_rmse_uses_sufficient_statistics_not_mean_of_rmse():
     first = _rmse_record(
         job_id="job-a",
         origin_index=10,
-        squared_total=4.0,
-        count=1,
+        squared_numerator=4.0,
+        normalizer=1.0,
+        sample_count=1,
     )
     second = _rmse_record(
         job_id="job-b",
         origin_index=20,
-        squared_total=0.0,
-        count=9,
+        squared_numerator=0.0,
+        normalizer=9.0,
+        sample_count=9,
     )
 
     micro = aggregate_metric_records([first, second], mode=AggregationMode.MICRO)[0]
     macro = aggregate_metric_records([first, second], mode=AggregationMode.MACRO)[0]
 
     assert micro.value == pytest.approx(np.sqrt(4.0 / 10.0))
-    assert micro.total == pytest.approx(4.0)
-    assert micro.count == 10
+    assert micro.numerator == pytest.approx(4.0)
+    assert micro.normalizer == pytest.approx(10.0)
+    assert micro.sample_count == 10
+    assert micro.record_count == 2
     assert macro.value == pytest.approx(1.0)
     assert macro.value != pytest.approx(micro.value)
+
+
+def test_ratio_reduction_uses_additive_normalizer():
+    assert finalize_reduction(
+        ReductionKind.RATIO,
+        numerator=6.0,
+        normalizer=3.0,
+    ) == pytest.approx(2.0)
 
 
 def test_aggregation_rejects_different_metric_dimensions():
     first = _rmse_record(
         job_id="job-a",
         origin_index=10,
-        squared_total=1.0,
-        count=1,
+        squared_numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
     )
     second = _rmse_record(
         job_id="job-b",
         origin_index=20,
-        squared_total=1.0,
-        count=1,
+        squared_numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
         feature_name="other",
     )
 
@@ -327,8 +346,9 @@ def test_aggregation_requires_explicit_filtering_of_noncomputed_records():
     computed = _rmse_record(
         job_id="job-a",
         origin_index=10,
-        squared_total=1.0,
-        count=1,
+        squared_numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
     )
     not_applicable = _not_applicable_rmse_record()
 
@@ -340,14 +360,16 @@ def test_evaluation_evidence_is_order_independent_and_closes_aggregate_refs():
     first = _rmse_record(
         job_id="job-a",
         origin_index=10,
-        squared_total=4.0,
-        count=1,
+        squared_numerator=4.0,
+        normalizer=1.0,
+        sample_count=1,
     )
     second = _rmse_record(
         job_id="job-b",
         origin_index=20,
-        squared_total=0.0,
-        count=9,
+        squared_numerator=0.0,
+        normalizer=9.0,
+        sample_count=9,
     )
     aggregate = aggregate_metric_records([first, second])[0]
 
