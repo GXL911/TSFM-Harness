@@ -1,0 +1,195 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from tsfm_lab.data.dataset import ForecastDataset
+from tsfm_lab.data.fake import make_fake_X
+from tsfm_lab.evaluation.split import split_single_holdout
+from tsfm_lab.protocol.request import build_forecast_request
+from tsfm_lab.protocol.rolling import RollingOriginProtocol
+from tsfm_lab.protocol.window import materialize_window
+from tsfm_lab.tasks.availability import (
+    FeatureAvailabilityKind,
+    FeatureAvailabilityRule,
+    InformationAvailabilityContract,
+)
+from tsfm_lab.tasks.dataset import DatasetSpec
+from tsfm_lab.tasks.origin import ForecastOrigin
+from tsfm_lab.tasks.spec import ForecastTaskSpec
+
+
+def _rich_dataset_and_task() -> tuple[ForecastDataset, ForecastTaskSpec]:
+    frame = pd.DataFrame(
+        {
+            "timestamp": pd.date_range("2026-01-01", periods=10, freq="h"),
+            "y": np.arange(10, dtype=np.float32),
+            "load": np.arange(100, 110, dtype=np.float32),
+            "calendar": np.arange(200, 210, dtype=np.float32),
+            "zone": ["DE"] * 10,
+        }
+    )
+    spec = DatasetSpec(
+        dataset_id="toy-rich",
+        target_columns=("y",),
+        past_covariates=("load",),
+        future_covariates=("calendar",),
+        static_features=("zone",),
+        frequency="1h",
+        time_column="timestamp",
+    )
+    availability = InformationAvailabilityContract(
+        (
+            FeatureAvailabilityRule(
+                feature="y",
+                kind=FeatureAvailabilityKind.TARGET,
+                max_future_steps=0,
+            ),
+            FeatureAvailabilityRule(
+                feature="load",
+                kind=FeatureAvailabilityKind.OBSERVED,
+                publication_lag_steps=2,
+                max_future_steps=0,
+            ),
+            FeatureAvailabilityRule(
+                feature="calendar",
+                kind=FeatureAvailabilityKind.KNOWN_FUTURE,
+                max_future_steps=3,
+            ),
+            FeatureAvailabilityRule(
+                feature="zone",
+                kind=FeatureAvailabilityKind.STATIC,
+                max_future_steps=None,
+            ),
+        )
+    )
+    task = ForecastTaskSpec(
+        task_id="toy-rich-task",
+        dataset=spec,
+        horizon=2,
+        context_length=4,
+        availability=availability,
+    )
+    return ForecastDataset(spec=spec, frame=frame), task
+
+
+def test_forecast_dataset_validates_time_order_and_static_fields():
+    dataset, _ = _rich_dataset_and_task()
+    assert dataset.series_keys() == ((),)
+    assert dataset.series_length() == 10
+    assert dataset.static_values() == {"zone": "DE"}
+
+    bad = dataset.frame.copy()
+    bad.loc[4, "zone"] = "FR"
+    with pytest.raises(ValueError, match="static feature"):
+        ForecastDataset(spec=dataset.spec, frame=bad)
+
+    reversed_rows = dataset.frame.iloc[::-1].reset_index(drop=True)
+    with pytest.raises(ValueError, match="chronologically ordered"):
+        ForecastDataset(spec=dataset.spec, frame=reversed_rows)
+
+
+def test_forecast_dataset_supports_explicit_series_keys():
+    frame = pd.DataFrame(
+        {
+            "series": ["a", "a", "a", "b", "b", "b"],
+            "time": [0, 1, 2, 0, 1, 2],
+            "y": [1.0, 2.0, 3.0, 10.0, 11.0, 12.0],
+            "region": ["north", "north", "north", "south", "south", "south"],
+        }
+    )
+    spec = DatasetSpec(
+        dataset_id="panel",
+        target_columns=("y",),
+        static_features=("region",),
+        time_column="time",
+        series_id_columns=("series",),
+    )
+    dataset = ForecastDataset(spec=spec, frame=frame)
+
+    assert dataset.series_keys() == (("a",), ("b",))
+    assert dataset.series_length(("b",)) == 3
+    assert dataset.static_values(("a",)) == {"region": "north"}
+
+
+def test_rolling_origin_protocol_enumerates_latest_n_windows():
+    _, task = _rich_dataset_and_task()
+    protocol = RollingOriginProtocol(stride=2, num_origins=3)
+
+    origins = protocol.enumerate_origins(task, total_length=12)
+
+    assert [origin.target_start_index for origin in origins] == [6, 8, 10]
+    assert [origin.origin_id for origin in origins] == ["origin-6", "origin-8", "origin-10"]
+
+
+def test_rolling_origin_protocol_supports_explicit_forward_start():
+    _, task = _rich_dataset_and_task()
+    protocol = RollingOriginProtocol(stride=3, first_target_start_index=4)
+
+    origins = protocol.enumerate_origins(task, total_length=12)
+
+    assert [origin.target_start_index for origin in origins] == [4, 7, 10]
+
+
+def test_materialize_window_enforces_publication_lag_and_future_known_horizon():
+    dataset, task = _rich_dataset_and_task()
+    origin = ForecastOrigin(target_start_index=5)
+
+    window = materialize_window(dataset, task, origin)
+
+    assert window.context_bounds == (1, 5)
+    assert window.target_bounds == (5, 7)
+    assert list(window.history.columns) == ["y", "load", "calendar"]
+    np.testing.assert_array_equal(window.history["y"].to_numpy(), np.array([1, 2, 3, 4]))
+    assert window.history["load"].iloc[:2].notna().all()
+    assert window.history["load"].iloc[-2:].isna().all()
+    assert window.history_available["load"].tolist() == [True, True, False, False]
+    np.testing.assert_array_equal(
+        window.future_known["calendar"].to_numpy(),
+        np.array([205, 206], dtype=np.float32),
+    )
+    np.testing.assert_array_equal(
+        window.evaluation_target["y"].to_numpy(),
+        np.array([5, 6], dtype=np.float32),
+    )
+    assert window.static_features == {"zone": "DE"}
+
+
+def test_forecast_request_physically_excludes_evaluation_target():
+    dataset, task = _rich_dataset_and_task()
+    window = materialize_window(dataset, task, ForecastOrigin(target_start_index=5))
+
+    request = build_forecast_request(window, task)
+
+    assert not hasattr(request, "evaluation_target")
+    assert request.origin.target_start_index == 5
+    assert request.horizon == 2
+    assert request.future_known.equals(window.future_known)
+    assert request.history_available.equals(window.history_available)
+
+
+def test_legacy_target_matrix_matches_existing_single_holdout_contract():
+    full = make_fake_X(T=12, F=2, seed=7)
+    frame = pd.DataFrame(full, columns=["a", "b"])
+    spec = DatasetSpec(dataset_id="legacy", target_columns=("a", "b"))
+    task = ForecastTaskSpec(task_id="legacy-task", dataset=spec, horizon=3)
+    dataset = ForecastDataset(spec=spec, frame=frame)
+
+    origin = RollingOriginProtocol.single_holdout().enumerate_origins(
+        task, total_length=len(frame)
+    )[0]
+    window = materialize_window(dataset, task, origin)
+    request = build_forecast_request(window, task)
+    legacy_context = request.legacy_target_matrix(task)
+    expected_context, expected_target = split_single_holdout(full, pred_len=3)
+
+    np.testing.assert_allclose(legacy_context, expected_context)
+    np.testing.assert_allclose(window.evaluation_target.to_numpy(), expected_target)
+
+
+def test_legacy_target_matrix_refuses_to_drop_covariate_semantics():
+    dataset, task = _rich_dataset_and_task()
+    window = materialize_window(dataset, task, ForecastOrigin(target_start_index=5))
+    request = build_forecast_request(window, task)
+
+    with pytest.raises(ValueError, match="past covariates"):
+        request.legacy_target_matrix(task)
