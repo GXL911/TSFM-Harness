@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 import pandas as pd
 
 from tsfm_lab.tasks.dataset import DatasetSpec
 
 
-SeriesKey = tuple[Any, ...]
+SeriesKey = tuple[object, ...]
 
 
 @dataclass
@@ -91,7 +90,7 @@ class ForecastDataset:
         """Return one series without reordering rows."""
 
         if not self.spec.series_id_columns:
-            if series_key not in ((), None):
+            if series_key != ():
                 raise KeyError(f"single-series dataset only accepts series_key=(), got {series_key!r}.")
             return self.frame
 
@@ -114,7 +113,7 @@ class ForecastDataset:
 
         return len(self.series_frame(series_key))
 
-    def static_values(self, series_key: SeriesKey = ()) -> dict[str, Any]:
+    def static_values(self, series_key: SeriesKey = ()) -> dict[str, object]:
         """Return static feature values for one series."""
 
         series = self.series_frame(series_key)
