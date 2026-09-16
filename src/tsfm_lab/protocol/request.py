@@ -66,12 +66,8 @@ class ForecastRequest:
             )
         if tuple(self.future_known.columns) != self.future_covariates:
             raise ValueError("future_known columns must equal future_covariates.")
-        expected_future_rows = self.horizon if self.future_covariates else 0
-        if len(self.future_known) != expected_future_rows:
-            raise ValueError(
-                "future_known row count must be horizon when future covariates exist "
-                "and zero otherwise."
-            )
+        if len(self.future_known) != self.horizon:
+            raise ValueError("future_known must preserve exactly horizon rows, even with zero columns.")
         if set(self.static_features) != set(self.static_feature_names):
             raise ValueError("static_features keys must equal static_feature_names.")
 
