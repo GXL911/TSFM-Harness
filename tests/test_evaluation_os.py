@@ -23,7 +23,10 @@ from tsfm_lab.evaluation.contracts import (
     build_evaluation_request,
 )
 from tsfm_lab.evaluation.engine import evaluate_request
-from tsfm_lab.evaluation.evidence import EvaluationEvidence
+from tsfm_lab.evaluation.evidence import (
+    EvaluationEvidence,
+    build_evaluation_evidence,
+)
 from tsfm_lab.evaluation.plan import MetricSpec, default_evaluation_plan
 from tsfm_lab.evaluation.records import (
     MetricFamily,
@@ -454,18 +457,47 @@ def test_evaluation_evidence_is_order_independent_and_closes_aggregate_refs():
         normalizer=9.0,
         sample_count=9,
     )
+    plan = default_evaluation_plan()
     aggregate = aggregate_metric_records([first, second])[0]
 
     evidence_a = EvaluationEvidence(
         run_id="run-aggregate",
+        plan=plan,
         metric_records=(first, second),
         aggregate_records=(aggregate,),
     )
     evidence_b = EvaluationEvidence(
         run_id="run-aggregate",
+        plan=plan,
         metric_records=(second, first),
         aggregate_records=(aggregate,),
     )
 
     assert evidence_a.to_bytes() == evidence_b.to_bytes()
     assert evidence_a.evidence_id == evidence_b.evidence_id
+    assert evidence_a.plan_fingerprint == plan.fingerprint()
+
+
+def test_build_evaluation_evidence_filters_not_applicable_only_for_aggregation():
+    computed = _rmse_record(
+        job_id="job-a",
+        origin_index=10,
+        squared_numerator=1.0,
+        normalizer=1.0,
+        sample_count=1,
+    )
+    not_applicable = _not_applicable_rmse_record()
+    plan = default_evaluation_plan()
+
+    evidence = build_evaluation_evidence(
+        "run-aggregate",
+        plan,
+        (computed, not_applicable),
+    )
+
+    assert len(evidence.metric_records) == 2
+    assert len(evidence.aggregate_records) == 1
+    assert {record.status for record in evidence.metric_records} == {
+        MetricStatus.COMPUTED,
+        MetricStatus.NOT_APPLICABLE,
+    }
