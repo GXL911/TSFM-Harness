@@ -17,9 +17,12 @@ from tsfm_lab.runtime.state import JobStatus
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.origin import ForecastOrigin
 
+EVALUATION_TARGET_SCHEMA_VERSION = 1
+
 
 def _target_payload(target: EvaluationTarget) -> dict[str, object]:
     return {
+        "schema_version": EVALUATION_TARGET_SCHEMA_VERSION,
         "task_fingerprint": target.task_fingerprint,
         "origin": {
             "target_start_index": target.origin.target_start_index,
@@ -34,7 +37,7 @@ def _target_payload(target: EvaluationTarget) -> dict[str, object]:
 
 @dataclass(frozen=True)
 class EvaluationTarget:
-    """Evaluation-only ground truth aligned to one forecast origin."""
+    """Canonical evaluation-only ground truth aligned to one forecast origin."""
 
     task_fingerprint: str
     origin: ForecastOrigin
@@ -63,22 +66,59 @@ class EvaluationTarget:
             raise ValueError("feature_names must align with target feature dimension.")
         if not np.issubdtype(self.values.dtype, np.number):
             raise TypeError("values must contain numeric data.")
-        if not np.isfinite(self.values).all():
-            raise ValueError("values contains NaN or Inf.")
 
-        frozen_values = np.array(self.values, copy=True)
+        frozen_values = np.asarray(self.values, dtype=np.float64).copy()
+        if not np.isfinite(frozen_values).all():
+            raise ValueError("values contains NaN or Inf.")
         frozen_values.setflags(write=False)
         object.__setattr__(self, "values", frozen_values)
 
-    def fingerprint(self) -> str:
-        encoded = json.dumps(
-            _target_payload(self),
+    def to_dict(self) -> dict[str, object]:
+        return _target_payload(self)
+
+    def to_bytes(self) -> bytes:
+        return json.dumps(
+            self.to_dict(),
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=True,
             allow_nan=False,
         ).encode("utf-8")
-        return hashlib.sha256(encoded).hexdigest()
+
+    def fingerprint(self) -> str:
+        return hashlib.sha256(self.to_bytes()).hexdigest()
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> EvaluationTarget:
+        if not isinstance(data, bytes):
+            raise TypeError("evaluation target data must be bytes.")
+        try:
+            raw = json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("evaluation target must contain valid UTF-8 JSON.") from exc
+        if not isinstance(raw, dict):
+            raise TypeError("evaluation target root must be a JSON object.")
+        if raw.get("schema_version") != EVALUATION_TARGET_SCHEMA_VERSION:
+            raise ValueError(
+                f"evaluation target schema_version must be {EVALUATION_TARGET_SCHEMA_VERSION}."
+            )
+        try:
+            origin_raw = raw["origin"]
+            if not isinstance(origin_raw, dict):
+                raise TypeError("origin must be a JSON object.")
+            return cls(
+                task_fingerprint=str(raw["task_fingerprint"]),
+                origin=ForecastOrigin(
+                    target_start_index=int(origin_raw["target_start_index"]),
+                    timestamp=origin_raw.get("timestamp"),
+                    origin_id=origin_raw.get("origin_id"),
+                ),
+                series_key=tuple(str(value) for value in raw["series_key"]),
+                feature_names=tuple(str(value) for value in raw["feature_names"]),
+                values=np.asarray(raw["values"], dtype=np.float64),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("evaluation target contents are invalid.") from exc
 
     @classmethod
     def from_window(cls, window: ForecastWindow) -> EvaluationTarget:
