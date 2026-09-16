@@ -6,9 +6,25 @@ from tsfm_lab.evaluation.contracts import EvaluationRequest
 from tsfm_lab.evaluation.records import (
     MetricFamily,
     MetricRecord,
+    MetricStatus,
     ReductionKind,
     finalize_reduction,
 )
+
+
+def _identity_kwargs(request: EvaluationRequest) -> dict[str, object]:
+    return {
+        "run_id": request.run_id,
+        "job_id": request.job_id,
+        "task_fingerprint": request.task_fingerprint,
+        "request_fingerprint": request.request_fingerprint,
+        "model_route_fingerprint": request.model_route_fingerprint,
+        "runtime_policy_fingerprint": request.runtime_policy_fingerprint,
+        "target_fingerprint": request.target_fingerprint,
+        "forecast_artifact_sha256": request.forecast_artifact_sha256,
+        "series_key": request.series_key,
+        "origin": request.origin,
+    }
 
 
 def _record(
@@ -23,22 +39,36 @@ def _record(
 ) -> MetricRecord:
     value = finalize_reduction(reduction, total=float(total), count=count)
     return MetricRecord(
-        run_id=request.run_id,
-        job_id=request.job_id,
-        task_fingerprint=request.task_fingerprint,
-        request_fingerprint=request.request_fingerprint,
-        model_route_fingerprint=request.model_route_fingerprint,
-        runtime_policy_fingerprint=request.runtime_policy_fingerprint,
-        target_fingerprint=request.target_fingerprint,
-        forecast_artifact_sha256=request.forecast_artifact_sha256,
-        series_key=request.series_key,
-        origin=request.origin,
+        **_identity_kwargs(request),
         metric_name=metric_name,
         family=family,
         value=value,
         total=float(total),
         count=count,
         reduction=reduction,
+        status=MetricStatus.COMPUTED,
+        dimensions=dimensions or {},
+    )
+
+
+def _not_applicable(
+    request: EvaluationRequest,
+    *,
+    metric_name: str,
+    family: MetricFamily,
+    reason: str,
+    dimensions: dict[str, object] | None = None,
+) -> MetricRecord:
+    return MetricRecord(
+        **_identity_kwargs(request),
+        metric_name=metric_name,
+        family=family,
+        value=None,
+        total=None,
+        count=0,
+        reduction=ReductionKind.NONE,
+        status=MetricStatus.NOT_APPLICABLE,
+        reason=reason,
         dimensions=dimensions or {},
     )
 
@@ -79,6 +109,10 @@ def evaluate_request(request: EvaluationRequest) -> tuple[MetricRecord, ...]:
     ]
 
     quantile_levels = tuple(float(value) for value in request.forecast.quantile_levels)
+    quantile_dimensions = {
+        **feature_dimensions,
+        "quantile_levels": list(quantile_levels),
+    }
     if quantile_levels:
         quantiles = request.forecast.quantiles.astype(np.float64, copy=False)
         losses = []
@@ -94,13 +128,26 @@ def evaluate_request(request: EvaluationRequest) -> tuple[MetricRecord, ...]:
                 total=float(np.sum(stacked)),
                 count=int(stacked.size),
                 reduction=ReductionKind.MEAN,
-                dimensions={
-                    **feature_dimensions,
-                    "quantile_levels": list(quantile_levels),
-                },
+                dimensions=quantile_dimensions,
+            )
+        )
+    else:
+        records.append(
+            _not_applicable(
+                request,
+                metric_name="mean_pinball_loss",
+                family=MetricFamily.PROBABILISTIC_ACCURACY,
+                reason="forecast artifact contains no quantile forecasts.",
+                dimensions=quantile_dimensions,
             )
         )
 
+    interval_dimensions = {
+        **feature_dimensions,
+        "lower_quantile": 0.1,
+        "upper_quantile": 0.9,
+        "nominal_coverage": 0.8,
+    }
     if 0.1 in quantile_levels and 0.9 in quantile_levels:
         lower_index = quantile_levels.index(0.1)
         upper_index = quantile_levels.index(0.9)
@@ -108,12 +155,6 @@ def evaluate_request(request: EvaluationRequest) -> tuple[MetricRecord, ...]:
         upper = request.forecast.quantiles[upper_index].astype(np.float64, copy=False)
         inside = (y_true >= lower) & (y_true <= upper)
         widths = upper - lower
-        interval_dimensions = {
-            **feature_dimensions,
-            "lower_quantile": 0.1,
-            "upper_quantile": 0.9,
-            "nominal_coverage": 0.8,
-        }
         records.extend(
             [
                 _record(
@@ -132,6 +173,35 @@ def evaluate_request(request: EvaluationRequest) -> tuple[MetricRecord, ...]:
                     total=float(np.sum(widths)),
                     count=int(widths.size),
                     reduction=ReductionKind.MEAN,
+                    dimensions=interval_dimensions,
+                ),
+            ]
+        )
+    else:
+        missing = [
+            str(level)
+            for level in (0.1, 0.9)
+            if level not in quantile_levels
+        ]
+        reason = (
+            "required interval quantiles are unavailable: "
+            + ", ".join(missing)
+            + "."
+        )
+        records.extend(
+            [
+                _not_applicable(
+                    request,
+                    metric_name="coverage_80",
+                    family=MetricFamily.CALIBRATION,
+                    reason=reason,
+                    dimensions=interval_dimensions,
+                ),
+                _not_applicable(
+                    request,
+                    metric_name="width_80",
+                    family=MetricFamily.CALIBRATION,
+                    reason=reason,
                     dimensions=interval_dimensions,
                 ),
             ]
