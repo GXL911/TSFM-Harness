@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pandas as pd
-from tsfm_lab.tasks.dataset import DatasetSpec
 
+from tsfm_lab.tasks.dataset import DatasetSpec
 
 SeriesKey = tuple[object, ...]
 
