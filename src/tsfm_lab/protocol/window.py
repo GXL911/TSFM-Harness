@@ -20,6 +20,15 @@ def _require_numeric_finite(frame: pd.DataFrame, *, label: str) -> None:
             raise ValueError(f"{label}.{column} contains non-numeric, NaN, or Inf values.")
 
 
+def _origin_timestamp(series: pd.DataFrame, task: ForecastTaskSpec, index: int) -> str | None:
+    if task.dataset.time_column is None:
+        return None
+    raw = series.iloc[index][task.dataset.time_column]
+    if hasattr(raw, "isoformat"):
+        return str(raw.isoformat())
+    return str(raw)
+
+
 @dataclass
 class ForecastWindow:
     """Canonical materialization of one task at one forecast origin.
@@ -73,6 +82,18 @@ def materialize_window(
     context_start, context_end = origin.context_bounds(task.context_length)
     target_start, target_end = origin.target_bounds(task.horizon)
 
+    bound_timestamp = _origin_timestamp(series, task, target_start)
+    if origin.timestamp is not None and origin.timestamp != bound_timestamp:
+        raise ValueError(
+            "origin timestamp does not match dataset target start: "
+            f"origin={origin.timestamp!r}, dataset={bound_timestamp!r}."
+        )
+    bound_origin = ForecastOrigin(
+        target_start_index=origin.target_start_index,
+        timestamp=bound_timestamp,
+        origin_id=origin.origin_id,
+    )
+
     dynamic_columns = list(task.dataset.feature_columns)
     history_source = series.iloc[context_start:context_end].loc[:, dynamic_columns].copy()
     target = series.iloc[target_start:target_end].loc[:, list(task.dataset.target_columns)].copy()
@@ -101,7 +122,7 @@ def materialize_window(
 
     return ForecastWindow(
         task_fingerprint=task.fingerprint(),
-        origin=origin,
+        origin=bound_origin,
         series_key=series_key,
         context_bounds=(context_start, context_end),
         target_bounds=(target_start, target_end),
