@@ -36,6 +36,7 @@ def _rich_dataset_and_task() -> tuple[ForecastDataset, ForecastTaskSpec]:
         static_features=("zone",),
         frequency="1h",
         time_column="timestamp",
+        data_revision="toy-v1",
     )
     availability = InformationAvailabilityContract(
         (
@@ -86,6 +87,33 @@ def test_forecast_dataset_validates_time_order_and_static_fields():
     reversed_rows = dataset.frame.iloc[::-1].reset_index(drop=True)
     with pytest.raises(ValueError, match="chronologically ordered"):
         ForecastDataset(spec=dataset.spec, frame=reversed_rows)
+
+
+def test_dataset_revision_participates_in_task_identity():
+    base = DatasetSpec(
+        dataset_id="same-name",
+        target_columns=("y",),
+        data_revision="sha256:aaa",
+    )
+    changed = DatasetSpec(
+        dataset_id="same-name",
+        target_columns=("y",),
+        data_revision="sha256:bbb",
+    )
+
+    task_a = ForecastTaskSpec(task_id="revision-test", dataset=base, horizon=2)
+    task_b = ForecastTaskSpec(task_id="revision-test", dataset=changed, horizon=2)
+
+    assert task_a.fingerprint() != task_b.fingerprint()
+
+
+def test_dataset_identity_columns_cannot_overlap_model_features():
+    with pytest.raises(ValueError, match="separate from model features"):
+        DatasetSpec(
+            dataset_id="bad-schema",
+            target_columns=("y",),
+            time_column="y",
+        )
 
 
 def test_forecast_dataset_supports_explicit_series_keys():
@@ -154,7 +182,7 @@ def test_materialize_window_enforces_publication_lag_and_future_known_horizon():
     assert window.static_features == {"zone": "DE"}
 
 
-def test_forecast_request_physically_excludes_evaluation_target():
+def test_forecast_request_physically_excludes_target_and_is_self_describing():
     dataset, task = _rich_dataset_and_task()
     window = materialize_window(dataset, task, ForecastOrigin(target_start_index=5))
 
@@ -163,6 +191,10 @@ def test_forecast_request_physically_excludes_evaluation_target():
     assert not hasattr(request, "evaluation_target")
     assert request.origin.target_start_index == 5
     assert request.horizon == 2
+    assert request.target_columns == ("y",)
+    assert request.past_covariates == ("load",)
+    assert request.future_covariates == ("calendar",)
+    assert request.static_feature_names == ("zone",)
     assert request.future_known.equals(window.future_known)
     assert request.history_available.equals(window.history_available)
 
@@ -179,7 +211,7 @@ def test_legacy_target_matrix_matches_existing_single_holdout_contract():
     )[0]
     window = materialize_window(dataset, task, origin)
     request = build_forecast_request(window, task)
-    legacy_context = request.legacy_target_matrix(task)
+    legacy_context = request.legacy_target_matrix()
     expected_context, expected_target = split_single_holdout(full, pred_len=3)
 
     np.testing.assert_allclose(legacy_context, expected_context)
@@ -192,4 +224,4 @@ def test_legacy_target_matrix_refuses_to_drop_covariate_semantics():
     request = build_forecast_request(window, task)
 
     with pytest.raises(ValueError, match="past covariates"):
-        request.legacy_target_matrix(task)
+        request.legacy_target_matrix()
