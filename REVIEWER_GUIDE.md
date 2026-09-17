@@ -2,7 +2,7 @@
 
 TSFM-Harness is a protocol-aware forecasting runtime for turning an explicit forecasting problem into leakage-safe model-visible requests, durable execution truth, evaluation evidence, and comparable experiment evidence.
 
-The project still contains lightweight array APIs and synthetic diagnostics, but they are **compatibility/support paths**, not the architecture definition.
+Lightweight array APIs, diagnostics, verification, and external benchmark bridges are **support/translation paths**, not additional sources of canonical truth.
 
 ## 10-minute review path
 
@@ -19,14 +19,16 @@ Read these in order:
 9. `src/tsfm_lab/benchmark/control.py`
 10. `tests/test_golden_path.py`
 
-For compression/freeze boundaries also inspect:
+For frozen architecture/bridge boundaries also inspect:
 
 - `docs/architecture_compression_freeze.md`
+- `docs/v0.14_external_benchmark_bridges_freeze.md`
 - `docs/architecture_truth_registry.json`
 - `tests/test_architecture_dependencies.py`
 - `tests/test_identity_compatibility.py`
 - `tests/test_public_surface.py`
 - `tests/test_compression_closure.py`
+- `tests/test_external_benchmark_bridges.py`
 
 ## Architecture in one chain
 
@@ -43,7 +45,7 @@ ForecastDataset
 → AcceptanceReport / ComparisonSet
 ```
 
-The central review question is whether each transition preserves its semantic boundary.
+External benchmark bridges translate into this chain; they do not extend the chain with a second truth system.
 
 ## What to verify
 
@@ -78,13 +80,13 @@ Canonical V0.11 evaluation consumes committed forecasts and explicit targets/pla
 
 Plain `dict[str, float]` output from the simple compatibility metrics API is not `EvaluationEvidence`.
 
-Metric records should preserve status, provenance, sufficient statistics, and metric-spec identity.
+Metric records preserve status, provenance, sufficient statistics, and metric-spec identity.
 
 ### 5. Benchmark completeness
 
 A benchmark is model-independent. An experiment declares SUTs and materializes its expected matrix before execution.
 
-Missing cells must remain explicit; successful files discovered after the fact must not define what the experiment was supposed to contain.
+Missing cells remain explicit; successful files discovered after the fact do not define what the experiment was supposed to contain.
 
 ### 6. Evidence vs acceptance
 
@@ -100,13 +102,47 @@ Execution must not import benchmark/evaluation control-plane modules.
 
 Plan dispatch belongs to `benchmark.dispatch`; forecast artifact serialization belongs to `core.forecast_artifact`.
 
-CI guards the key dependency constraints.
+External bridge code must not import execution/runtime stores or external benchmark runtime packages. Bridges translate definitions only.
+
+CI guards these constraints.
 
 ### 8. Public-surface size
 
-The package facades intentionally expose only first-read concepts. Internal records/statuses/error subclasses remain in owning submodules or temporary compatibility attributes.
+Package facades intentionally expose only first-read concepts. Internal records/statuses/error subclasses remain in owning submodules or temporary compatibility attributes.
 
-A new package-level export should have a clear first-read architecture reason.
+The bridge facade is also intentionally small. A new package-level export should have a clear architecture reason.
+
+### 9. External benchmark bridge boundary
+
+Review V0.14 with this rule:
+
+```text
+exactly representable → translate
+not exactly representable → BridgeCompatibilityError
+```
+
+A reviewer should reject a bridge change that silently approximates:
+
+- timestamp/index cutoff semantics;
+- context-window semantics;
+- feature identity;
+- quantile requirements;
+- metric forecast-type semantics;
+- metric aggregation/reduction semantics.
+
+Current exact subset:
+
+```text
+FEV MAE                  exact
+FEV RMSE                 exact only univariate
+FEV MASE / WQL           rejected
+GIFT-Eval WQL            exact for 0.1..0.9 quantiles
+GIFT-Eval MASE[0.5]      rejected
+```
+
+External source/version metadata belongs to `BridgeProvenance`. Provenance-only changes must not replace or mutate canonical `BenchmarkCaseSpec` identity.
+
+GIFT-Eval result-row validation is an external schema check, not evidence import.
 
 ## Adapter review
 
@@ -130,7 +166,9 @@ Synthetic fake-holdout artifacts are regression/inspection diagnostics. Their ca
 
 Backend smoke/environment manifests establish package/checkpoint facts. Their canonical owner is `tsfm_lab.verification`, not Evaluation/Experiment Evidence.
 
-Compatibility imports at older paths remain after the compression freeze during the compatibility window. They should not be used to infer truth ownership, and their eventual removal requires an explicit deprecation decision.
+Bridge provenance is noncanonical translation provenance, not benchmark truth.
+
+Compatibility imports at older paths remain during the compatibility window. Their eventual removal requires an explicit deprecation decision.
 
 ## What this project is not
 
@@ -140,9 +178,10 @@ Compatibility imports at older paths remain after the compression freeze during 
 - Not an adapter-count project.
 - Not a system where the executor defines the experiment.
 - Not a system where a result file existing on disk means the job committed.
+- Not a wrapper that treats every upstream benchmark field as automatically equivalent to an internal contract.
 
 ## Current status
 
-V0.8 through V0.13 and the Architecture Compression Sprint are frozen. The compression result is recorded in `docs/architecture_compression_freeze.md`; `docs/architecture_compression_sprint.md` remains the historical process contract and is not rewritten to simulate a post-hoc plan.
+V0.8 through V0.14 and the Architecture Compression Sprint are frozen. V0.14 closure is recorded in `docs/v0.14_external_benchmark_bridges_freeze.md`; its design document remains historical rather than being rewritten post hoc.
 
-The next architecture phase is **V0.14 External Benchmark Bridges**. New bridge work should start from the frozen compression point and preserve the existing Task → Protocol → Request → durable execution → Evaluation boundaries rather than bypassing them.
+The next architecture phase is **V1.0 Electricity Day-Ahead Domain Harness**. Domain work should build on the existing Task → Protocol → Request → durable execution → Evaluation → Experiment boundaries rather than introducing a parallel runtime.

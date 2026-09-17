@@ -1,6 +1,6 @@
 # TSFM Runtime Harness Architecture
 
-This is the current architecture entry point for TSFM-Harness. Historical V0.9–V0.13 design/freeze documents and the compression-sprint process contract remain preserved; this file describes how the frozen layers compose **now**.
+This is the current architecture entry point for TSFM-Harness. Historical V0.9–V0.14 design/freeze documents and the compression-sprint process contract remain preserved; this file describes how the frozen layers compose **now**.
 
 ## 1. Ten-concept mental model
 
@@ -42,6 +42,8 @@ Experiment Evidence
 ```
 
 The many internal dataclasses support this flow; they are not all first-level mental-model objects.
+
+External benchmark bridges are optional translators **before** this canonical chain and do not add a new truth layer.
 
 ## 2. Layered truth model
 
@@ -163,9 +165,35 @@ Current providers:
 
 A subprocess provider can point at a specific Python executable from a venv/Conda environment. Environment-manager CLI logic is intentionally outside the core runtime.
 
+### External translation boundary — V0.14
+
+V0.14 answers:
+
+> Can an external benchmark definition be translated exactly into the existing canonical contracts?
+
+```text
+FEV / GIFT-Eval metadata
+        ↓
+tsfm_lab.bridges
+        ↓
+ForecastTaskSpec
+RollingOriginProtocol
+EvaluationPlan
+BenchmarkCaseSpec
+```
+
+The bridge is **noncanonical**. It may record `BridgeProvenance`, but the resulting internal objects own their normal canonical fingerprints.
+
+```text
+representable exactly → translate
+semantic gap          → fail closed
+```
+
+V0.14 freezes a conservative exact subset rather than approximating unsupported upstream semantics.
+
 ## 3. Current dependency direction
 
-The frozen compression sprint repaired the important reverse dependencies.
+The compression sprint repaired the important reverse dependencies, and V0.14 preserves them.
 
 Conceptually:
 
@@ -185,6 +213,12 @@ Conceptually:
        execution      evaluation
            ↑             ↑
            └──── benchmark orchestration
+
+external metadata
+      ↓
+   bridges
+      ↓
+tasks / protocol / evaluation / benchmark definitions
 ```
 
 Hard rules guarded by tests include:
@@ -192,6 +226,9 @@ Hard rules guarded by tests include:
 ```text
 execution -X→ benchmark
 execution -X→ evaluation
+bridges   -X→ execution
+bridges   -X→ runtime
+bridges   -X→ fev/gift_eval/gluonts/datasets runtime dependencies
 ```
 
 Benchmark dispatch may build an exact `ForecastJob` from an `ExperimentPlan` and hand it to execution; execution itself does not understand benchmark plans.
@@ -206,7 +243,7 @@ The canonical byte representation is owned by:
 tsfm_lab.core.forecast_artifact
 ```
 
-Execution and evaluation both depend on this lower-level codec. `tsfm_lab.evaluation.artifacts` remains only a compatibility re-export after the compression freeze.
+Execution and evaluation both depend on this lower-level codec. `tsfm_lab.evaluation.artifacts` remains only a compatibility re-export.
 
 ## 5. Canonical vs noncanonical systems
 
@@ -222,16 +259,50 @@ evaluation/  evaluation truth
 benchmark/   experiment / acceptance / comparison truth
 ```
 
-Noncanonical support concerns:
+Noncanonical support/translation concerns:
 
 ```text
-diagnostics/   synthetic regression/inspection workflows
-verification/  backend package/checkpoint/environment facts
+bridges/        external benchmark translation + provenance
+diagnostics/    synthetic regression/inspection workflows
+verification/   backend package/checkpoint/environment facts
 ```
 
 Legacy/simple interfaces such as raw `X[T,F]` forecasting, direct array metrics, and single-holdout helpers remain useful compatibility APIs but do not replace the canonical truth layers.
 
-## 6. Cross-version invariants
+## 6. V0.14 exact bridge boundary
+
+### FEV
+
+Frozen exact support:
+
+```text
+MAE                     exact
+RMSE                    exact only for univariate targets
+MASE                    rejected
+WQL                     rejected
+point-only tasks        rejected by current non-empty-quantile contract
+timestamp cutoffs       rejected by current index protocol
+nonrepresentable context ranges → rejected
+```
+
+The rejected metrics are not “TODO mappings”: their current reduction/undefined-value semantics are not proven identical to the internal metric contracts.
+
+### GIFT-Eval
+
+Frozen exact evaluation profile:
+
+```text
+MeanWeightedSumQuantileLoss
+quantiles 0.1 .. 0.9
+```
+
+`MASE[0.5]` is intentionally not mapped because the external metric binds q=0.5 while the internal generic `mase` binds `ForecastResult.point`.
+
+The bridge separately validates current submission metadata and the external 15-column result-row schema. Those validated rows remain external artifacts; they do not become internal evaluation/experiment evidence.
+
+Multivariate GIFT-Eval configs require explicit stable target-column names.
+
+## 7. Cross-version invariants
 
 Every future version must preserve:
 
@@ -250,8 +321,11 @@ Every future version must preserve:
 13. Comparability requires explicit compatible benchmark/acceptance provenance.
 14. Diagnostics and backend verification never become benchmark/evaluation truth.
 15. Legacy adapter projection must preserve canonical target feature identity when producing normalized `ForecastResult` artifacts.
+16. External benchmark provenance never replaces canonical internal identity.
+17. Unsupported external semantics fail closed instead of being approximated.
+18. Validated external result rows never become internal evidence by implication.
 
-## 7. Frozen version status
+## 8. Frozen version status
 
 | Version | Boundary | Status |
 |---|---|---|
@@ -262,12 +336,12 @@ Every future version must preserve:
 | V0.12 | Benchmark control plane | FROZEN |
 | V0.13 | Backend / execution-provider runtime | FROZEN |
 | Compression Sprint | maintainability refactor | FROZEN |
-| V0.14 | external benchmark bridges | NEXT |
-| V1.0 | electricity day-ahead domain harness | LATER |
+| V0.14 | external benchmark bridges | FROZEN |
+| V1.0 | electricity day-ahead domain harness | NEXT |
 
-The version contracts live in the corresponding `docs/v0.*` documents. The compression process contract remains in `docs/architecture_compression_sprint.md`; its final result is recorded separately in `docs/architecture_compression_freeze.md`.
+The version contracts live in the corresponding `docs/v0.*` documents. Compression history remains in its process/freeze records; V0.14 design history remains in `docs/v0.14_external_benchmark_bridges_design.md`, with final closure in `docs/v0.14_external_benchmark_bridges_freeze.md`.
 
-## 8. Frozen compression result
+## 9. Frozen compression result
 
 The compression sprint followed two rules:
 
@@ -276,22 +350,11 @@ one semantic truth      → one owner
 one technical mechanism → one implementation
 ```
 
-Closed work includes:
-
-- canonical JSON/SHA mechanics centralized in `_internal/canonical.py` for migrated identity paths;
-- immutable file durability mechanics centralized in `_internal/durable_io.py` for immutable evaluation/benchmark stores;
-- forecast artifact ownership moved from evaluation to core without changing frozen artifact bytes;
-- benchmark plan dispatch moved out of execution;
-- synthetic fake-holdout logic moved to diagnostics;
-- backend smoke schema moved to verification;
-- benchmark/evaluation/execution package facades reduced to small first-read surfaces;
-- current documentation realigned to the actual architecture;
-- one executable Golden Path added across Task/Protocol → Commit → Evaluation → Acceptance;
-- identity, dependency, public-surface, artifact-byte, truth-owner, leakage, and legacy-compatibility regressions guarded in tests.
+It centralized duplicated mechanisms, repaired dependency direction, demoted legacy workflows, compressed package facades, realigned docs, added the Golden Path, and froze regression gates around identity/ownership/dependency semantics.
 
 The Golden Path also exposed one real cross-layer defect: legacy array projection lost canonical target feature names. The execution adapter seam now restores `ForecastRequest.target_columns` onto the normalized `ForecastResult` before durable commit, while Evaluation keeps its strict identity check.
 
-## 9. Architecture gate
+## 10. Architecture gate
 
 A new core abstraction must answer a distinct semantic question. Do not add an abstraction merely because two files look similar.
 
@@ -302,14 +365,20 @@ Does this strengthen correctness, leakage safety, recovery,
 reproducibility, completeness, comparability, or provenance?
 ```
 
-If not, keep it outside the canonical core until a concrete requirement appears.
-
-## 10. Next architecture work
-
-Compression C0–C8 is closed. The next architecture phase is:
+For external integration, also ask:
 
 ```text
-V0.14 — External Benchmark Bridges
+Can the external semantics be represented exactly by the frozen canon?
 ```
 
-V0.14 should begin from the frozen compression point recorded in `docs/architecture_compression_freeze.md`. New benchmark bridges must translate external task/protocol definitions into the existing canonical contracts rather than bypassing Task, Protocol, Request, durable execution, or Evaluation truth.
+If not, fail closed or perform an explicit semantic migration; do not hide the mismatch inside a bridge.
+
+## 11. Next architecture work
+
+V0.14 is closed. The next architecture phase is:
+
+```text
+V1.0 — Electricity Day-Ahead Domain Harness
+```
+
+V1.0 should build domain-specific data/protocol/decision evidence on top of the existing canonical chain rather than introducing a parallel runtime. External benchmark bridges remain optional translation boundaries.

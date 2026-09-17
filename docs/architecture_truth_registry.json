@@ -179,6 +179,22 @@
         "src/tsfm_lab/evidence/schema.py",
         "src/tsfm_lab/evidence/__init__.py"
       ]
+    },
+    {
+      "category": "external_benchmark_bridges",
+      "owner": "src/tsfm_lab/bridges/",
+      "role": "noncanonical translation and provenance boundary",
+      "canonical_outputs": [
+        "ForecastTaskSpec",
+        "RollingOriginProtocol",
+        "EvaluationPlan",
+        "BenchmarkCaseSpec"
+      ],
+      "critical_invariants": [
+        "bridge provenance never replaces canonical internal identity",
+        "unsupported external semantics fail closed",
+        "validated external result rows never become internal evidence"
+      ]
     }
   ],
   "shared_mechanisms": {
@@ -193,7 +209,10 @@
       "runtime -> evaluation",
       "protocol -> runtime",
       "protocol -> evaluation",
-      "protocol -> benchmark"
+      "protocol -> benchmark",
+      "bridges -> execution",
+      "bridges -> runtime",
+      "bridges -> external benchmark runtime packages"
     ],
     "allowed_directional_examples": [
       "data -> tasks",
@@ -203,6 +222,7 @@
       "evaluation -> runtime/protocol/core",
       "benchmark -> evaluation/runtime/protocol/data/tasks",
       "benchmark.dispatch -> execution",
+      "bridges -> benchmark/evaluation/protocol/tasks",
       "diagnostics/verification -> canonical layers"
     ]
   },
@@ -210,6 +230,7 @@
     "benchmark": "small first-read facade; lower-level cells/statuses stay in submodules",
     "evaluation": "request/plan/evidence workflow facade; records/aggregation/legacy helpers stay in submodules",
     "execution": "provider/coordinator/result/context facade; detailed errors/metadata stay in submodules",
+    "bridges": "small translator/provenance facade; no external runtime dependency or truth ownership",
     "compatibility_rule": "temporary compatibility attributes may remain without membership in package __all__"
   }
 }
