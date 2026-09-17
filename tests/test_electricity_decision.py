@@ -5,6 +5,7 @@ import pytest
 
 from tsfm_lab.domains.electricity.decision import (
     ElectricityDayAheadDecision,
+    electricity_snapshot_archive_fingerprint,
     select_latest_feature_snapshots,
     snapshot_selection_fingerprint,
 )
@@ -28,29 +29,9 @@ def _valid_times() -> pd.DatetimeIndex:
     )
 
 
-def test_decision_normalizes_cutoff_to_utc_and_fingerprints_semantics() -> None:
-    first = _decision()
-    same = ElectricityDayAheadDecision.from_cutoff(
-        bidding_zone="DE-LU",
-        delivery_day="2026-01-02",
-        market_timezone="Europe/Berlin",
-        information_cutoff="2026-01-01T11:00:00Z",
-    )
-    changed = ElectricityDayAheadDecision.from_cutoff(
-        bidding_zone="DE-LU",
-        delivery_day="2026-01-02",
-        market_timezone="Europe/Berlin",
-        information_cutoff="2026-01-01T11:15:00Z",
-    )
-
-    assert first.information_cutoff_utc == "2026-01-01T11:00:00+00:00"
-    assert first.fingerprint() == same.fingerprint()
-    assert first.fingerprint() != changed.fingerprint()
-
-
-def test_latest_snapshot_not_later_than_cutoff_is_selected() -> None:
+def _archive() -> pd.DataFrame:
     valid_times = _valid_times()
-    snapshots = pd.DataFrame(
+    return pd.DataFrame(
         [
             {
                 "bidding_zone": "DE-LU",
@@ -87,8 +68,50 @@ def test_latest_snapshot_not_later_than_cutoff_is_selected() -> None:
         ]
     )
 
+
+def test_decision_normalizes_cutoff_to_utc_and_fingerprints_semantics() -> None:
+    first = _decision()
+    same = ElectricityDayAheadDecision.from_cutoff(
+        bidding_zone="DE-LU",
+        delivery_day="2026-01-02",
+        market_timezone="Europe/Berlin",
+        information_cutoff="2026-01-01T11:00:00Z",
+    )
+    changed = ElectricityDayAheadDecision.from_cutoff(
+        bidding_zone="DE-LU",
+        delivery_day="2026-01-02",
+        market_timezone="Europe/Berlin",
+        information_cutoff="2026-01-01T11:15:00Z",
+    )
+
+    assert first.information_cutoff_utc == "2026-01-01T11:00:00+00:00"
+    assert first.fingerprint() == same.fingerprint()
+    assert first.fingerprint() != changed.fingerprint()
+
+
+def test_snapshot_archive_fingerprint_is_row_order_independent() -> None:
+    archive = _archive()
+    reordered = archive.sample(frac=1.0, random_state=7).reset_index(drop=True)
+
+    assert electricity_snapshot_archive_fingerprint(archive) == electricity_snapshot_archive_fingerprint(
+        reordered
+    )
+
+
+def test_snapshot_archive_fingerprint_changes_with_semantic_revision() -> None:
+    archive = _archive()
+    changed = archive.copy()
+    changed.loc[0, "value"] += 0.25
+
+    assert electricity_snapshot_archive_fingerprint(archive) != electricity_snapshot_archive_fingerprint(
+        changed
+    )
+
+
+def test_latest_snapshot_not_later_than_cutoff_is_selected() -> None:
+    valid_times = _valid_times()
     selected = select_latest_feature_snapshots(
-        snapshots,
+        _archive(),
         _decision(),
         feature_names=("load_forecast",),
         valid_times=valid_times,
@@ -226,7 +249,11 @@ def test_snapshot_selection_fingerprint_includes_provenance_evidence() -> None:
     )
 
     fingerprint = snapshot_selection_fingerprint(_decision(), selected)
-    changed_source = (selected[0].__class__(**{**selected[0].to_dict(), "source_revision": "source-b"}),)
+    changed_source = (
+        selected[0].__class__(
+            **{**selected[0].to_dict(), "source_revision": "source-b"}
+        ),
+    )
 
     assert len(fingerprint) == 64
     assert fingerprint != snapshot_selection_fingerprint(_decision(), changed_source)
