@@ -43,8 +43,8 @@ def _frame(start: str, periods: int) -> pd.DataFrame:
 def test_electricity_revision_is_bound_to_normalized_contents() -> None:
     dataset, manifest = build_electricity_dataset(_spec(), _frame("2026-01-01", 8))
 
-    assert dataset.spec.data_revision == f"sha256:{manifest.content_sha256}"
-    assert validate_electricity_dataset_revision(dataset) == manifest.content_sha256
+    assert dataset.spec.data_revision == manifest.data_revision
+    assert validate_electricity_dataset_revision(dataset) == manifest.revision_sha256
 
     changed = _frame("2026-01-01", 8)
     changed.loc[3, "price"] += 0.5
@@ -188,7 +188,45 @@ def test_source_artifact_digests_are_provenance_not_content_identity() -> None:
     )
 
     assert first_manifest.source_artifact_digests == (digest_a, digest_b)
-    assert first.spec.data_revision == f"sha256:{first_manifest.content_sha256}"
-    assert second.spec.data_revision == f"sha256:{second_manifest.content_sha256}"
+    assert first.spec.data_revision == first_manifest.data_revision
+    assert second.spec.data_revision == second_manifest.data_revision
     assert first.spec.data_revision == second.spec.data_revision
     assert first_manifest.source_artifact_digests != second_manifest.source_artifact_digests
+
+
+def test_semantic_input_digest_changes_dataset_revision() -> None:
+    frame = _frame("2026-01-01", 8)
+    first, first_manifest = build_electricity_dataset(
+        _spec(),
+        frame,
+        semantic_input_digests=("a" * 64,),
+    )
+    second, second_manifest = build_electricity_dataset(
+        _spec(),
+        frame.copy(),
+        semantic_input_digests=("b" * 64,),
+    )
+
+    assert first_manifest.content_sha256 == second_manifest.content_sha256
+    assert first_manifest.semantic_input_digests != second_manifest.semantic_input_digests
+    assert first.spec.data_revision != second.spec.data_revision
+    assert first_manifest.revision_sha256 != second_manifest.revision_sha256
+
+
+def test_revision_validation_requires_same_semantic_input_assets() -> None:
+    semantic_digest = "a" * 64
+    dataset, manifest = build_electricity_dataset(
+        _spec(),
+        _frame("2026-01-01", 8),
+        semantic_input_digests=(semantic_digest,),
+    )
+
+    assert (
+        validate_electricity_dataset_revision(
+            dataset,
+            semantic_input_digests=(semantic_digest,),
+        )
+        == manifest.revision_sha256
+    )
+    with pytest.raises(ValueError, match="semantic input assets"):
+        validate_electricity_dataset_revision(dataset)
