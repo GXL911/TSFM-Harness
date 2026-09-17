@@ -1,3 +1,11 @@
+"""Small first-read facade for provider-neutral execution.
+
+The stable mental model is ``ForecastJob -> ExecutionProvider ->
+ExecutionCoordinator -> V0.10 durable truth``. Specific failure subclasses,
+provider metadata, and artifact constants remain available from their owning
+submodules for advanced use and compatibility, but are not part of ``__all__``.
+"""
+
 from tsfm_lab.execution.contracts import (
     CancellationToken,
     ExecutionBackendError,
@@ -21,20 +29,11 @@ from tsfm_lab.execution.providers import (
 
 __all__ = [
     "CancellationToken",
-    "ExecutionBackendError",
-    "ExecutionCancelledError",
     "ExecutionContext",
     "ExecutionCoordinator",
     "ExecutionError",
-    "ExecutionPersistenceError",
-    "ExecutionProtocolError",
     "ExecutionProvider",
     "ExecutionResult",
-    "ExecutionTimeoutError",
-    "FORECAST_ARTIFACT_NAME",
     "InProcessProvider",
-    "ProviderDescriptor",
-    "ProviderKind",
     "PythonSubprocessProvider",
-    "UnsupportedExecutionPolicyError",
 ]

@@ -1,8 +1,10 @@
-"""Canonical Evaluation OS plus a small compatibility surface.
+"""Small first-read facade for canonical evaluation workflows.
 
 Canonical evaluation flows through ``EvaluationRequest -> MetricRecord ->
-EvaluationEvidence``. ``split_single_holdout`` and direct array metrics remain
-available for legacy/synthetic diagnostics but do not define durable truth.
+EvaluationEvidence``. Package-level exports intentionally expose only request,
+plan, evidence, persistence, and evaluation workflow objects. Record internals,
+aggregation machinery, forecast codecs, and legacy array helpers remain in their
+owning submodules for advanced use and compatibility.
 """
 
 from tsfm_lab.evaluation.aggregation import (
@@ -41,26 +43,14 @@ from tsfm_lab.evaluation.split import split_single_holdout
 from tsfm_lab.evaluation.store import FileEvaluationStore
 
 __all__ = [
-    "AggregateRecord",
-    "AggregationMode",
     "EvaluationEvidence",
     "EvaluationPlan",
     "EvaluationRequest",
     "EvaluationTarget",
     "FileEvaluationStore",
-    "MetricFamily",
-    "MetricRecord",
     "MetricSpec",
-    "MetricStatus",
-    "ReductionKind",
-    "aggregate_metric_records",
     "build_evaluation_evidence",
     "build_evaluation_request",
     "default_evaluation_plan",
     "evaluate_request",
-    "forecast_artifact_sha256",
-    "forecast_result_artifact_bytes",
-    "forecast_result_from_artifact_bytes",
-    "forecast_result_to_artifact_dict",
-    "split_single_holdout",
 ]

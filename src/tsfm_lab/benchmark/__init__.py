@@ -1,4 +1,10 @@
-"""Benchmark control-plane and legacy reference utilities for TSFM-Harness."""
+"""Small first-read facade for benchmark definition and governance.
+
+Only the canonical benchmark / experiment / evidence workflow is exported via
+``__all__``. Lower-level cells, statuses, comparison rows, protocol fingerprint
+helpers, and verification-reference records remain available from their owning
+submodules for advanced use and compatibility.
+"""
 
 from tsfm_lab.benchmark.control import (
     BenchmarkCaseSpec,
@@ -33,28 +39,17 @@ from tsfm_lab.benchmark.store import FileBenchmarkStore
 __all__ = [
     "AcceptancePolicy",
     "AcceptanceReport",
-    "AcceptanceStatus",
     "BenchmarkCaseSpec",
     "BenchmarkSpec",
-    "CellObservation",
-    "CellResolution",
-    "CellResolutionStatus",
-    "ComparisonMember",
     "ComparisonSet",
-    "ExperimentCell",
     "ExperimentEvidence",
     "ExperimentPlan",
     "ExperimentSpec",
     "FileBenchmarkStore",
     "SystemUnderTestSpec",
-    "VerificationEvidenceRef",
     "build_comparison_set",
-    "comparison_metric_rows",
     "evaluate_acceptance",
     "execute_plan_cell",
-    "forecast_job_from_plan_cell",
     "materialize_experiment_plan",
     "resolve_experiment_evidence",
-    "rolling_origin_protocol_fingerprint",
-    "rolling_origin_protocol_payload",
 ]
