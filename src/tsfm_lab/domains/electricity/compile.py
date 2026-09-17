@@ -44,6 +44,7 @@ class ElectricityDayAheadCompilation:
     snapshot_archive_sha256: str | None
     selected_snapshots: tuple[SelectedFeatureSnapshot, ...]
     snapshot_selection_sha256: str
+    source_publication_delay_ns: tuple[tuple[str, int], ...]
     effective_history_lag_steps: tuple[tuple[str, int], ...]
 
 
@@ -212,6 +213,12 @@ def _delivery_block(
     return start, end, expected
 
 
+def _context_start(target_start: int, context_length: int | None) -> int:
+    if context_length is None:
+        return 0
+    return max(0, target_start - context_length)
+
+
 def _effective_history_lags(
     dataset: ForecastDataset,
     decision: ElectricityDayAheadDecision,
@@ -223,10 +230,10 @@ def _effective_history_lags(
 ) -> dict[str, int]:
     if dataset.spec.time_column is None:
         raise ValueError("electricity day-ahead compilation requires time_column.")
-    context_start = 0 if context_length is None else max(0, target_start - context_length)
+    start = _context_start(target_start, context_length)
     series = dataset.series_frame(series_key)
     history_times = pd.DatetimeIndex(
-        series.iloc[context_start:target_start][dataset.spec.time_column]
+        series.iloc[start:target_start][dataset.spec.time_column]
     ).tz_convert("UTC")
 
     result: dict[str, int] = {}
@@ -291,37 +298,39 @@ def _verify_snapshot_values(
     dataset: ForecastDataset,
     series_key: SeriesKey,
     *,
-    target_start: int,
+    visible_start: int,
     target_end: int,
     snapshot_features: tuple[str, ...],
     selected: tuple[SelectedFeatureSnapshot, ...],
 ) -> None:
+    """Verify every model-visible snapshot-backed history/future value against provenance."""
+
     if not snapshot_features:
         return
     if dataset.spec.time_column is None:
         raise ValueError("electricity day-ahead compilation requires time_column.")
 
     series = dataset.series_frame(series_key)
-    target = series.iloc[target_start:target_end]
-    times = pd.DatetimeIndex(target[dataset.spec.time_column]).tz_convert("UTC")
+    visible = series.iloc[visible_start:target_end]
+    times = pd.DatetimeIndex(visible[dataset.spec.time_column]).tz_convert("UTC")
     selected_by_key = {
         (item.feature, item.valid_time_utc): item for item in selected
     }
 
     for feature in snapshot_features:
-        values = pd.to_numeric(target[feature], errors="coerce").to_numpy(dtype=np.float64)
+        values = pd.to_numeric(visible[feature], errors="coerce").to_numpy(dtype=np.float64)
         if not np.isfinite(values).all():
-            raise ValueError(f"target-day future covariate {feature!r} must be finite.")
+            raise ValueError(f"model-visible snapshot-backed feature {feature!r} must be finite.")
         for valid_time, value in zip(times, values):
             key = (feature, valid_time.isoformat())
             item = selected_by_key.get(key)
             if item is None:
                 raise ValueError(
-                    "selected snapshot evidence is incomplete for dataset future_known."
+                    "selected snapshot evidence is incomplete for model-visible history/future."
                 )
             if float(value).hex() != float(item.value).hex():
                 raise ValueError(
-                    "dataset future-known value does not match the latest cutoff-safe "
+                    "dataset model-visible value does not match the latest cutoff-safe "
                     f"snapshot for feature={feature!r}, valid_time={valid_time.isoformat()!r}."
                 )
 
@@ -343,11 +352,12 @@ def compile_electricity_day_ahead_request(
     """Compile one day-ahead market decision into the existing canonical runtime.
 
     The compiler never injects or overwrites model-visible values. Snapshot-backed
-    future covariates must already equal the latest revision available at the market
-    information cutoff, and the snapshot archive itself must be bound into the
-    electricity dataset revision. Historical target values are treated as already
-    cleared day-ahead prices; observed covariates receive a cutoff-derived trailing
-    visibility mask before the generic ``ForecastWindow`` is materialized.
+    covariates must match the latest revision available at the market information
+    cutoff for every model-visible history and target-horizon timestamp, and the
+    snapshot archive itself must be bound into the electricity dataset revision.
+    Historical target values are treated as already-cleared day-ahead prices;
+    observed covariates receive a cutoff-derived trailing visibility mask before the
+    generic ``ForecastWindow`` is materialized.
     """
 
     if not isinstance(dataset, ForecastDataset):
@@ -363,12 +373,13 @@ def compile_electricity_day_ahead_request(
 
     _verify_manifest(dataset, manifest)
     _verify_bidding_zone(dataset, decision, series_key)
-    target_start, target_end, delivery_times = _delivery_block(
+    target_start, target_end, _ = _delivery_block(
         dataset,
         decision,
         series_key,
     )
     horizon = target_end - target_start
+    visible_start = _context_start(target_start, context_length)
 
     snapshot_features, deterministic_future_features = _normalize_feature_partition(
         dataset,
@@ -390,16 +401,20 @@ def compile_electricity_day_ahead_request(
             raise ValueError(
                 "snapshot archive digest is not bound into the electricity dataset revision."
             )
+        if dataset.spec.time_column is None:
+            raise ValueError("electricity day-ahead compilation requires time_column.")
+        series = dataset.series_frame(series_key)
+        visible_times = series.iloc[visible_start:target_end][dataset.spec.time_column]
         selected = select_latest_feature_snapshots(
             snapshots,
             decision,
             feature_names=snapshot_features,
-            valid_times=delivery_times,
+            valid_times=visible_times,
         )
         _verify_snapshot_values(
             dataset,
             series_key,
-            target_start=target_start,
+            visible_start=visible_start,
             target_end=target_end,
             snapshot_features=snapshot_features,
             selected=selected,
@@ -462,6 +477,10 @@ def compile_electricity_day_ahead_request(
         snapshot_archive_sha256=snapshot_archive_sha256,
         selected_snapshots=selected,
         snapshot_selection_sha256=snapshot_selection_fingerprint(decision, selected),
+        source_publication_delay_ns=tuple(
+            (feature, int(publication_delays[feature].value))
+            for feature in dataset.spec.past_covariates
+        ),
         effective_history_lag_steps=tuple(
             (feature, effective_lags[feature])
             for feature in dataset.spec.past_covariates
