@@ -54,6 +54,35 @@ def test_electricity_revision_is_bound_to_normalized_contents() -> None:
     assert changed_manifest.content_sha256 != manifest.content_sha256
 
 
+def test_timestamp_mutation_changes_content_revision() -> None:
+    frame = _frame("2026-01-01", 8)
+    baseline, _ = build_electricity_dataset(_spec(), frame)
+
+    shifted = frame.copy()
+    shifted["timestamp"] = shifted["timestamp"] + pd.Timedelta(days=1)
+    changed, _ = build_electricity_dataset(_spec(), shifted)
+
+    assert changed.spec.data_revision != baseline.spec.data_revision
+
+
+def test_repeated_normalization_is_deterministic() -> None:
+    frame = _frame("2026-01-01", 8)
+    first, first_manifest = build_electricity_dataset(
+        _spec(),
+        frame,
+        normalization_version="dataset-v1",
+    )
+    second, second_manifest = build_electricity_dataset(
+        _spec(),
+        frame.copy(),
+        normalization_version="dataset-v1",
+    )
+
+    assert first.spec.data_revision == second.spec.data_revision
+    assert first_manifest.content_sha256 == second_manifest.content_sha256
+    assert first_manifest.to_dict() == second_manifest.to_dict()
+
+
 def test_electricity_content_fingerprint_is_independent_of_column_order() -> None:
     frame = _frame("2026-01-01", 8)
     left, _ = build_electricity_dataset(_spec(), frame)
@@ -87,6 +116,14 @@ def test_electricity_grid_rejects_missing_delivery_interval() -> None:
 
     with pytest.raises(ValueError, match="not contiguous"):
         build_electricity_dataset(_spec(), frame)
+
+
+def test_electricity_grid_rejects_duplicate_delivery_timestamp() -> None:
+    frame = _frame("2026-01-01", 8)
+    duplicate = pd.concat([frame.iloc[:4], frame.iloc[[3]], frame.iloc[4:]], ignore_index=True)
+
+    with pytest.raises(ValueError, match="contains duplicates"):
+        build_electricity_dataset(_spec(), duplicate)
 
 
 def test_delivery_day_period_counts_handle_dst_short_and_long_days() -> None:
@@ -123,7 +160,7 @@ def test_delivery_day_period_counts_handle_dst_short_and_long_days() -> None:
         )
         dataset, _ = build_electricity_dataset(_spec(), frame)
         counts = delivery_day_period_counts(dataset)
-        assert counts[(('DE-LU',), delivery_day)] == expected
+        assert counts[(("DE-LU",), delivery_day)] == expected
         validate_electricity_time_grid(dataset)
 
 
@@ -135,15 +172,23 @@ def test_normalization_version_is_part_of_content_revision() -> None:
     assert first.spec.data_revision != second.spec.data_revision
 
 
-def test_source_artifact_digests_are_manifest_provenance_not_content_order() -> None:
+def test_source_artifact_digests_are_provenance_not_content_identity() -> None:
     frame = _frame("2026-01-01", 8)
     digest_a = "a" * 64
     digest_b = "b" * 64
-    dataset, manifest = build_electricity_dataset(
+    first, first_manifest = build_electricity_dataset(
         _spec(),
         frame,
         source_artifact_digests=(digest_b, digest_a, digest_a),
     )
+    second, second_manifest = build_electricity_dataset(
+        _spec(),
+        frame.copy(),
+        source_artifact_digests=("c" * 64,),
+    )
 
-    assert manifest.source_artifact_digests == (digest_a, digest_b)
-    assert dataset.spec.data_revision == f"sha256:{manifest.content_sha256}"
+    assert first_manifest.source_artifact_digests == (digest_a, digest_b)
+    assert first.spec.data_revision == f"sha256:{first_manifest.content_sha256}"
+    assert second.spec.data_revision == f"sha256:{second_manifest.content_sha256}"
+    assert first.spec.data_revision == second.spec.data_revision
+    assert first_manifest.source_artifact_digests != second_manifest.source_artifact_digests
