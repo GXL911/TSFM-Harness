@@ -5,15 +5,26 @@ from pathlib import Path
 
 import pytest
 
+import tsfm_lab.bridges as bridges
 from tsfm_lab.bridges import (
     BridgeCompatibilityError,
     BridgeProvenance,
     bridge_fev_task,
-    bridge_gift_eval_core_case,
+    bridge_gift_eval_wql_case,
     build_gift_eval_submission_config,
     validate_gift_eval_result_rows,
 )
 from tsfm_lab.bridges.gift_eval import GIFT_EVAL_RESULT_COLUMNS
+
+EXPECTED_BRIDGE_PUBLIC_SURFACE = [
+    "BridgeCompatibilityError",
+    "BridgeProvenance",
+    "BridgedBenchmarkCase",
+    "bridge_fev_task",
+    "bridge_gift_eval_wql_case",
+    "build_gift_eval_submission_config",
+    "validate_gift_eval_result_rows",
+]
 
 
 def _fev_task(**overrides):
@@ -28,7 +39,7 @@ def _fev_task(**overrides):
         "min_context_length": 1,
         "max_context_length": None,
         "seasonality": 24,
-        "eval_metric": "MASE",
+        "eval_metric": "MAE",
         "extra_metrics": ["RMSE"],
         "quantile_levels": [0.1, 0.5, 0.9],
         "id_column": "id",
@@ -59,6 +70,10 @@ def _gift_case(**overrides):
     }
     raw.update(overrides)
     return raw
+
+
+def test_bridge_public_surface_is_small_and_explicit():
+    assert bridges.__all__ == EXPECTED_BRIDGE_PUBLIC_SURFACE
 
 
 def test_bridge_provenance_is_deterministic_but_separate_from_case_identity():
@@ -100,10 +115,36 @@ def test_fev_exact_task_translation_preserves_roles_protocol_and_metrics():
     assert case.protocol.stride == 24
     assert case.protocol.num_origins == 2
     assert case.protocol.first_target_start_index is None
-    assert [metric.name for metric in case.evaluation_plan.metrics] == ["mase", "rmse"]
-    assert case.evaluation_plan.metrics[0].params == {"seasonality": 24}
+    assert [metric.name for metric in case.evaluation_plan.metrics] == ["mae", "rmse"]
     assert bridged.provenance.source == "fev"
     assert bridged.provenance.source_version == "0.6.0"
+
+
+def test_fev_provenance_only_changes_do_not_change_canonical_case_identity():
+    base = bridge_fev_task(_fev_task())
+    changed_version = bridge_fev_task(_fev_task(fev_version="0.7.0"))
+    changed_seasonality = bridge_fev_task(_fev_task(seasonality=168))
+
+    assert base.case.fingerprint() == changed_version.case.fingerprint()
+    assert base.provenance.fingerprint() != changed_version.provenance.fingerprint()
+    assert base.case.fingerprint() == changed_seasonality.case.fingerprint()
+    assert base.provenance.fingerprint() != changed_seasonality.provenance.fingerprint()
+
+
+def test_fev_semantic_changes_change_canonical_case_identity():
+    base = bridge_fev_task(_fev_task())
+    changed_revision = bridge_fev_task(_fev_task(dataset_fingerprint="new-revision"))
+    changed_horizon = bridge_fev_task(
+        _fev_task(horizon=12, window_step_size=12)
+    )
+    changed_protocol = bridge_fev_task(_fev_task(window_step_size=12))
+    changed_metric = bridge_fev_task(_fev_task(extra_metrics=[]))
+
+    base_fingerprint = base.case.fingerprint()
+    assert changed_revision.case.fingerprint() != base_fingerprint
+    assert changed_horizon.case.fingerprint() != base_fingerprint
+    assert changed_protocol.case.fingerprint() != base_fingerprint
+    assert changed_metric.case.fingerprint() != base_fingerprint
 
 
 def test_fev_default_relative_cutoff_maps_to_latest_anchored_protocol():
@@ -128,13 +169,25 @@ def test_fev_context_range_fails_closed_when_not_exactly_representable():
         bridge_fev_task(_fev_task(min_context_length=4, max_context_length=32))
 
 
-def test_fev_parameterized_metric_fails_when_semantics_differ():
-    with pytest.raises(BridgeCompatibilityError, match="epsilon != 0"):
-        bridge_fev_task(_fev_task(eval_metric={"name": "MASE", "epsilon": 1e-4}))
+def test_fev_mase_is_rejected_until_undefined_scale_semantics_match():
+    with pytest.raises(BridgeCompatibilityError, match="undefined/zero seasonal-scale"):
+        bridge_fev_task(_fev_task(eval_metric="MASE", extra_metrics=[]))
 
 
-def test_gift_eval_core_case_maps_dataset_protocol_and_core_metric_profile():
-    bridged = bridge_gift_eval_core_case(_gift_case())
+def test_fev_wql_is_rejected_until_reduction_semantics_match():
+    with pytest.raises(BridgeCompatibilityError, match="per-target"):
+        bridge_fev_task(_fev_task(eval_metric="WQL", extra_metrics=[]))
+
+
+def test_fev_multivariate_rmse_is_rejected_due_reduction_difference():
+    with pytest.raises(BridgeCompatibilityError, match="multivariate RMSE"):
+        bridge_fev_task(
+            _fev_task(target=["a", "b"], eval_metric="RMSE", extra_metrics=[])
+        )
+
+
+def test_gift_eval_wql_case_maps_dataset_protocol_and_exact_metric_profile():
+    bridged = bridge_gift_eval_wql_case(_gift_case())
     case = bridged.case
 
     assert case.case_id == "gift-eval:electricity/15T/short"
@@ -144,27 +197,54 @@ def test_gift_eval_core_case_maps_dataset_protocol_and_core_metric_profile():
     assert case.protocol.stride == 48
     assert case.protocol.num_origins == 3
     assert [metric.name for metric in case.evaluation_plan.metrics] == [
-        "mase",
-        "mean_weighted_quantile_loss",
+        "mean_weighted_quantile_loss"
     ]
-    assert case.evaluation_plan.metrics[0].params == {"seasonality": 96}
+    assert bridged.provenance.source_payload["evaluation_profile"] == "exact-wql"
     assert bridged.provenance.source_payload["full_submission_metric_coverage"] is False
 
 
-def test_gift_eval_multivariate_target_names_are_deterministic():
-    bridged = bridge_gift_eval_core_case(_gift_case(target_dim=3))
+def test_gift_eval_provenance_only_changes_do_not_change_case_identity():
+    base = bridge_gift_eval_wql_case(_gift_case())
+    changed_version = bridge_gift_eval_wql_case(
+        _gift_case(gift_eval_version="snapshot-next")
+    )
+    changed_seasonality = bridge_gift_eval_wql_case(_gift_case(seasonality=24))
+
+    assert base.case.fingerprint() == changed_version.case.fingerprint()
+    assert base.provenance.fingerprint() != changed_version.provenance.fingerprint()
+    assert base.case.fingerprint() == changed_seasonality.case.fingerprint()
+    assert base.provenance.fingerprint() != changed_seasonality.provenance.fingerprint()
+
+
+def test_gift_eval_semantic_changes_change_case_identity():
+    base = bridge_gift_eval_wql_case(_gift_case())
+    changed_revision = bridge_gift_eval_wql_case(_gift_case(data_revision="next"))
+    changed_windows = bridge_gift_eval_wql_case(_gift_case(windows=4))
+    changed_term = bridge_gift_eval_wql_case(_gift_case(term="medium"))
+
+    base_fingerprint = base.case.fingerprint()
+    assert changed_revision.case.fingerprint() != base_fingerprint
+    assert changed_windows.case.fingerprint() != base_fingerprint
+    assert changed_term.case.fingerprint() != base_fingerprint
+
+
+def test_gift_eval_multivariate_targets_require_stable_explicit_names():
+    with pytest.raises(BridgeCompatibilityError, match="explicit stable target_columns"):
+        bridge_gift_eval_wql_case(_gift_case(target_dim=3))
+
+    bridged = bridge_gift_eval_wql_case(
+        _gift_case(target_dim=3, target_columns=["load", "price", "temperature"])
+    )
     assert bridged.case.task.dataset.target_columns == (
-        "target_0",
-        "target_1",
-        "target_2",
+        "load",
+        "price",
+        "temperature",
     )
 
 
 def test_gift_eval_past_covariates_require_stable_explicit_names():
     with pytest.raises(BridgeCompatibilityError, match="explicit stable column names"):
-        bridge_gift_eval_core_case(
-            _gift_case(past_feat_dynamic_real_dim=2)
-        )
+        bridge_gift_eval_wql_case(_gift_case(past_feat_dynamic_real_dim=2))
 
 
 def test_gift_eval_zero_shot_submission_metadata_is_fail_closed():
@@ -233,7 +313,9 @@ def test_gift_eval_external_result_validator_checks_schema_count_and_duplicates(
         validate_gift_eval_result_rows([_gift_result_row(), _gift_result_row()])
 
     with pytest.raises(BridgeCompatibilityError, match="row count mismatch"):
-        validate_gift_eval_result_rows([_gift_result_row()], expected_config_count=2)
+        validate_gift_eval_result_rows(
+            [_gift_result_row()], expected_config_count=2
+        )
 
 
 def test_bridge_package_does_not_depend_on_external_runtime_packages_or_execution():
@@ -263,4 +345,6 @@ def test_bridge_package_does_not_depend_on_external_runtime_packages_or_executio
                 for prefix in forbidden_prefixes
             )
         ]
-        assert not offenders, f"{path.name} imports forbidden bridge dependencies: {offenders}"
+        assert not offenders, (
+            f"{path.name} imports forbidden bridge dependencies: {offenders}"
+        )
