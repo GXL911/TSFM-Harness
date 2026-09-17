@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from enum import Enum
 from typing import Any
 
 import numpy as np
 
+from tsfm_lab._internal.canonical import canonical_json, sha256_bytes
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.core.semantics import ForecastSemantics
@@ -70,20 +70,11 @@ def forecast_result_to_artifact_dict(result: ForecastResult) -> dict[str, Any]:
 def forecast_result_artifact_bytes(result: ForecastResult) -> bytes:
     """Serialize a forecast result into deterministic canonical JSON bytes."""
 
-    payload = forecast_result_to_artifact_dict(result)
-    return json.dumps(
-        payload,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    ).encode("utf-8")
+    return canonical_json(forecast_result_to_artifact_dict(result)).encode("utf-8")
 
 
 def forecast_artifact_sha256(data: bytes) -> str:
-    if not isinstance(data, bytes):
-        raise TypeError("data must be bytes.")
-    return hashlib.sha256(data).hexdigest()
+    return sha256_bytes(data)
 
 
 def forecast_result_from_artifact_bytes(data: bytes) -> ForecastResult:
