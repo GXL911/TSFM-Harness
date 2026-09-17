@@ -1,24 +1,62 @@
 # TSFM-Harness Docs
 
+Start with the **current architecture** documents. Version-specific design/freeze documents are historical contracts and should be read after the current mental model is clear.
+
+## Current entry points
+
 | Need | File |
 |---|---|
-| 10-minute review path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
-| Maintainer/developer guide | [`developer_guide.md`](developer_guide.md) |
+| Project overview + canonical vs compatibility paths | [`../README.md`](../README.md) |
+| 10-minute reviewer path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
+| Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
+| Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
+| Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
+| Compression-sprint contract | [`architecture_compression_sprint.md`](architecture_compression_sprint.md) |
+
+## Specialized references
+
+| Need | File |
+|---|---|
 | Backend environments | [`envs.md`](envs.md) |
-| Understand forecast semantics | [`forecast_semantics.md`](forecast_semantics.md) |
+| Forecast semantics | [`forecast_semantics.md`](forecast_semantics.md) |
 | Model-family capabilities | [`model_capability_matrix.md`](model_capability_matrix.md) |
 | Real backend verification | [`REAL_BACKEND_VERIFICATION.md`](REAL_BACKEND_VERIFICATION.md) |
 | Release checks | [`release_checklist.md`](release_checklist.md) |
 | Synthetic diagnostic summary | [`../results/summary_fake_holdout.md`](../results/summary_fake_holdout.md) |
-| Machine-readable synthetic reference | [`../results/fake_holdout_reference.json`](../results/fake_holdout_reference.json) |
+| Machine-readable synthetic diagnostic | [`../results/fake_holdout_reference.json`](../results/fake_holdout_reference.json) |
 
-## Maintainer anchors
+## Canonical source anchors
 
-| Need | File |
+| Concern | Source |
 |---|---|
-| Shared contracts | `../src/tsfm_lab/core/contracts.py` |
-| Forecast semantics | `../src/tsfm_lab/core/semantics.py` |
-| Adapter common helpers | `../src/tsfm_lab/adapters/_common.py` |
-| Synthetic reference logic | `../src/tsfm_lab/benchmark/reference.py` |
-| Runtime evidence schema | `../src/tsfm_lab/evidence/schema.py` |
-| Backend constraints | `../constraints/` |
+| Task / dataset semantics | `../src/tsfm_lab/tasks/` |
+| Canonical data | `../src/tsfm_lab/data/dataset.py` |
+| Protocol / visibility | `../src/tsfm_lab/protocol/` |
+| Forecast artifact codec | `../src/tsfm_lab/core/forecast_artifact.py` |
+| Durable execution truth | `../src/tsfm_lab/runtime/` |
+| Physical execution | `../src/tsfm_lab/execution/` |
+| Evaluation truth | `../src/tsfm_lab/evaluation/` |
+| Benchmark / experiment governance | `../src/tsfm_lab/benchmark/` |
+| Synthetic diagnostics | `../src/tsfm_lab/diagnostics/` |
+| Backend verification | `../src/tsfm_lab/verification/` |
+| Shared technical mechanisms | `../src/tsfm_lab/_internal/` |
+
+## Historical frozen contracts
+
+The V0.8–V0.13 documents explain the boundary that was frozen at each stage. They are historical contracts, not the current project entry point.
+
+Current status:
+
+```text
+V0.8  Task / Semantic Contract       FROZEN
+V0.9  Protocol / Visibility Runtime  FROZEN
+V0.10 Durable Execution              FROZEN
+V0.11 Evaluation OS                  FROZEN
+V0.12 Benchmark Control Plane        FROZEN
+V0.13 Backend Runtime                FROZEN
+Compression Sprint                   IN PROGRESS
+V0.14 External Benchmark Bridges     NOT STARTED
+V1.0  Electricity Domain Harness     LATER
+```
+
+When current docs and an old design draft use different “NEXT” labels, the current architecture/status documents take precedence; the old file records what was believed at that historical freeze point.

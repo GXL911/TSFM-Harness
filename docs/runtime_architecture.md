@@ -1,232 +1,312 @@
 # TSFM Runtime Harness Architecture
 
-This document defines the frozen architecture direction from the original adapter/evaluation harness toward a protocol-aware, reproducible, durable forecasting runtime.
+This is the current architecture entry point for TSFM-Harness. Historical V0.9–V0.13 design/freeze documents remain preserved; this file describes how the frozen layers compose **now**.
 
-## 1. Canonical Chain
+## 1. Ten-concept mental model
+
+A maintainer should first learn only these concepts:
 
 ```text
-Data
-  -> TaskSpec
-  -> Protocol
-  -> ForecastOrigin
-  -> ForecastWindow
-  -> ForecastRequest
-  -> ForecastJob
-  -> Model Projection
-  -> Backend Execution
-  -> ForecastResult
-  -> Commit
-  -> Evaluation
-  -> Evidence
+Dataset
+Task
+Protocol
+Request
+Job
+Provider
+Run
+Forecast
+Evaluation
+Experiment
 ```
 
-The model is a system under test, not the owner of experiment semantics. The harness owns the forecasting protocol, model-independent contracts, execution records, durability, and evidence.
+Canonical flow:
 
-## 2. Forecast-Native Primitives
+```text
+Dataset
+   ↓
+Task + Protocol
+   ↓
+Request
+   ↓
+Job
+   ↓
+Provider
+   ↓
+Run / Commit
+   ↓
+Forecast
+   ↓
+Evaluation
+   ↓
+Experiment Evidence
+```
 
-### `ForecastTaskSpec` — V0.8 frozen
+The many internal dataclasses support this flow; they are not all first-level mental-model objects.
 
-Defines what is being predicted, the horizon/context/quantile contract, dataset schema/revision, and legal information set. It does not choose a model, retry policy, scheduler, or execution environment.
+## 2. Layered truth model
 
-### `ForecastOrigin` — V0.8 frozen
+### Semantic truth — V0.8
 
-Defines one forecasting cut. `target_start_index` is the first row that may not enter target history and is the first row to evaluate. Context and target use half-open intervals:
+`ForecastTaskSpec` answers:
+
+> What forecasting problem is being asked?
+
+It binds dataset schema/revision, horizon, context, quantiles, and information-availability semantics. Model route and execution provider are not task identity.
+
+`ForecastOrigin.target_start_index` is the first target row. Context/target intervals are half-open:
 
 ```text
 context: [context_start, target_start_index)
 target:  [target_start_index, target_start_index + horizon)
 ```
 
-This convention is frozen to prevent protocol-dependent off-by-one semantics.
+### Visibility truth — V0.9
 
-### `ForecastWindow` — V0.9 frozen
+`ForecastWindow` belongs to the control/evaluation plane and may contain ground truth.
 
-Materializes one protocol-valid information set at an origin. It belongs to the control/evaluation plane and may contain the evaluation target. Historical availability remains aligned to the canonical time axis through explicit masks rather than silent row truncation.
-
-### `ForecastRequest` — V0.9 frozen
-
-Is the self-describing execution-plane projection of a window. It contains only model-legal inputs and cannot contain future evaluation targets. Adapters consume this semantic request and may change representation, but not forecasting protocol semantics.
-
-### `ForecastJob` — V0.10 frozen
-
-Binds one model-visible request to one model route and runtime-policy identity. Its semantic `job_id` is deterministic and run-independent, derived from:
+`ForecastRequest` is the model-visible projection and structurally excludes evaluation targets.
 
 ```text
-task_fingerprint
-request_fingerprint
-series_key
-origin
-model_route_fingerprint
-runtime_policy_fingerprint
+ForecastWindow != ForecastRequest
 ```
 
-Jobs are the unit of scheduling, retry, durable artifacts, replay, and failure accounting.
+Publication lag is represented by explicit availability masks rather than silently deleting time rows.
 
-### `RunEvent` / `RunState` — V0.10 frozen
+### Execution truth — V0.10
 
-`RunEvent` is canonical execution truth. `RunState` is a replayable projection of the ordered event stream and is not an independent source of truth.
+`ForecastJob` identifies one semantic computation:
 
-The central durability invariant is:
+```text
+task fingerprint
++ request fingerprint
++ series/origin
++ model route fingerprint
++ runtime policy fingerprint
+→ job_id
+```
+
+`run_id`, provider identity, attempt number, PID, and other execution-instance facts do not belong to semantic job identity.
+
+`RunEvent` is canonical execution truth; `RunState` is its replayed projection.
 
 ```text
 ForecastCompleted != JobCommitted
+ProviderSuccess    != JobCommitted
 ```
 
-Only `JobCommitted` makes a job non-resumable.
+Only durable event-backed commit makes the job non-resumable.
 
-See `docs/v0.10_durable_execution.md` for the complete frozen V0.10 contract.
+### Evaluation truth — V0.11
 
-## 3. State Separation
-
-The runtime distinguishes four state classes:
-
-1. **Durable state** — task/request identities, run events, committed artifacts, evidence.
-2. **Runtime state** — loaded model objects, workers, queues, and in-flight jobs.
-3. **Model-visible state** — context window, availability masks, covariates, static features, and backend-native projections.
-4. **Presentation state** — reports, summaries, tables, plots, CLI/UI views.
-
-No report, state snapshot, or model-specific representation may become canonical truth.
-
-## 4. Information Availability
-
-Dataset schema and information availability are deliberately separate.
-
-A dataset answers **what fields exist**. An availability contract answers **what values may legally be used at a forecast origin**.
-
-The generic contract distinguishes:
-
-- `target`: historical target only; no future target leakage;
-- `observed`: observed covariate, optionally with publication lag;
-- `known_future`: covariate legally available beyond the origin, with optional finite look-ahead;
-- `static`: time-invariant information.
-
-The European electricity domain layer will later extend this with release timestamps, revisions, market publication schedules, auction cutoffs, timezone/DST rules, and source-specific availability.
-
-## 5. Frozen Cross-Version Invariants
-
-The following invariants must survive every later version:
-
-1. **Protocol owns evaluation semantics.** Adapters may convert representation but may not silently change origin, horizon, information set, or target definition.
-2. **Semantic normalization is explicit.** Equal array shapes do not imply equal forecasting semantics.
-3. **Future target leakage is impossible by contract.** Ground truth may exist in `ForecastWindow` but cannot enter `ForecastRequest`.
-4. **Task identity is deterministic.** A canonical task fingerprint changes whenever semantic task/data-revision fields change.
-5. **Model-visible identity is deterministic.** The request fingerprint identifies the exact canonical execution request.
-6. **Execution completion is not durable commit.** `ForecastCompleted` remains resumable until artifacts and `JobCommitted` are durably recorded.
-7. **Run events are canonical execution truth.** `RunState` is reconstructed from events.
-8. **Durable identity is self-verifying.** Scheduled job id, route/policy fingerprints, request path, and persisted request semantics must agree.
-9. **Failure is evidence.** Failed/interrupted jobs and backend incompatibilities are recorded rather than edited into successful artifacts.
-10. **Committed artifacts are immutable facts.** Event-backed artifact bytes are integrity-checked and cannot be silently overwritten.
-11. **Synthetic diagnostics, real checkpoint execution, and real-data protocol evidence remain distinct evidence levels.**
-12. **Backends are systems under test.** The harness remains meaningful for classical, learned, foundation, and future agentic forecasting methods.
-
-## 6. Version Plan and Status
-
-### V0.8 — Task Contract — FROZEN
-
-Delivered:
-
-- `DatasetSpec`
-- `InformationAvailabilityContract`
-- `ForecastOrigin`
-- `ForecastTaskSpec`
-- deterministic task fingerprint including data revision
-- contract/invariant tests
-
-### V0.9 — Protocol Runtime — FROZEN
-
-Delivered:
-
-- `ForecastDataset`
-- rolling-origin protocol
-- expanding/sliding context policy support
-- deterministic origin enumeration and stride
-- `ForecastWindow` materialization
-- publication-lag/availability masking
-- timestamp-bound origins
-- ground-truth-free, self-describing `ForecastRequest`
-- separate control/evaluation and execution-plane iteration
-
-`single_holdout` is now conceptually one protocol case rather than the architecture itself.
-
-### V0.10 — Durable Execution — FROZEN
-
-Delivered:
+Evaluation consumes committed forecast truth rather than ephemeral model returns:
 
 ```text
-ForecastRequest
-  -> ForecastJob
-  -> RunEvent
-  -> RunState projection
-  -> durable artifact commit
-  -> JobCommitted
+Committed forecast artifact
+      +
+EvaluationTarget
+      +
+EvaluationPlan
+      ↓
+MetricRecord
+      ↓
+EvaluationEvidence
 ```
 
-Key properties:
+Metric records retain identity/provenance and sufficient statistics. `NOT_APPLICABLE` is explicit evidence rather than a missing row.
 
-- deterministic request and semantic job identity;
-- self-verifying `JobScheduled` events;
-- ground-truth-free request persistence;
-- single-writer atomic `FileRunStore`;
-- strictly sequenced event replay;
-- `PENDING -> RUNNING -> SUCCEEDED_UNCOMMITTED -> COMMITTED` lifecycle with explicit `FAILED`/retry path;
-- crash recovery for interrupted nonterminal attempts;
-- artifact immutability and SHA-256/size verification;
-- resume skips only committed jobs;
-- run completion requires every scheduled job to be committed;
-- Python 3.10/3.11/3.12 CI plus reference/evidence/lint gates.
+### Benchmark truth — V0.12
 
-V0.10 explicitly does not own backend process isolation, GPU scheduling, timeout/cancellation, distributed writers, or metric aggregation.
-
-### V0.11 — Evaluation OS — NEXT
-
-Evaluation must consume committed forecast artifacts rather than ephemeral model outputs.
-
-Separate metric families:
-
-- point accuracy;
-- probabilistic accuracy;
-- calibration;
-- robustness;
-- efficiency;
-- protocol compliance.
-
-Aggregation must retain task/origin/model/request identity rather than immediately collapsing results into one score.
-
-### V0.12 — Backend Runtime
-
-Promote backend environment isolation from documentation into a runtime abstraction. A backend executor should own environment identity, model loading, execution, timeout/cancellation, resource measurement, and structured failure classification while emitting facts compatible with the V0.10 durable contracts.
-
-### V0.13 — Benchmark Bridges
-
-Bridge external benchmark/task definitions such as FEV and GIFT-Eval into the canonical task/protocol representation. External benchmark code must not bypass harness protocol or leakage validation.
-
-### V1.0 — European Day-Ahead Domain Harness
-
-Build a domain protocol on top of the general runtime. It must model information availability at the actual forecast decision time, including timezone/DST handling, auction timing, publication lags/revisions, future covariate legality, and market-aware evaluation.
-
-## 7. Non-Goals
-
-The runtime should not:
-
-- turn ordinary forecasting models into fake agents;
-- make adapter count a primary architecture goal;
-- hide backend-specific semantics behind one misleading tensor shape;
-- let adapters own cutoff/origin/leakage policy;
-- infer durable success from file existence or an in-memory model return;
-- silently repair model outputs when the behavior should be measured as a diagnostic;
-- duplicate entire benchmark ecosystems when a bridge can preserve their task definitions.
-
-## 8. Architecture Gate
-
-A new feature belongs in the runtime only if it strengthens at least one link in:
+Benchmark identity is model-independent. An experiment binds systems under test to that benchmark and materializes the complete expected matrix **before execution**.
 
 ```text
-Protocol correctness
-  -> model-visible correctness
-  -> execution correctness
-  -> durable recovery
-  -> reproducible evidence
-  -> evaluation validity
+BenchmarkSpec
+      ↓
+ExperimentSpec
+      ↓
+ExperimentPlan
+      ↓
+expected cells/jobs
 ```
 
-Features that do not strengthen this chain should remain outside the core runtime until a concrete need is demonstrated.
+Observed successes do not define experiment completeness.
+
+```text
+Observed results != complete benchmark
+```
+
+`ExperimentEvidence` resolves the expected matrix; `AcceptanceReport` applies a separate versioned policy; `ComparisonSet` admits only accepted compatible evidence.
+
+### Execution mechanism / provenance — V0.13
+
+V0.13 answers:
+
+> How is an already-defined ForecastJob physically executed?
+
+```text
+ForecastJob
+      ↓
+ExecutionProvider
+      ↓
+ExecutionResult     # transient effect
+      ↓
+ExecutionCoordinator
+      ↓
+V0.10 RunEvent / artifact / JobCommitted
+```
+
+The provider never defines experiment semantics and never owns durable success.
+
+Current providers:
+
+- `InProcessProvider`
+- `PythonSubprocessProvider`
+
+A subprocess provider can point at a specific Python executable from a venv/Conda environment. Environment-manager CLI logic is intentionally outside the core runtime.
+
+## 3. Current dependency direction
+
+The compression sprint repaired the important reverse dependencies.
+
+Conceptually:
+
+```text
+                     core
+                   ↙      ↘
+                tasks    adapters
+                  ↓         │
+                 data       │
+                  ↓         │
+               protocol     │
+                  ↓         │
+                runtime ◄───┘
+                  │
+           ┌──────┴──────┐
+           ↓             ↓
+       execution      evaluation
+           ↑             ↑
+           └──── benchmark orchestration
+```
+
+Hard rules guarded by tests include:
+
+```text
+execution -X→ benchmark
+execution -X→ evaluation
+```
+
+Benchmark dispatch may build an exact `ForecastJob` from an `ExperimentPlan` and hand it to execution; execution itself does not understand benchmark plans.
+
+## 4. Canonical forecast artifact
+
+`ForecastResult` is the normalized in-memory forecast object.
+
+The canonical byte representation is owned by:
+
+```text
+tsfm_lab.core.forecast_artifact
+```
+
+Execution and evaluation both depend on this lower-level codec. `tsfm_lab.evaluation.artifacts` is only a compatibility re-export during the compression sprint.
+
+## 5. Canonical vs noncanonical systems
+
+Canonical concerns:
+
+```text
+tasks/       semantic problem
+data/        canonical data
+protocol/    model-visible legality
+runtime/     durable execution truth
+execution/   physical execution mechanism
+evaluation/  evaluation truth
+benchmark/   experiment / acceptance / comparison truth
+```
+
+Noncanonical support concerns:
+
+```text
+diagnostics/   synthetic regression/inspection workflows
+verification/  backend package/checkpoint/environment facts
+```
+
+Legacy/simple interfaces such as raw `X[T,F]` forecasting, direct array metrics, and single-holdout helpers remain useful compatibility APIs but do not replace the canonical truth layers.
+
+## 6. Cross-version invariants
+
+Every future version must preserve:
+
+1. Protocol owns origin, horizon, target, and legal information-set semantics.
+2. Future target leakage is structurally impossible through `ForecastRequest`.
+3. Task, request, job, metric, experiment, and evidence identities are deterministic.
+4. Model-specific projection never silently changes protocol semantics.
+5. Provider execution is an effect; durable truth remains V0.10 `RunEvent` truth.
+6. `ForecastCompleted != JobCommitted`.
+7. Committed event-backed artifacts are immutable and integrity checked.
+8. Failure/interruption is evidence and remains recoverable/inspectable.
+9. Evaluation consumes committed forecast artifacts.
+10. Benchmark identity is independent of the SUT.
+11. Experiment completeness is measured against a predeclared expected matrix.
+12. Evidence and acceptance are distinct.
+13. Comparability requires explicit compatible benchmark/acceptance provenance.
+14. Diagnostics and backend verification never become benchmark/evaluation truth.
+
+## 7. Frozen version status
+
+| Version | Boundary | Status |
+|---|---|---|
+| V0.8 | Task / semantic contract | FROZEN |
+| V0.9 | Protocol / visibility runtime | FROZEN |
+| V0.10 | Durable execution | FROZEN |
+| V0.11 | Evaluation OS | FROZEN |
+| V0.12 | Benchmark control plane | FROZEN |
+| V0.13 | Backend / execution-provider runtime | FROZEN |
+| Compression Sprint | maintainability refactor | IN PROGRESS |
+| V0.14 | external benchmark bridges | NOT STARTED |
+| V1.0 | electricity day-ahead domain harness | LATER |
+
+The frozen contracts live in the corresponding `docs/v0.*` documents. The compression sprint may move ownership, deduplicate mechanisms, reduce facades, and rewrite current documentation, but it must not silently change frozen semantics or identity bytes.
+
+## 8. Compression rules
+
+The current maintainability work follows two rules:
+
+```text
+one semantic truth   → one owner
+one technical mechanism → one implementation
+```
+
+Examples already completed:
+
+- canonical JSON/SHA mechanics moved to `_internal/canonical.py` for migrated identity paths;
+- immutable file durability mechanics moved to `_internal/durable_io.py` for immutable evaluation/benchmark stores;
+- forecast artifact ownership moved from evaluation to core;
+- benchmark plan dispatch moved out of execution;
+- synthetic fake-holdout logic moved to diagnostics;
+- backend smoke schema moved to verification;
+- benchmark/evaluation/execution package facades were reduced to small first-read surfaces.
+
+## 9. Architecture gate
+
+A new core abstraction must answer a distinct semantic question. Do not add an abstraction merely because two files look similar.
+
+Before accepting a core change, ask:
+
+```text
+Does this strengthen correctness, leakage safety, recovery,
+reproducibility, completeness, comparability, or provenance?
+```
+
+If not, keep it outside the canonical core until a concrete requirement appears.
+
+## 10. Next architecture work
+
+During the compression sprint the remaining work is:
+
+```text
+C5 Documentation Realignment
+C6 Golden Path
+C7 Regression Closure
+C8 Compression Freeze
+```
+
+Only after the compression freeze should V0.14 external benchmark bridges resume.

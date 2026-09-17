@@ -1,133 +1,142 @@
 # Reviewer Guide
 
-TSFM-Harness is an adapter compatibility and synthetic-diagnostic harness for
-zero-shot time-series foundation models plus non-trained classical controls.
-It is not yet a real-data model-quality benchmark.
+TSFM-Harness is a protocol-aware forecasting runtime for turning an explicit forecasting problem into leakage-safe model-visible requests, durable execution truth, evaluation evidence, and comparable experiment evidence.
+
+The project still contains lightweight array APIs and synthetic diagnostics, but they are **compatibility/support paths**, not the architecture definition.
 
 ## 10-minute review path
 
-Read these files in order:
+Read these in order:
 
 1. `README.md`
-2. `src/tsfm_lab/api.py`
-3. `src/tsfm_lab/core/result.py`
-4. `src/tsfm_lab/core/semantics.py`
-5. `src/tsfm_lab/core/registry.py`
-6. `src/tsfm_lab/adapters/baselines.py`
-7. One TSFM adapter, for example `src/tsfm_lab/adapters/timesfm_transformers.py`
-8. `results/summary_fake_holdout.md`
+2. `docs/runtime_architecture.md`
+3. `src/tsfm_lab/tasks/spec.py`
+4. `src/tsfm_lab/protocol/request.py`
+5. `src/tsfm_lab/runtime/job.py`
+6. `src/tsfm_lab/runtime/events.py`
+7. `src/tsfm_lab/execution/coordinator.py`
+8. `src/tsfm_lab/evaluation/contracts.py`
+9. `src/tsfm_lab/benchmark/control.py`
+10. `tests/test_golden_path.py` once the compression sprint C6 gate lands
 
-For a deeper review, add:
+For current compression boundaries also inspect:
 
-- `src/tsfm_lab/adapters/_common.py`
-- `src/tsfm_lab/core/metadata.py`
-- `src/tsfm_lab/benchmark/reference.py`
-- `results/fake_holdout_reference.json`
-- `docs/forecast_semantics.md`
-- `docs/model_capability_matrix.md`
-- `docs/envs.md`
+- `docs/architecture_truth_registry.json`
+- `tests/test_architecture_dependencies.py`
+- `tests/test_identity_compatibility.py`
+- `tests/test_public_surface.py`
 
-## Canonical forecast contract
-
-```text
-historical context X[L,F]
-+ forecast horizon H
-+ requested quantiles Q
--> point[H,F]
-+ quantiles[Q,H,F]
-```
-
-`X` contains only observations before the forecast origin. Every feature column
-is currently also an output target. The public contract does not require
-`L > H`.
-
-The small value wrapper requires explicit backend selection:
-
-```python
-forecast_values(
-    X,
-    quantiles=[0.1, 0.5, 0.9],
-    pred_len=24,
-    model_name="last_value",
-)
-```
-
-The richer adapter interface returns:
+## Architecture in one chain
 
 ```text
-ForecastResult.point              [H,F]
-ForecastResult.quantiles          [Q,H,F]
-ForecastResult.point_kind         statistical meaning of point
-ForecastResult.semantics          current route computation semantics
-ForecastResult.metadata           backend/runtime provenance
+ForecastDataset
+→ ForecastTaskSpec + RollingOriginProtocol
+→ ForecastRequest
+→ ForecastJob
+→ ExecutionProvider
+→ RunEvent / JobCommitted
+→ canonical ForecastResult artifact
+→ EvaluationEvidence
+→ ExperimentEvidence
+→ AcceptanceReport / ComparisonSet
 ```
 
-## Current route semantics
-
-The following axes are orthogonal:
-
-- `input_layout`: how `X[L,F]` is presented to the backend;
-- `cross_feature_semantics`: whether feature interactions are learned;
-- `uncertainty_source`: where quantiles or intervals come from;
-- `uses_future_covariates`: whether the current route consumes future-known data.
-
-| Adapter | Input layout | Cross-feature semantics | Uncertainty source |
-|---|---|---|---|
-| `last_value` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `seasonal_naive` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `moving_average` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `chronos2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `chronos2_direct` | `joint_matrix` | `learned_joint` | `native_quantiles` |
-| `timesfm` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `moirai2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `toto2` | `joint_matrix` | `learned_joint` | `native_quantiles` |
-
-A `joint_matrix` layout alone does not imply learned cross-feature modeling.
-The baseline rows receive the whole matrix but apply independent rules to each
-column. See `docs/forecast_semantics.md`.
+The central review question is whether each transition preserves its semantic boundary.
 
 ## What to verify
 
-### 1. Backend dependencies remain lazy
+### 1. Leakage boundary
 
-Heavy dependencies must only be imported on backend runtime paths. Importing
-`tsfm_lab` and running baseline tests must not require AutoGluon, Chronos,
-TimesFM, Uni2TS, Toto2, or Torch.
+`ForecastWindow` may contain evaluation ground truth because it belongs to the control/evaluation plane.
 
-### 2. Backend outputs are normalized
+`ForecastRequest` must never contain that future target.
 
-Backend-native tensors, dataframes, and forecast objects must not leak through
-the public result object. Feature order must match the input columns.
+A backend may change representation but may not change the origin, target definition, horizon, or information-availability policy.
 
-### 3. Semantics and provenance stay separate
+### 2. Identity boundary
 
-`ForecastResult.semantics` is machine-checkable and describes the current route.
-`ForecastResult.metadata` records provenance such as backend, model ID, route
-variant, device, and dtype. Broader model-family capabilities belong in
-`docs/model_capability_matrix.md`, not in each result payload.
+`ForecastJob.job_id` identifies semantic computation, not a concrete process invocation.
 
-### 4. Synthetic references are not runtime evidence
+Provider selection, PID, attempt number, and `run_id` must not silently alter semantic job identity. Model route/runtime policy changes may alter job identity when they are part of SUT semantics.
 
-Run:
+### 3. Durable commit boundary
 
-```bash
-python scripts/validate_reference_results.py
+```text
+ProviderSuccess != JobCommitted
+ForecastCompleted != JobCommitted
 ```
 
-This validates the JSON schema, metric ranges, semantic enums, and generated
-summary freshness. It does not prove that a clean environment can install a
-backend or reload a checkpoint.
+Canonical execution truth is the ordered V0.10 `RunEvent` stream. `RunState` is a projection. Event-backed committed artifact bytes must be immutable and integrity checked.
 
-### 5. Real backend claims require real execution
+### 4. Evaluation boundary
 
-A backend should only be marked as package-imported, checkpoint-smoked, or
-clean-environment-reproduced when a machine-readable evidence manifest was
-produced by an actual backend run. See `docs/REAL_BACKEND_VERIFICATION.md`.
+Canonical V0.11 evaluation consumes committed forecasts and explicit targets/plans.
+
+Plain `dict[str, float]` output from the simple compatibility metrics API is not `EvaluationEvidence`.
+
+Metric records should preserve status, provenance, sufficient statistics, and metric-spec identity.
+
+### 5. Benchmark completeness
+
+A benchmark is model-independent. An experiment declares SUTs and materializes its expected matrix before execution.
+
+Missing cells must remain explicit; successful files discovered after the fact must not define what the experiment was supposed to contain.
+
+### 6. Evidence vs acceptance
+
+`ExperimentEvidence` records resolution of the intended matrix.
+
+`AcceptanceReport` is a versioned policy decision applied to evidence. Acceptance must not mutate evidence.
+
+Comparisons require compatible accepted experiment evidence.
+
+### 7. Dependency direction
+
+Execution must not import benchmark/evaluation control-plane modules.
+
+Plan dispatch belongs to `benchmark.dispatch`; forecast artifact serialization belongs to `core.forecast_artifact`.
+
+CI guards the key dependency constraints.
+
+### 8. Public-surface size
+
+The package facades intentionally expose only first-read concepts. Internal records/statuses/error subclasses remain in owning submodules or temporary compatibility attributes.
+
+A new package-level export should have a clear first-read architecture reason.
+
+## Adapter review
+
+Backend-native objects must normalize to:
+
+```text
+ForecastResult.point       [H,F]
+ForecastResult.quantiles   [Q,H,F]
+ForecastResult.point_kind
+ForecastResult.semantics
+ForecastResult.metadata
+```
+
+Heavy dependencies should remain lazy.
+
+`ForecastSemantics` should distinguish input layout, cross-feature behavior, uncertainty source, and future-covariate use. A `joint_matrix` input alone does not imply learned cross-feature modeling.
+
+## Diagnostics and backend verification
+
+Synthetic fake-holdout artifacts are regression/inspection diagnostics. Their canonical owner is `tsfm_lab.diagnostics`, not Benchmark Truth.
+
+Backend smoke/environment manifests establish package/checkpoint facts. Their canonical owner is `tsfm_lab.verification`, not Evaluation/Experiment Evidence.
+
+Compatibility imports at older paths remain during compression but should not be used to infer truth ownership.
 
 ## What this project is not
 
 - Not a production forecasting service.
-- Not a real-data leaderboard.
-- Not evidence that synthetic metrics imply real-world superiority.
-- Not a single shared dependency environment for all backends.
-- Not yet a learned-baseline or rolling-origin research protocol.
+- Not a claim that synthetic metrics demonstrate model superiority.
+- Not a single dependency environment for every TSFM backend.
+- Not an adapter-count project.
+- Not a system where the executor defines the experiment.
+- Not a system where a result file existing on disk means the job committed.
+
+## Current status
+
+V0.8 through V0.13 are frozen semantic layers. The active `architecture/compression-sprint-v1` branch is a maintainability refactor: no new metric, model, executor family, external benchmark bridge, or electricity-domain feature should enter until compression is frozen.
