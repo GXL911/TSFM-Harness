@@ -1,4 +1,9 @@
-"""Evaluation OS contracts, metrics, aggregation, and durable evidence."""
+"""Canonical Evaluation OS plus a small compatibility surface.
+
+Canonical evaluation flows through ``EvaluationRequest -> MetricRecord ->
+EvaluationEvidence``. ``split_single_holdout`` and direct array metrics remain
+available for legacy/synthetic diagnostics but do not define durable truth.
+"""
 
 from tsfm_lab.evaluation.aggregation import (
     AggregateRecord,

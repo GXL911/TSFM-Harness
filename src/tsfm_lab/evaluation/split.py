@@ -1,8 +1,9 @@
-"""Evaluation-only sequence splitting utilities.
+"""Legacy single-holdout helper retained for synthetic diagnostics.
 
-The public model contract accepts an already-separated context ``X[L, F]``.
-This module owns the distinct holdout invariant ``N > H`` for a complete
-sequence of total length ``N``.
+The canonical forecasting protocol is ``RollingOriginProtocol`` plus
+``ForecastWindow``/``ForecastRequest`` materialization. This helper keeps the
+older array-only ``N > H`` split available for smoke tests and compatibility;
+it does not define benchmark or evaluation truth.
 """
 
 from __future__ import annotations
