@@ -7,7 +7,8 @@ Architecture Compression Sprint: FROZEN
 Branch: architecture/compression-sprint-v1
 Semantic baseline: 5948bda64b7603064e061fb892ce9eb36f118e0c
 Last code-changing closure SHA: fe63931036005ee009822ebeb5bd761a1ef71c98
-Freeze declaration SHA: pending final docs-only candidate CI
+Freeze declaration SHA: e48ca8cb3337e33348568747c0491f962e0fcbb1
+Freeze declaration CI: #167 (success)
 Next architecture phase: V0.14 External Benchmark Bridges
 ```
 
@@ -47,7 +48,14 @@ fe63931036005ee009822ebeb5bd761a1ef71c98
 refactor(core): close compression regression gates
 ```
 
-The C8 declaration commit that first introduces this file is docs-only. Its exact SHA is recorded here after that candidate passes the final CI gate; the implementation freeze remains rooted at the code-closure SHA above.
+The docs-only C8 declaration commit was:
+
+```text
+e48ca8cb3337e33348568747c0491f962e0fcbb1
+docs(architecture): declare compression sprint frozen
+```
+
+That declaration commit passed the final freeze gate in CI #167. The implementation freeze remains rooted at the code-closure SHA above; this file records the verified declaration metadata.
 
 ## 2. Closed gates
 
@@ -61,7 +69,7 @@ The C8 declaration commit that first introduces this file is docs-only. Its exac
 | C5 Documentation Realignment | Closed |
 | C6 Golden Path | Closed |
 | C7 Regression Closure | Closed |
-| C8 Compression Freeze | Closed once the docs-only declaration candidate CI is green |
+| C8 Compression Freeze | Closed |
 
 ## 3. Canonical ownership after compression
 
@@ -109,8 +117,8 @@ Frozen first-read export counts at C4 closure:
 
 ```text
 benchmark.__all__   = 15
- evaluation.__all__ = 10
- execution.__all__  = 8
+evaluation.__all__  = 10
+execution.__all__   = 8
 ```
 
 Internal dataclasses, status enums, codec details, and error taxonomies remain available from their owning submodules when they are genuinely needed.
@@ -161,6 +169,8 @@ C7 froze the important compatibility and architecture gates, including:
 - experiment evidence, acceptance, and comparability boundaries.
 
 The final code-changing closure commit passed CI on Python 3.10, 3.11, and 3.12 in workflow run #166, including unit tests, synthetic diagnostic validation, accepted runtime evidence validation, and Ruff.
+
+The docs-only freeze declaration commit `e48ca8cb3337e33348568747c0491f962e0fcbb1` passed the final declaration gate in CI #167 on Python 3.10, 3.11, and 3.12. Every matrix job completed unit tests, synthetic diagnostic validation, accepted runtime evidence validation, and Ruff successfully.
 
 ## 8. What remains intentionally noncanonical
 
@@ -219,4 +229,4 @@ V0.14 — External Benchmark Bridges
 
 A bridge should translate an external benchmark/task definition into the existing canonical task/protocol/evaluation contracts. It must not bypass information-availability rules, invent a second execution truth, or score ephemeral provider returns outside durable evaluation.
 
-V0.14 should begin on a new branch from the frozen compression point recorded by this closure process.
+V0.14 should begin on a new branch from the frozen compression branch after this metadata-only closure record.
