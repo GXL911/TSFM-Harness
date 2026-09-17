@@ -36,6 +36,12 @@ def _utc_iso(value: object, *, label: str) -> str:
     return _as_aware_timestamp(value, label=label).tz_convert("UTC").isoformat()
 
 
+def _require_snapshot_columns(snapshots: pd.DataFrame) -> None:
+    missing_columns = sorted(set(_REQUIRED_SNAPSHOT_COLUMNS) - set(snapshots.columns))
+    if missing_columns:
+        raise ValueError(f"snapshot table is missing required columns: {missing_columns}.")
+
+
 @dataclass(frozen=True)
 class ElectricityDayAheadDecision:
     """Electricity-market decision boundary independent of target delivery start."""
@@ -165,6 +171,51 @@ class SelectedFeatureSnapshot:
         }
 
 
+def electricity_snapshot_archive_fingerprint(snapshots: pd.DataFrame) -> str:
+    """Fingerprint the logical historical revision archive independent of row order."""
+
+    if not isinstance(snapshots, pd.DataFrame):
+        raise TypeError("snapshots must be a pandas DataFrame.")
+    _require_snapshot_columns(snapshots)
+    records: list[dict[str, object]] = []
+    for row in snapshots.loc[:, list(_REQUIRED_SNAPSHOT_COLUMNS)].itertuples(
+        index=False,
+        name=None,
+    ):
+        bidding_zone, feature, valid_time, as_of, value, source_revision = row
+        for label, raw in (
+            ("bidding_zone", bidding_zone),
+            ("feature", feature),
+            ("source_revision", source_revision),
+        ):
+            if not isinstance(raw, str) or not raw.strip():
+                raise ValueError(f"snapshot {label} must be a non-empty string.")
+        number = float(value)
+        if not np.isfinite(number):
+            raise ValueError("snapshot value must be finite.")
+        records.append(
+            {
+                "bidding_zone": bidding_zone.strip(),
+                "feature": feature.strip(),
+                "valid_time_utc": _utc_iso(valid_time, label="snapshot valid_time"),
+                "as_of_utc": _utc_iso(as_of, label="snapshot as_of"),
+                "value_hex": number.hex(),
+                "source_revision": source_revision.strip(),
+            }
+        )
+    records.sort(
+        key=lambda item: (
+            str(item["bidding_zone"]),
+            str(item["feature"]),
+            str(item["valid_time_utc"]),
+            str(item["as_of_utc"]),
+            str(item["source_revision"]),
+            str(item["value_hex"]),
+        )
+    )
+    return fingerprint_json({"schema_version": 1, "records": records})
+
+
 def _normalize_feature_names(feature_names: Iterable[str]) -> tuple[str, ...]:
     result = tuple(feature_names)
     if not result or not all(isinstance(name, str) and name.strip() for name in result):
@@ -202,9 +253,7 @@ def select_latest_feature_snapshots(
         raise TypeError("snapshots must be a pandas DataFrame.")
     if not isinstance(decision, ElectricityDayAheadDecision):
         raise TypeError("decision must be an ElectricityDayAheadDecision.")
-    missing_columns = sorted(set(_REQUIRED_SNAPSHOT_COLUMNS) - set(snapshots.columns))
-    if missing_columns:
-        raise ValueError(f"snapshot table is missing required columns: {missing_columns}.")
+    _require_snapshot_columns(snapshots)
 
     features = _normalize_feature_names(feature_names)
     target_times = _normalize_valid_times(valid_times)
