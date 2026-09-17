@@ -2,25 +2,28 @@
 
 The stable mental model is ``ForecastJob -> ExecutionProvider ->
 ExecutionCoordinator -> V0.10 durable truth``. Specific failure subclasses,
-provider metadata, and artifact constants remain available from their owning
-submodules for advanced use and compatibility, but are not part of ``__all__``.
+provider metadata, and artifact constants remain as compatibility attributes and
+in their owning submodules, but are not part of ``__all__``.
 """
 
 from tsfm_lab.execution.contracts import (
     CancellationToken,
-    ExecutionBackendError,
-    ExecutionCancelledError,
+    ExecutionBackendError as ExecutionBackendError,
+    ExecutionCancelledError as ExecutionCancelledError,
     ExecutionContext,
     ExecutionError,
-    ExecutionPersistenceError,
-    ExecutionProtocolError,
+    ExecutionPersistenceError as ExecutionPersistenceError,
+    ExecutionProtocolError as ExecutionProtocolError,
     ExecutionResult,
-    ExecutionTimeoutError,
-    ProviderDescriptor,
-    ProviderKind,
-    UnsupportedExecutionPolicyError,
+    ExecutionTimeoutError as ExecutionTimeoutError,
+    ProviderDescriptor as ProviderDescriptor,
+    ProviderKind as ProviderKind,
+    UnsupportedExecutionPolicyError as UnsupportedExecutionPolicyError,
 )
-from tsfm_lab.execution.coordinator import FORECAST_ARTIFACT_NAME, ExecutionCoordinator
+from tsfm_lab.execution.coordinator import (
+    FORECAST_ARTIFACT_NAME as FORECAST_ARTIFACT_NAME,
+    ExecutionCoordinator,
+)
 from tsfm_lab.execution.providers import (
     ExecutionProvider,
     InProcessProvider,
