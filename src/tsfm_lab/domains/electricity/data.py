@@ -9,7 +9,11 @@ import numpy as np
 import pandas as pd
 from pandas.tseries.frequencies import to_offset
 
-from tsfm_lab._internal.canonical import canonical_json, validate_sha256_hex
+from tsfm_lab._internal.canonical import (
+    canonical_json,
+    fingerprint_json,
+    validate_sha256_hex,
+)
 from tsfm_lab.data.dataset import ForecastDataset, SeriesKey
 from tsfm_lab.tasks.dataset import DatasetSpec
 
@@ -20,6 +24,13 @@ def _normalize_version(value: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("normalization_version must be a non-empty string.")
     return value.strip()
+
+
+def _normalize_digests(values: tuple[str, ...], *, label: str) -> tuple[str, ...]:
+    digests = tuple(sorted(set(values)))
+    for digest in digests:
+        validate_sha256_hex(digest, label=label)
+    return digests
 
 
 def _canonical_scalar(value: object) -> object:
@@ -76,7 +87,7 @@ def _fixed_frequency_delta(frequency: str) -> pd.Timedelta:
 
 @dataclass(frozen=True)
 class ElectricityDatasetManifest:
-    """Evidence that one DatasetSpec revision is bound to normalized contents."""
+    """Evidence binding DatasetSpec revision to all semantic input data assets."""
 
     dataset_id: str
     normalization_version: str
@@ -84,6 +95,7 @@ class ElectricityDatasetManifest:
     row_count: int
     columns: tuple[str, ...]
     source_artifact_digests: tuple[str, ...] = ()
+    semantic_input_digests: tuple[str, ...] = ()
     schema_version: int = _ELECTRICITY_DATASET_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
@@ -110,14 +122,39 @@ class ElectricityDatasetManifest:
         if len(set(self.columns)) != len(self.columns):
             raise ValueError("columns must not contain duplicates.")
 
-        digests = tuple(sorted(set(self.source_artifact_digests)))
-        for digest in digests:
-            validate_sha256_hex(digest, label="source_artifact_digest")
-        object.__setattr__(self, "source_artifact_digests", digests)
+        object.__setattr__(
+            self,
+            "source_artifact_digests",
+            _normalize_digests(
+                self.source_artifact_digests,
+                label="source_artifact_digest",
+            ),
+        )
+        object.__setattr__(
+            self,
+            "semantic_input_digests",
+            _normalize_digests(
+                self.semantic_input_digests,
+                label="semantic_input_digest",
+            ),
+        )
+
+    @property
+    def revision_sha256(self) -> str:
+        """Digest the normalized table plus auxiliary normalized model-input assets."""
+
+        return fingerprint_json(
+            {
+                "schema_version": self.schema_version,
+                "normalization_version": self.normalization_version,
+                "content_sha256": self.content_sha256,
+                "semantic_input_digests": list(self.semantic_input_digests),
+            }
+        )
 
     @property
     def data_revision(self) -> str:
-        return f"sha256:{self.content_sha256}"
+        return f"sha256:{self.revision_sha256}"
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -125,10 +162,12 @@ class ElectricityDatasetManifest:
             "dataset_id": self.dataset_id,
             "normalization_version": self.normalization_version,
             "content_sha256": self.content_sha256,
+            "revision_sha256": self.revision_sha256,
             "data_revision": self.data_revision,
             "row_count": self.row_count,
             "columns": list(self.columns),
             "source_artifact_digests": list(self.source_artifact_digests),
+            "semantic_input_digests": list(self.semantic_input_digests),
         }
 
 
@@ -231,8 +270,9 @@ def build_electricity_dataset(
     *,
     normalization_version: str = "1",
     source_artifact_digests: tuple[str, ...] = (),
+    semantic_input_digests: tuple[str, ...] = (),
 ) -> tuple[ForecastDataset, ElectricityDatasetManifest]:
-    """Bind normalized electricity contents to DatasetSpec.data_revision."""
+    """Bind all normalized semantic input assets to DatasetSpec.data_revision."""
 
     if not isinstance(spec, DatasetSpec):
         raise TypeError("spec must be a DatasetSpec.")
@@ -251,12 +291,13 @@ def build_electricity_dataset(
         row_count=len(unbound.frame),
         columns=tuple(sorted(unbound.frame.columns)),
         source_artifact_digests=source_artifact_digests,
+        semantic_input_digests=semantic_input_digests,
     )
 
     if spec.data_revision is not None and spec.data_revision != manifest.data_revision:
         raise ValueError(
             "declared DatasetSpec.data_revision does not match normalized electricity "
-            "dataset contents."
+            "semantic input assets."
         )
     bound_spec = replace(spec, data_revision=manifest.data_revision)
     return ForecastDataset(spec=bound_spec, frame=unbound.frame), manifest
@@ -266,17 +307,26 @@ def validate_electricity_dataset_revision(
     dataset: ForecastDataset,
     *,
     normalization_version: str = "1",
+    semantic_input_digests: tuple[str, ...] = (),
 ) -> str:
-    """Recompute and verify one electricity dataset's content-derived revision."""
+    """Recompute and verify one electricity dataset revision identity."""
 
     validate_electricity_time_grid(dataset)
-    digest = electricity_dataset_content_fingerprint(
+    content_sha256 = electricity_dataset_content_fingerprint(
         dataset,
         normalization_version=normalization_version,
     )
-    expected = f"sha256:{digest}"
-    if dataset.spec.data_revision != expected:
+    manifest = ElectricityDatasetManifest(
+        dataset_id=dataset.spec.dataset_id,
+        normalization_version=normalization_version,
+        content_sha256=content_sha256,
+        row_count=len(dataset.frame),
+        columns=tuple(sorted(dataset.frame.columns)),
+        semantic_input_digests=semantic_input_digests,
+    )
+    if dataset.spec.data_revision != manifest.data_revision:
         raise ValueError(
-            "DatasetSpec.data_revision does not match normalized electricity contents."
+            "DatasetSpec.data_revision does not match normalized electricity "
+            "semantic input assets."
         )
-    return digest
+    return manifest.revision_sha256
