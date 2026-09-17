@@ -10,15 +10,19 @@ except ImportError:  # Python 3.10 compatibility
 import numpy as np
 
 from tsfm_lab.core.result import ForecastResult
+from tsfm_lab.protocol.request import ForecastRequest
 
 
 class BaseZeroShotForecaster(ABC):
-    """Common interface for all zero-shot adapters and baseline controls.
+    """Common interface for registered forecasting adapters and controls.
 
-    Implementations accept a validated or coercible ``X[T, F]`` context matrix
-    and return a ``ForecastResult`` with the shared point/quantile contract.
-    Stateful backends can override ``load``/``unload`` to cache heavyweight
-    model objects across repeated forecasts.
+    ``forecast_request`` is the canonical execution entry. Its default
+    implementation preserves the historical finite ``X[T, F]`` adapter contract
+    by projecting a compatible :class:`ForecastRequest` through
+    ``legacy_target_matrix()`` and calling ``forecast``. Existing target-only
+    adapters therefore require no migration, while request-aware adapters may
+    override ``forecast_request`` to consume covariates, masks, static features,
+    and other request semantics without changing the execution/runtime layers.
     """
 
     model_name: str
@@ -29,7 +33,7 @@ class BaseZeroShotForecaster(ABC):
         The default implementation is a no-op so lightweight adapters do not
         need to implement session semantics. Stateful adapters should override
         this method and reuse cached model/pipeline objects across repeated
-        ``forecast(...)`` calls.
+        forecast calls.
         """
 
         return self
@@ -46,6 +50,25 @@ class BaseZeroShotForecaster(ABC):
         self.unload()
         return None
 
+    def forecast_request(self, request: ForecastRequest) -> ForecastResult:
+        """Forecast one canonical model-visible request.
+
+        The default path is intentionally strict and backwards compatible. It
+        accepts only requests that can be represented losslessly by the legacy
+        target-only matrix contract. Covariates, static features, or unavailable
+        history therefore continue to fail closed unless an adapter explicitly
+        overrides this method and handles those semantics itself.
+        """
+
+        if not isinstance(request, ForecastRequest):
+            raise TypeError("request must be a ForecastRequest.")
+        X = request.legacy_target_matrix()
+        return self.forecast(
+            X=X,
+            quantiles=list(request.quantiles),
+            pred_len=request.horizon,
+        )
+
     @abstractmethod
     def forecast(
         self,
@@ -53,8 +76,7 @@ class BaseZeroShotForecaster(ABC):
         quantiles: list[float],
         pred_len: int,
     ) -> ForecastResult:
-        """
-        Forecast future values from a [T, F] matrix.
+        """Forecast future values from the legacy ``X[T, F]`` matrix contract.
 
         Parameters
         ----------

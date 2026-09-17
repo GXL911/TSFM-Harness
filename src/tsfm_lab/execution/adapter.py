@@ -25,14 +25,19 @@ def execute_forecast_request(
     request: ForecastRequest,
     model_route: ModelRoute,
 ) -> ForecastResult:
-    """Execute one model-legal request through the current registered adapter seam.
+    """Execute one model-legal request through the registered adapter seam.
 
-    Existing adapters still expose the finite legacy ``X[T,F]`` interface. The
-    strict request projection therefore fails closed if covariates/static fields
-    or unavailable history would be discarded. The raw matrix projection has no
-    column labels, so adapter-generated feature placeholders are rebound to the
-    canonical ``ForecastRequest.target_columns`` before the result crosses back
-    into the runtime/evaluation layers.
+    The execution layer now preserves the complete canonical ``ForecastRequest``
+    until adapter dispatch. Legacy target-only adapters inherit the strict
+    ``BaseZeroShotForecaster.forecast_request`` fallback, which projects through
+    ``legacy_target_matrix`` and therefore keeps the previous fail-closed
+    behavior when covariates, static fields, or unavailable history would be
+    discarded. Request-aware adapters may override that method and consume the
+    full request directly.
+
+    Forecast feature identity remains request-owned. Adapter-produced feature
+    labels are rebound to ``request.target_columns`` before the result crosses
+    back into runtime/evaluation truth.
     """
 
     if not isinstance(request, ForecastRequest):
@@ -40,27 +45,22 @@ def execute_forecast_request(
     if not isinstance(model_route, ModelRoute):
         raise TypeError("model_route must be a ModelRoute.")
 
-    X = request.legacy_target_matrix()
     forecaster = get_forecaster(
         model_route.model_name,
         **_adapter_kwargs(model_route),
     )
     with forecaster:
-        result = forecaster.forecast(
-            X=X,
-            quantiles=list(request.quantiles),
-            pred_len=request.horizon,
-        )
+        result = forecaster.forecast_request(request)
 
     if not isinstance(result, ForecastResult):
         raise TypeError("registered adapter must return ForecastResult.")
     result.validate()
 
-    # ``legacy_target_matrix`` deliberately projects away dataframe labels. Any
-    # names produced by an adapter on that route are therefore placeholders, not
-    # semantic feature identity. Restore the request-owned target identity before
-    # serialization/evaluation so the canonical forecast remains aligned to the
-    # model-visible request.
+    if result.point.shape[1] != len(request.target_columns):
+        raise ValueError(
+            "registered adapter output feature dimension must equal "
+            "ForecastRequest.target_columns."
+        )
     result.feature_names = list(request.target_columns)
     result.validate()
     return result
