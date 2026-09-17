@@ -94,11 +94,11 @@ Important concrete rules include:
 | Evaluation OS | V0.11 | FROZEN |
 | Benchmark control plane | V0.12 | FROZEN |
 | Backend / execution-provider runtime | V0.13 | FROZEN |
-| Architecture Compression Sprint | current branch | IN PROGRESS |
-| External benchmark bridges | V0.14 | NOT STARTED |
+| Architecture Compression Sprint | architecture/compression-sprint-v1 | FROZEN |
+| External benchmark bridges | V0.14 | NEXT |
 | Electricity day-ahead domain harness | V1.0 | LATER |
 
-The current compression sprint adds no forecasting features. It reduces duplicated mechanisms, repairs dependency direction, demotes legacy workflows, compresses public surfaces, and makes the existing architecture maintainable by humans.
+The frozen compression sprint added no forecasting features. It reduced duplicated mechanisms, repaired dependency direction, demoted legacy workflows, compressed public surfaces, added an executable Golden Path, and closed regression gates around the existing semantic architecture. See [`docs/architecture_compression_freeze.md`](docs/architecture_compression_freeze.md).
 
 ## Source map
 
@@ -202,13 +202,15 @@ Synthetic fake-holdout artifacts live under the **diagnostics** concern. They ar
 
 Real package/checkpoint smoke manifests live under **verification**. They establish backend/environment facts; they are not `EvaluationEvidence` or `ExperimentEvidence`.
 
-Compatibility shims remain at older import paths during the compression sprint, but canonical ownership is now:
+Compatibility shims remain at older import paths after the compression freeze, but canonical ownership is:
 
 ```text
 synthetic fake holdout → tsfm_lab.diagnostics
 backend smoke schema   → tsfm_lab.verification
 forecast artifact      → tsfm_lab.core.forecast_artifact
 ```
+
+Their eventual removal requires an explicit compatibility/deprecation decision; it is not part of the compression sprint.
 
 ## Development gates
 
@@ -235,7 +237,8 @@ Before adding a new abstraction, ask:
 - Current architecture: [`docs/runtime_architecture.md`](docs/runtime_architecture.md)
 - Maintainer workflow: [`docs/developer_guide.md`](docs/developer_guide.md)
 - Documentation index: [`docs/index.md`](docs/index.md)
-- Compression contract: [`docs/architecture_compression_sprint.md`](docs/architecture_compression_sprint.md)
+- Compression freeze record: [`docs/architecture_compression_freeze.md`](docs/architecture_compression_freeze.md)
+- Compression process contract: [`docs/architecture_compression_sprint.md`](docs/architecture_compression_sprint.md)
 - Frozen version contracts: `docs/v0.9_*` through `docs/v0.13_*`
 
-Historical version documents remain intentionally preserved. They record what was frozen at each architecture boundary; current-entry documents describe the architecture as it exists now.
+Historical version and sprint-process documents remain intentionally preserved. They record what was frozen or planned at each architecture boundary; current-entry documents and the compression freeze record describe the architecture as it exists now.

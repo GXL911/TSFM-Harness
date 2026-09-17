@@ -17,14 +17,16 @@ Read these in order:
 7. `src/tsfm_lab/execution/coordinator.py`
 8. `src/tsfm_lab/evaluation/contracts.py`
 9. `src/tsfm_lab/benchmark/control.py`
-10. `tests/test_golden_path.py` once the compression sprint C6 gate lands
+10. `tests/test_golden_path.py`
 
-For current compression boundaries also inspect:
+For compression/freeze boundaries also inspect:
 
+- `docs/architecture_compression_freeze.md`
 - `docs/architecture_truth_registry.json`
 - `tests/test_architecture_dependencies.py`
 - `tests/test_identity_compatibility.py`
 - `tests/test_public_surface.py`
+- `tests/test_compression_closure.py`
 
 ## Architecture in one chain
 
@@ -58,6 +60,8 @@ A backend may change representation but may not change the origin, target defini
 `ForecastJob.job_id` identifies semantic computation, not a concrete process invocation.
 
 Provider selection, PID, attempt number, and `run_id` must not silently alter semantic job identity. Model route/runtime policy changes may alter job identity when they are part of SUT semantics.
+
+Legacy array projection is representation-only: normalized `ForecastResult.feature_names` must preserve canonical `ForecastRequest.target_columns` before durable commit.
 
 ### 3. Durable commit boundary
 
@@ -126,7 +130,7 @@ Synthetic fake-holdout artifacts are regression/inspection diagnostics. Their ca
 
 Backend smoke/environment manifests establish package/checkpoint facts. Their canonical owner is `tsfm_lab.verification`, not Evaluation/Experiment Evidence.
 
-Compatibility imports at older paths remain during compression but should not be used to infer truth ownership.
+Compatibility imports at older paths remain after the compression freeze during the compatibility window. They should not be used to infer truth ownership, and their eventual removal requires an explicit deprecation decision.
 
 ## What this project is not
 
@@ -139,4 +143,6 @@ Compatibility imports at older paths remain during compression but should not be
 
 ## Current status
 
-V0.8 through V0.13 are frozen semantic layers. The active `architecture/compression-sprint-v1` branch is a maintainability refactor: no new metric, model, executor family, external benchmark bridge, or electricity-domain feature should enter until compression is frozen.
+V0.8 through V0.13 and the Architecture Compression Sprint are frozen. The compression result is recorded in `docs/architecture_compression_freeze.md`; `docs/architecture_compression_sprint.md` remains the historical process contract and is not rewritten to simulate a post-hoc plan.
+
+The next architecture phase is **V0.14 External Benchmark Bridges**. New bridge work should start from the frozen compression point and preserve the existing Task → Protocol → Request → durable execution → Evaluation boundaries rather than bypassing them.

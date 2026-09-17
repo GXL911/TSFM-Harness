@@ -1,6 +1,6 @@
 # TSFM Runtime Harness Architecture
 
-This is the current architecture entry point for TSFM-Harness. Historical V0.9–V0.13 design/freeze documents remain preserved; this file describes how the frozen layers compose **now**.
+This is the current architecture entry point for TSFM-Harness. Historical V0.9–V0.13 design/freeze documents and the compression-sprint process contract remain preserved; this file describes how the frozen layers compose **now**.
 
 ## 1. Ten-concept mental model
 
@@ -165,7 +165,7 @@ A subprocess provider can point at a specific Python executable from a venv/Cond
 
 ## 3. Current dependency direction
 
-The compression sprint repaired the important reverse dependencies.
+The frozen compression sprint repaired the important reverse dependencies.
 
 Conceptually:
 
@@ -206,7 +206,7 @@ The canonical byte representation is owned by:
 tsfm_lab.core.forecast_artifact
 ```
 
-Execution and evaluation both depend on this lower-level codec. `tsfm_lab.evaluation.artifacts` is only a compatibility re-export during the compression sprint.
+Execution and evaluation both depend on this lower-level codec. `tsfm_lab.evaluation.artifacts` remains only a compatibility re-export after the compression freeze.
 
 ## 5. Canonical vs noncanonical systems
 
@@ -249,6 +249,7 @@ Every future version must preserve:
 12. Evidence and acceptance are distinct.
 13. Comparability requires explicit compatible benchmark/acceptance provenance.
 14. Diagnostics and backend verification never become benchmark/evaluation truth.
+15. Legacy adapter projection must preserve canonical target feature identity when producing normalized `ForecastResult` artifacts.
 
 ## 7. Frozen version status
 
@@ -260,30 +261,35 @@ Every future version must preserve:
 | V0.11 | Evaluation OS | FROZEN |
 | V0.12 | Benchmark control plane | FROZEN |
 | V0.13 | Backend / execution-provider runtime | FROZEN |
-| Compression Sprint | maintainability refactor | IN PROGRESS |
-| V0.14 | external benchmark bridges | NOT STARTED |
+| Compression Sprint | maintainability refactor | FROZEN |
+| V0.14 | external benchmark bridges | NEXT |
 | V1.0 | electricity day-ahead domain harness | LATER |
 
-The frozen contracts live in the corresponding `docs/v0.*` documents. The compression sprint may move ownership, deduplicate mechanisms, reduce facades, and rewrite current documentation, but it must not silently change frozen semantics or identity bytes.
+The version contracts live in the corresponding `docs/v0.*` documents. The compression process contract remains in `docs/architecture_compression_sprint.md`; its final result is recorded separately in `docs/architecture_compression_freeze.md`.
 
-## 8. Compression rules
+## 8. Frozen compression result
 
-The current maintainability work follows two rules:
+The compression sprint followed two rules:
 
 ```text
-one semantic truth   → one owner
+one semantic truth      → one owner
 one technical mechanism → one implementation
 ```
 
-Examples already completed:
+Closed work includes:
 
-- canonical JSON/SHA mechanics moved to `_internal/canonical.py` for migrated identity paths;
-- immutable file durability mechanics moved to `_internal/durable_io.py` for immutable evaluation/benchmark stores;
-- forecast artifact ownership moved from evaluation to core;
+- canonical JSON/SHA mechanics centralized in `_internal/canonical.py` for migrated identity paths;
+- immutable file durability mechanics centralized in `_internal/durable_io.py` for immutable evaluation/benchmark stores;
+- forecast artifact ownership moved from evaluation to core without changing frozen artifact bytes;
 - benchmark plan dispatch moved out of execution;
 - synthetic fake-holdout logic moved to diagnostics;
 - backend smoke schema moved to verification;
-- benchmark/evaluation/execution package facades were reduced to small first-read surfaces.
+- benchmark/evaluation/execution package facades reduced to small first-read surfaces;
+- current documentation realigned to the actual architecture;
+- one executable Golden Path added across Task/Protocol → Commit → Evaluation → Acceptance;
+- identity, dependency, public-surface, artifact-byte, truth-owner, leakage, and legacy-compatibility regressions guarded in tests.
+
+The Golden Path also exposed one real cross-layer defect: legacy array projection lost canonical target feature names. The execution adapter seam now restores `ForecastRequest.target_columns` onto the normalized `ForecastResult` before durable commit, while Evaluation keeps its strict identity check.
 
 ## 9. Architecture gate
 
@@ -300,13 +306,10 @@ If not, keep it outside the canonical core until a concrete requirement appears.
 
 ## 10. Next architecture work
 
-During the compression sprint the remaining work is:
+Compression C0–C8 is closed. The next architecture phase is:
 
 ```text
-C5 Documentation Realignment
-C6 Golden Path
-C7 Regression Closure
-C8 Compression Freeze
+V0.14 — External Benchmark Bridges
 ```
 
-Only after the compression freeze should V0.14 external benchmark bridges resume.
+V0.14 should begin from the frozen compression point recorded in `docs/architecture_compression_freeze.md`. New benchmark bridges must translate external task/protocol definitions into the existing canonical contracts rather than bypassing Task, Protocol, Request, durable execution, or Evaluation truth.
