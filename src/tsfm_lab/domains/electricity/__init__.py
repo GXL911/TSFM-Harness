@@ -1,5 +1,9 @@
 """Electricity-market domain compiler and validation helpers."""
 
+from tsfm_lab.domains.electricity.compile import (
+    ElectricityDayAheadCompilation,
+    compile_electricity_day_ahead_request,
+)
 from tsfm_lab.domains.electricity.data import (
     ElectricityDatasetManifest,
     build_electricity_dataset,
@@ -18,9 +22,11 @@ from tsfm_lab.domains.electricity.decision import (
 
 __all__ = [
     "ElectricityDatasetManifest",
+    "ElectricityDayAheadCompilation",
     "ElectricityDayAheadDecision",
     "SelectedFeatureSnapshot",
     "build_electricity_dataset",
+    "compile_electricity_day_ahead_request",
     "delivery_day_period_counts",
     "electricity_dataset_content_fingerprint",
     "electricity_snapshot_archive_fingerprint",
