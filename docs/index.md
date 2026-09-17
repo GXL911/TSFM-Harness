@@ -9,6 +9,7 @@ Start with the **current architecture** documents. Version-specific design/freez
 | Project overview + canonical vs compatibility paths | [`../README.md`](../README.md) |
 | 10-minute reviewer path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
 | Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
+| **V1.0 electricity readiness / Gate 0 contract** | [`v1.0_electricity_readiness_review.md`](v1.0_electricity_readiness_review.md) |
 | Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
 | Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
 | V0.14 external bridge freeze | [`v0.14_external_benchmark_bridges_freeze.md`](v0.14_external_benchmark_bridges_freeze.md) |
@@ -60,7 +61,7 @@ V0.12 Benchmark Control Plane        FROZEN
 V0.13 Backend Runtime                FROZEN
 Compression Sprint                   FROZEN
 V0.14 External Benchmark Bridges     FROZEN
-V1.0  Electricity Domain Harness     NEXT
+V1.0  Electricity Domain Harness     NEXT — Gate 0 readiness review active
 ```
 
 When current docs and an old design/process document use different status or “NEXT” labels, the current architecture/status documents and the latest freeze records take precedence; the old file remains historical evidence rather than being rewritten post hoc.
