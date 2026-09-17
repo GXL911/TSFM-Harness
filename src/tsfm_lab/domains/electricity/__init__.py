@@ -8,12 +8,22 @@ from tsfm_lab.domains.electricity.data import (
     validate_electricity_dataset_revision,
     validate_electricity_time_grid,
 )
+from tsfm_lab.domains.electricity.decision import (
+    ElectricityDayAheadDecision,
+    SelectedFeatureSnapshot,
+    select_latest_feature_snapshots,
+    snapshot_selection_fingerprint,
+)
 
 __all__ = [
     "ElectricityDatasetManifest",
+    "ElectricityDayAheadDecision",
+    "SelectedFeatureSnapshot",
     "build_electricity_dataset",
     "delivery_day_period_counts",
     "electricity_dataset_content_fingerprint",
+    "select_latest_feature_snapshots",
+    "snapshot_selection_fingerprint",
     "validate_electricity_dataset_revision",
     "validate_electricity_time_grid",
 ]
