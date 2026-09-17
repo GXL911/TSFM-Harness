@@ -12,11 +12,7 @@ from tsfm_lab.execution.contracts import (
     ProviderKind,
     UnsupportedExecutionPolicyError,
 )
-from tsfm_lab.execution.coordinator import (
-    FORECAST_ARTIFACT_NAME,
-    ExecutionCoordinator,
-    forecast_job_from_plan_cell,
-)
+from tsfm_lab.execution.coordinator import FORECAST_ARTIFACT_NAME, ExecutionCoordinator
 from tsfm_lab.execution.providers import (
     ExecutionProvider,
     InProcessProvider,
@@ -41,5 +37,4 @@ __all__ = [
     "ProviderKind",
     "PythonSubprocessProvider",
     "UnsupportedExecutionPolicyError",
-    "forecast_job_from_plan_cell",
 ]

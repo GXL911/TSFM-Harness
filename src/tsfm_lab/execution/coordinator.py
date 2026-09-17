@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-from tsfm_lab.benchmark.control import ExperimentPlan
 from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.execution.contracts import (
     CancellationToken,
@@ -19,39 +18,6 @@ from tsfm_lab.runtime.store import FileRunStore
 
 
 FORECAST_ARTIFACT_NAME = "forecast.json"
-
-
-def forecast_job_from_plan_cell(
-    plan: ExperimentPlan,
-    cell_id: str,
-    *,
-    run_id: str,
-) -> ForecastJob:
-    """Bind one frozen V0.12 plan cell to a concrete V0.10 run."""
-
-    if not isinstance(plan, ExperimentPlan):
-        raise TypeError("plan must be an ExperimentPlan.")
-    if not isinstance(cell_id, str) or not cell_id:
-        raise ValueError("cell_id must be a non-empty string.")
-    if not isinstance(run_id, str) or not run_id.strip():
-        raise ValueError("run_id must be a non-empty string.")
-
-    cell = plan.cell_by_id(cell_id)
-    sut = next(
-        (sut for sut in plan.experiment.suts if sut.sut_id == cell.sut_id),
-        None,
-    )
-    if sut is None:
-        raise RuntimeError(f"plan cell references unknown SUT {cell.sut_id!r}.")
-    job = ForecastJob(
-        run_id=run_id.strip(),
-        request=cell.request,
-        model_route=sut.model_route,
-        runtime_policy=sut.runtime_policy,
-    )
-    if job.job_id != cell.expected_job_id:
-        raise RuntimeError("reconstructed ForecastJob does not match cell.expected_job_id.")
-    return job
 
 
 @dataclass
@@ -152,19 +118,3 @@ class ExecutionCoordinator:
                         f"original={type(exc).__name__}: {exc}"
                     ) from persistence_exc
             raise
-
-    def execute_plan_cell(
-        self,
-        plan: ExperimentPlan,
-        cell_id: str,
-        *,
-        run_id: str,
-        cancellation_token: CancellationToken | None = None,
-    ) -> ExecutionResult:
-        """Schedule when absent, then execute one exact V0.12 expected cell."""
-
-        job = forecast_job_from_plan_cell(plan, cell_id, run_id=run_id)
-        state = self.store.load_state(run_id)
-        if job.job_id not in state.jobs:
-            self.store.schedule_job(job)
-        return self.execute_job(job, cancellation_token=cancellation_token)

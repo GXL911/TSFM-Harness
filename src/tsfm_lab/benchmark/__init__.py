@@ -11,6 +11,7 @@ from tsfm_lab.benchmark.control import (
     rolling_origin_protocol_fingerprint,
     rolling_origin_protocol_payload,
 )
+from tsfm_lab.benchmark.dispatch import execute_plan_cell, forecast_job_from_plan_cell
 from tsfm_lab.benchmark.governance import (
     AcceptancePolicy,
     AcceptanceReport,
@@ -50,6 +51,8 @@ __all__ = [
     "build_comparison_set",
     "comparison_metric_rows",
     "evaluate_acceptance",
+    "execute_plan_cell",
+    "forecast_job_from_plan_cell",
     "materialize_experiment_plan",
     "resolve_experiment_evidence",
     "rolling_origin_protocol_fingerprint",

@@ -14,8 +14,9 @@ from tsfm_lab.benchmark.control import (
     SystemUnderTestSpec,
     materialize_experiment_plan,
 )
+from tsfm_lab.benchmark.dispatch import execute_plan_cell, forecast_job_from_plan_cell
+from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.data.dataset import ForecastDataset
-from tsfm_lab.evaluation.artifacts import forecast_result_artifact_bytes
 from tsfm_lab.evaluation.plan import EvaluationPlan, MetricSpec
 from tsfm_lab.execution import (
     CancellationToken,
@@ -30,7 +31,6 @@ from tsfm_lab.execution import (
     ProviderKind,
     PythonSubprocessProvider,
     UnsupportedExecutionPolicyError,
-    forecast_job_from_plan_cell,
 )
 from tsfm_lab.execution.worker import execute_envelope
 from tsfm_lab.protocol.request import ForecastRequest
@@ -273,7 +273,12 @@ def test_v012_plan_cell_reconstructs_and_executes_exact_expected_job(tmp_path):
     store = FileRunStore(tmp_path / "runs")
     store.start_run("run-plan")
     coordinator = ExecutionCoordinator(store, InProcessProvider())
-    coordinator.execute_plan_cell(plan, cell.cell_id, run_id="run-plan")
+    execute_plan_cell(
+        plan,
+        cell.cell_id,
+        run_id="run-plan",
+        coordinator=coordinator,
+    )
 
     state = store.load_state("run-plan")
     assert state.jobs[cell.expected_job_id].status is JobStatus.COMMITTED
