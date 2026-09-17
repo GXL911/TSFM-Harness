@@ -29,7 +29,10 @@ def execute_forecast_request(
 
     Existing adapters still expose the finite legacy ``X[T,F]`` interface. The
     strict request projection therefore fails closed if covariates/static fields
-    or unavailable history would be discarded.
+    or unavailable history would be discarded. The raw matrix projection has no
+    column labels, so adapter-generated feature placeholders are rebound to the
+    canonical ``ForecastRequest.target_columns`` before the result crosses back
+    into the runtime/evaluation layers.
     """
 
     if not isinstance(request, ForecastRequest):
@@ -51,5 +54,13 @@ def execute_forecast_request(
 
     if not isinstance(result, ForecastResult):
         raise TypeError("registered adapter must return ForecastResult.")
+    result.validate()
+
+    # ``legacy_target_matrix`` deliberately projects away dataframe labels. Any
+    # names produced by an adapter on that route are therefore placeholders, not
+    # semantic feature identity. Restore the request-owned target identity before
+    # serialization/evaluation so the canonical forecast remains aligned to the
+    # model-visible request.
+    result.feature_names = list(request.target_columns)
     result.validate()
     return result
