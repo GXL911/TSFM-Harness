@@ -464,7 +464,7 @@ def compile_electricity_day_ahead_request(
     origin = ForecastOrigin(
         target_start_index=target_start,
         timestamp=str(pd.Timestamp(target_timestamp).isoformat()),
-        origin_id=f"{decision.bidding_zone}:{decision.delivery_day}",
+        origin_id=f"origin-{target_start}",
     )
     window = materialize_window(dataset, task, origin, series_key=series_key)
     request = build_forecast_request(window, task)
