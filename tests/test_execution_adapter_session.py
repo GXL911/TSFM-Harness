@@ -9,7 +9,6 @@ import pandas as pd
 from tsfm_lab.adapters.baselines import LastValueForecaster
 from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.execution.adapter import ForecastAdapterSession, execute_forecast_request
-from tsfm_lab.execution.contracts import ExecutionContext
 from tsfm_lab.execution.coordinator import ExecutionCoordinator
 from tsfm_lab.execution.providers import InProcessProvider
 from tsfm_lab.protocol.request import ForecastRequest
