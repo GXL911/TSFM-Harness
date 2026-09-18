@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from tsfm_lab.core.forecast_artifact import forecast_result_from_artifact_bytes
-from tsfm_lab.execution.adapter import execute_forecast_request
+from tsfm_lab.execution.adapter import ForecastAdapterSession
 from tsfm_lab.execution.contracts import (
     ExecutionBackendError,
     ExecutionCancelledError,
@@ -49,20 +49,39 @@ class ExecutionProvider(ABC):
     def execute(self, job: ForecastJob, context: ExecutionContext) -> ExecutionResult:
         pass
 
+    def close(self) -> None:
+        """Release provider-owned execution resources, if any."""
+
+    def __enter__(self) -> ExecutionProvider:
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
 
 class InProcessProvider(ExecutionProvider):
-    """Execute adapters inside the coordinator process."""
+    """Execute adapters in-process while reusing one provider-owned adapter session."""
 
-    def __init__(self) -> None:
+    _CAPABILITIES = ("cooperative_cancellation", "persistent_adapter_session")
+
+    def __init__(self, *, adapter_session: ForecastAdapterSession | None = None) -> None:
+        self._adapter_session = adapter_session or ForecastAdapterSession()
         self._descriptor = ProviderDescriptor.current_python(
             provider_name="in_process",
             provider_kind=ProviderKind.IN_PROCESS,
-            capabilities=("cooperative_cancellation",),
+            capabilities=self._CAPABILITIES,
         )
 
     @property
     def descriptor(self) -> ProviderDescriptor:
         return self._descriptor
+
+    @property
+    def adapter_session_id(self) -> str:
+        return self._adapter_session.session_id
+
+    def close(self) -> None:
+        self._adapter_session.close()
 
     def execute(self, job: ForecastJob, context: ExecutionContext) -> ExecutionResult:
         if not isinstance(job, ForecastJob):
@@ -79,7 +98,8 @@ class InProcessProvider(ExecutionProvider):
         started_at = _utc_now()
         started = time.monotonic()
         try:
-            forecast = execute_forecast_request(job.request, job.model_route)
+            session_execution = self._adapter_session.execute(job.request, job.model_route)
+            forecast = session_execution.forecast
         except ExecutionCancelledError:
             raise
         except Exception as exc:
@@ -95,7 +115,14 @@ class InProcessProvider(ExecutionProvider):
             started_at_utc=started_at,
             finished_at_utc=_utc_now(),
             elapsed_seconds=elapsed,
-            metadata={"pid": os.getpid()},
+            metadata={
+                "pid": os.getpid(),
+                "adapter_session": {
+                    "session_id": session_execution.session_id,
+                    "model_route_fingerprint": session_execution.model_route_fingerprint,
+                    "cache_hit": session_execution.cache_hit,
+                },
+            },
         )
 
 
