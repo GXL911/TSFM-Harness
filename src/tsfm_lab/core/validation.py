@@ -72,12 +72,9 @@ def validate_X(X) -> np.ndarray:
 
 
 def validate_quantiles(quantiles) -> list[float]:
-    """Normalize quantile levels into a sorted unique list in the open interval (0, 1)."""
+    """Normalize optional quantile levels into a sorted unique list in (0, 1)."""
 
     qs = sorted(float(q) for q in quantiles)
-
-    if len(qs) == 0:
-        raise ValueError("quantiles must not be empty.")
 
     if len(set(qs)) != len(qs):
         raise ValueError(f"quantiles must be unique, got {qs}.")

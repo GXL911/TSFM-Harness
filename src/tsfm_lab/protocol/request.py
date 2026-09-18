@@ -46,8 +46,8 @@ class ForecastRequest:
             raise ValueError("frequency must be None or a non-empty string.")
 
         quantiles = tuple(float(q) for q in self.quantiles)
-        if not quantiles or tuple(sorted(set(quantiles))) != quantiles:
-            raise ValueError("quantiles must be non-empty, sorted, and unique.")
+        if tuple(sorted(set(quantiles))) != quantiles:
+            raise ValueError("quantiles must be sorted and unique.")
         if any(not 0.0 < q < 1.0 for q in quantiles):
             raise ValueError("quantiles must lie strictly inside (0, 1).")
         self.quantiles = quantiles

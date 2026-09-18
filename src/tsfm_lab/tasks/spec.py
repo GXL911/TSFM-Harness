@@ -47,8 +47,6 @@ class ForecastTaskSpec:
             raise ValueError("context_length must be None or a positive integer.")
 
         quantiles = tuple(float(q) for q in self.quantiles)
-        if not quantiles:
-            raise ValueError("quantiles must contain at least one level.")
         if any(not 0.0 < q < 1.0 for q in quantiles):
             raise ValueError("all quantiles must lie strictly inside (0, 1).")
         if tuple(sorted(set(quantiles))) != quantiles:

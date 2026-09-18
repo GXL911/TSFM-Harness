@@ -103,13 +103,17 @@ def forecast_result_from_artifact_bytes(data: bytes) -> ForecastResult:
 
     try:
         point = np.asarray(point_raw["values"], dtype=np.dtype(point_raw["dtype"]))
-        quantiles = np.asarray(
-            quantiles_raw["values"], dtype=np.dtype(quantiles_raw["dtype"])
-        )
+        quantile_levels = [float(value) for value in raw["quantile_levels"]]
+        quantile_values = quantiles_raw["values"]
+        quantile_dtype = np.dtype(quantiles_raw["dtype"])
+        if not quantile_levels and quantile_values == [] and point.ndim == 2:
+            quantiles = np.empty((0, point.shape[0], point.shape[1]), dtype=quantile_dtype)
+        else:
+            quantiles = np.asarray(quantile_values, dtype=quantile_dtype)
         result = ForecastResult(
             point=point,
             quantiles=quantiles,
-            quantile_levels=[float(value) for value in raw["quantile_levels"]],
+            quantile_levels=quantile_levels,
             model_name=str(raw["model_name"]),
             feature_names=[str(value) for value in raw["feature_names"]],
             point_kind=PointKind(raw["point_kind"]),
