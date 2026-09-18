@@ -16,7 +16,13 @@ from tsfm_lab.runtime.codec import (
 )
 from tsfm_lab.runtime.events import RunEvent, RunEventType
 from tsfm_lab.runtime.job import ForecastJob
-from tsfm_lab.runtime.state import JobStatus, RunState, apply_event, rebuild_run_state
+from tsfm_lab.runtime.state import (
+    JobStatus,
+    RunState,
+    apply_event,
+    rebuild_run_state,
+    validate_event,
+)
 
 _SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -70,10 +76,16 @@ def _atomic_write(path: Path, data: bytes) -> None:
 
 
 class FileRunStore:
-    """Single-writer durable store using atomic event/artifact files."""
+    """Single-writer durable store with an incrementally maintained state projection.
+
+    ``RunEvent`` files remain the canonical execution truth. The in-memory state
+    cache is only a projection for the lifetime of one store instance; a fresh
+    process/store reconstructs it by replaying durable events once.
+    """
 
     def __init__(self, root: Path | str) -> None:
         self.root = Path(root)
+        self._state_cache: dict[str, RunState] = {}
 
     def _run_dir(self, run_id: str) -> Path:
         return self.root / _safe_component(run_id, label="run_id")
@@ -135,8 +147,26 @@ class FileRunStore:
             events.append(event)
         return tuple(events)
 
+    def _state_for_run(self, run_id: str) -> RunState:
+        run_id = _safe_component(run_id, label="run_id")
+        state = self._state_cache.get(run_id)
+        if state is None:
+            state = rebuild_run_state(run_id, self.read_events(run_id))
+            self._state_cache[run_id] = state
+        return state
+
     def load_state(self, run_id: str) -> RunState:
-        return rebuild_run_state(run_id, self.read_events(run_id))
+        """Return the store-owned current projection; callers must treat it as read-only."""
+
+        return self._state_for_run(run_id)
+
+    def reload_state(self, run_id: str) -> RunState:
+        """Discard any projection cache and rebuild exclusively from durable events."""
+
+        run_id = _safe_component(run_id, label="run_id")
+        state = rebuild_run_state(run_id, self.read_events(run_id))
+        self._state_cache[run_id] = state
+        return state
 
     def append_event(
         self,
@@ -147,10 +177,9 @@ class FileRunStore:
         payload: dict[str, Any] | None = None,
         occurred_at_utc: str | None = None,
     ) -> RunEvent:
-        """Validate against current state, then atomically append one event."""
+        """Validate, durably append, then increment the cached projection."""
 
-        events = self.read_events(run_id)
-        state = rebuild_run_state(run_id, events)
+        state = self._state_for_run(run_id)
         sequence = state.last_sequence + 1
         event = RunEvent.create(
             sequence=sequence,
@@ -161,8 +190,8 @@ class FileRunStore:
             occurred_at_utc=occurred_at_utc,
         )
 
-        # Transition validation happens before the durable write.
-        apply_event(state, event)
+        # Pure validation must happen before any durable side effect.
+        validate_event(state, event)
 
         event_path = self._events_dir(run_id) / f"{sequence:012d}.json"
         if event_path.exists():
@@ -175,6 +204,9 @@ class FileRunStore:
             allow_nan=False,
         ).encode("utf-8") + b"\n"
         _atomic_write(event_path, encoded)
+
+        # The durable fact now exists; advance only the derived projection.
+        apply_event(state, event)
         return event
 
     def start_run(self, run_id: str, *, payload: dict[str, Any] | None = None) -> RunEvent:
@@ -321,7 +353,6 @@ class FileRunStore:
                 f"artifact {name!r} is already committed for attempt {job.attempts}."
             )
 
-        # Validate the final path before performing any filesystem side effect.
         path = self._artifact_path(
             run_id,
             job_id,
@@ -329,11 +360,6 @@ class FileRunStore:
             name=name,
         )
         digest = _sha256(data)
-
-        # An existing file with no corresponding ArtifactCommitted event is an
-        # orphan from a crash between the atomic write and event append. It is
-        # not canonical truth and may be safely replaced on retry. Event-backed
-        # artifacts were rejected above and can never be overwritten here.
         _atomic_write(path, data)
         relative_path = path.relative_to(self._run_dir(run_id)).as_posix()
         return self.append_event(

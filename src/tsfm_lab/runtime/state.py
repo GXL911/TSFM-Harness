@@ -102,8 +102,8 @@ def _require_attempt(event: RunEvent, job: JobState) -> int:
     return attempt
 
 
-def apply_event(state: RunState, event: RunEvent) -> RunState:
-    """Apply one validated event to a mutable projection state."""
+def validate_event(state: RunState, event: RunEvent) -> None:
+    """Validate one transition without mutating the projection state."""
 
     if not isinstance(state, RunState):
         raise TypeError("state must be a RunState.")
@@ -120,16 +120,14 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
         raise ValueError("completed runs cannot accept additional events.")
 
     event_type = event.event_type
-
     if event_type is RunEventType.RUN_STARTED:
         if state.status is not RunStatus.NEW or state.last_sequence != 0:
             raise ValueError("run_started must be the first event.")
         if event.job_id is not None:
             raise ValueError("run_started must not have job_id.")
-        state.status = RunStatus.RUNNING
-        state.run_payload = dict(event.payload)
+        return
 
-    elif event_type is RunEventType.JOB_SCHEDULED:
+    if event_type is RunEventType.JOB_SCHEDULED:
         if state.status is not RunStatus.RUNNING:
             raise ValueError("jobs can only be scheduled in a running run.")
         job_id = _require_job_id(event)
@@ -150,17 +148,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
             },
         )
         validate_scheduled_job_identity(job_id, event.payload)
-        state.jobs[job_id] = JobState(
-            job_id=job_id,
-            status=JobStatus.PENDING,
-            task_fingerprint=str(event.payload["task_fingerprint"]),
-            request_fingerprint=str(event.payload["request_fingerprint"]),
-            model_route_fingerprint=str(event.payload["model_route_fingerprint"]),
-            runtime_policy_fingerprint=str(event.payload["runtime_policy_fingerprint"]),
-            schedule_payload=dict(event.payload),
-        )
+        return
 
-    elif event_type is RunEventType.JOB_STARTED:
+    if event_type is RunEventType.JOB_STARTED:
         job_id = _require_job_id(event)
         job = state.jobs.get(job_id)
         if job is None:
@@ -173,11 +163,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
             raise ValueError(
                 f"job_started attempt must be {job.attempts + 1}, got {attempt!r}."
             )
-        job.attempts = attempt
-        job.status = JobStatus.RUNNING
-        job.last_error = None
+        return
 
-    elif event_type is RunEventType.FORECAST_COMPLETED:
+    if event_type is RunEventType.FORECAST_COMPLETED:
         job_id = _require_job_id(event)
         job = state.jobs.get(job_id)
         if job is None:
@@ -185,9 +173,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
         if job.status is not JobStatus.RUNNING:
             raise ValueError("forecast_completed requires a running job.")
         _require_attempt(event, job)
-        job.status = JobStatus.SUCCEEDED_UNCOMMITTED
+        return
 
-    elif event_type is RunEventType.ARTIFACT_COMMITTED:
+    if event_type is RunEventType.ARTIFACT_COMMITTED:
         job_id = _require_job_id(event)
         job = state.jobs.get(job_id)
         if job is None:
@@ -219,17 +207,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
             raise ValueError(
                 f"artifact {name!r} is already committed for attempt {attempt}."
             )
-        job.artifacts.append(
-            ArtifactRecord(
-                name=name,
-                relative_path=relative_path,
-                sha256=digest,
-                size_bytes=size_bytes,
-                attempt=attempt,
-            )
-        )
+        return
 
-    elif event_type is RunEventType.JOB_FAILED:
+    if event_type is RunEventType.JOB_FAILED:
         job_id = _require_job_id(event)
         job = state.jobs.get(job_id)
         if job is None:
@@ -238,13 +218,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
             raise ValueError(f"cannot fail job from status {job.status.value!r}.")
         _require_attempt(event, job)
         _require_payload_fields(event, {"error_type", "message"})
-        job.status = JobStatus.FAILED
-        job.last_error = {
-            "error_type": event.payload["error_type"],
-            "message": event.payload["message"],
-        }
+        return
 
-    elif event_type is RunEventType.JOB_COMMITTED:
+    if event_type is RunEventType.JOB_COMMITTED:
         job_id = _require_job_id(event)
         job = state.jobs.get(job_id)
         if job is None:
@@ -254,9 +230,9 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
         _require_attempt(event, job)
         if not job.current_attempt_artifacts():
             raise ValueError("job_committed requires at least one durable artifact.")
-        job.status = JobStatus.COMMITTED
+        return
 
-    elif event_type is RunEventType.RUN_COMPLETED:
+    if event_type is RunEventType.RUN_COMPLETED:
         if event.job_id is not None:
             raise ValueError("run_completed must not have job_id.")
         if not state.jobs:
@@ -271,10 +247,67 @@ def apply_event(state: RunState, event: RunEvent) -> RunState:
                 "run_completed requires all jobs to be committed; "
                 f"uncommitted={uncommitted}."
             )
-        state.status = RunStatus.COMPLETED
+        return
 
-    else:  # pragma: no cover - exhaustive Enum guard
-        raise ValueError(f"unsupported event type: {event_type!r}")
+    raise ValueError(f"unsupported event type: {event_type!r}")
+
+
+def apply_event(state: RunState, event: RunEvent) -> RunState:
+    """Validate and apply one event to the mutable projection state."""
+
+    validate_event(state, event)
+    event_type = event.event_type
+
+    if event_type is RunEventType.RUN_STARTED:
+        state.status = RunStatus.RUNNING
+        state.run_payload = dict(event.payload)
+
+    elif event_type is RunEventType.JOB_SCHEDULED:
+        job_id = _require_job_id(event)
+        state.jobs[job_id] = JobState(
+            job_id=job_id,
+            status=JobStatus.PENDING,
+            task_fingerprint=str(event.payload["task_fingerprint"]),
+            request_fingerprint=str(event.payload["request_fingerprint"]),
+            model_route_fingerprint=str(event.payload["model_route_fingerprint"]),
+            runtime_policy_fingerprint=str(event.payload["runtime_policy_fingerprint"]),
+            schedule_payload=dict(event.payload),
+        )
+
+    elif event_type is RunEventType.JOB_STARTED:
+        job = state.jobs[_require_job_id(event)]
+        job.attempts = int(event.payload["attempt"])
+        job.status = JobStatus.RUNNING
+        job.last_error = None
+
+    elif event_type is RunEventType.FORECAST_COMPLETED:
+        state.jobs[_require_job_id(event)].status = JobStatus.SUCCEEDED_UNCOMMITTED
+
+    elif event_type is RunEventType.ARTIFACT_COMMITTED:
+        job = state.jobs[_require_job_id(event)]
+        job.artifacts.append(
+            ArtifactRecord(
+                name=str(event.payload["name"]),
+                relative_path=str(event.payload["relative_path"]),
+                sha256=str(event.payload["sha256"]),
+                size_bytes=int(event.payload["size_bytes"]),
+                attempt=int(event.payload["attempt"]),
+            )
+        )
+
+    elif event_type is RunEventType.JOB_FAILED:
+        job = state.jobs[_require_job_id(event)]
+        job.status = JobStatus.FAILED
+        job.last_error = {
+            "error_type": event.payload["error_type"],
+            "message": event.payload["message"],
+        }
+
+    elif event_type is RunEventType.JOB_COMMITTED:
+        state.jobs[_require_job_id(event)].status = JobStatus.COMMITTED
+
+    elif event_type is RunEventType.RUN_COMPLETED:
+        state.status = RunStatus.COMPLETED
 
     state.last_sequence = event.sequence
     return state

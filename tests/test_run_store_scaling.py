@@ -3,9 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from tsfm_lab.protocol.request import ForecastRequest
+from tsfm_lab.runtime.events import RunEventType
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
+from tsfm_lab.runtime.state import RunStatus
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.origin import ForecastOrigin
 
@@ -61,19 +64,62 @@ def _measure_schedule_replay_work(tmp_path: Path, jobs: int) -> tuple[int, int, 
     return store.read_events_calls, store.replayed_event_objects, final_event_count
 
 
-def test_pre_optimization_schedule_path_exhibits_quadratic_replay_work(tmp_path: Path) -> None:
-    """Freeze the Gate 0E baseline before adding an incremental state cache.
+def test_incremental_projection_reduces_schedule_replay_work_to_linear(tmp_path: Path) -> None:
+    """Gate 0E: scheduling no longer replays the full event stream per append.
 
-    For N scheduled jobs the current implementation performs two full state
-    replays per job (``load_state`` then ``append_event``), plus one final read.
-    The deterministic count of durable event objects re-read is therefore
-    ``(N + 1)^2``. This test is intentionally replaced by a linear-work gate in
-    the optimization commit; Git history preserves this measured baseline.
+    One initial cache miss reads the empty stream. The only event-object replay in
+    this measurement is the explicit final verification read, so replay work grows
+    with the durable event count rather than with its square.
     """
 
     small_calls, small_replayed, small_events = _measure_schedule_replay_work(tmp_path, 4)
     large_calls, large_replayed, large_events = _measure_schedule_replay_work(tmp_path, 8)
 
-    assert (small_calls, small_replayed, small_events) == (10, 25, 5)
-    assert (large_calls, large_replayed, large_events) == (18, 81, 9)
-    assert large_replayed > 3 * small_replayed
+    assert (small_calls, small_replayed, small_events) == (2, 5, 5)
+    assert (large_calls, large_replayed, large_events) == (2, 9, 9)
+    assert large_replayed - small_replayed == large_events - small_events == 4
+
+
+def test_fresh_store_replay_matches_cached_projection(tmp_path: Path) -> None:
+    root = tmp_path / "runs-recovery"
+    run_id = "recovery"
+    store = FileRunStore(root)
+    store.start_run(run_id, payload={"purpose": "gate-0e"})
+    jobs = [_job(run_id, index) for index in range(3)]
+    for job in jobs:
+        store.schedule_job(job)
+
+    cached_state = store.load_state(run_id)
+    fresh_state = FileRunStore(root).load_state(run_id)
+
+    assert fresh_state == cached_state
+    assert fresh_state.last_sequence == 4
+    assert tuple(fresh_state.jobs) == tuple(job.job_id for job in jobs)
+
+    reloaded_state = store.reload_state(run_id)
+    assert reloaded_state == fresh_state
+
+
+def test_failed_durable_append_does_not_advance_cached_projection(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tsfm_lab.runtime.store as store_module
+
+    store = FileRunStore(tmp_path / "runs-failure")
+    run_id = "failed-write"
+    initial = store.load_state(run_id)
+    assert initial.status is RunStatus.NEW
+    assert initial.last_sequence == 0
+
+    def fail_write(path: Path, data: bytes) -> None:
+        raise OSError("synthetic durable write failure")
+
+    monkeypatch.setattr(store_module, "_atomic_write", fail_write)
+    with pytest.raises(OSError, match="synthetic durable write failure"):
+        store.append_event(run_id, RunEventType.RUN_STARTED)
+
+    cached_after_failure = store.load_state(run_id)
+    assert cached_after_failure.status is RunStatus.NEW
+    assert cached_after_failure.last_sequence == 0
+    assert store.read_events(run_id) == ()
