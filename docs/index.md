@@ -1,22 +1,57 @@
 # TSFM-Harness Docs
 
-Start with the **current architecture** documents. Version-specific design/freeze documents and process contracts are historical records and should be read after the current mental model is clear.
+Start with the **research path**, not the historical version contracts. Durable execution and benchmark governance are advanced capabilities that should be read only when the experiment actually needs them.
 
-## Current entry points
+## Choose a path
+
+| Need | Start here |
+|---|---|
+| Run ordinary forecasting research | [`../README.md`](../README.md) — Research Path |
+| Understand model / output semantics | [`forecast_semantics.md`](forecast_semantics.md) |
+| Work on the electricity domain | [`v1.0_electricity_readiness_closure.md`](v1.0_electricity_readiness_closure.md), then `../src/tsfm_lab/domains/electricity/` |
+| Need crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
+| Need formal benchmark completeness / acceptance | [`developer_guide.md`](developer_guide.md) and `../src/tsfm_lab/benchmark/` |
+| Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
+
+## Mental model
+
+### Default research path
+
+```text
+Dataset
+→ Task / Availability
+→ Protocol / ForecastRequest
+→ Model Adapter
+→ ForecastResult
+→ Metrics
+```
+
+This path does not require a disk-backed run store, `RunEvent`, `ExperimentEvidence`, or `AcceptancePolicy`.
+
+### Advanced reproducibility path
+
+```text
+ForecastRequest
+→ ForecastJob
+→ ExecutionProvider
+→ Durable Run / Commit
+→ EvaluationEvidence
+→ ExperimentEvidence
+→ Acceptance / Comparison
+```
+
+Use it when recovery, multi-environment execution, completeness guarantees, or publication-grade provenance are needed.
+
+## Current references
 
 | Need | File |
 |---|---|
-| Project overview + canonical vs compatibility paths | [`../README.md`](../README.md) |
-| 10-minute reviewer path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
+| Project overview + lean/advanced usage split | [`../README.md`](../README.md) |
 | Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
-| **V1.0 electricity readiness closure / authoritative Gate 0 status** | [`v1.0_electricity_readiness_closure.md`](v1.0_electricity_readiness_closure.md) |
-| V1.0 electricity readiness design / Gate 0 contract history | [`v1.0_electricity_readiness_review.md`](v1.0_electricity_readiness_review.md) |
 | Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
 | Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
-| V0.14 external bridge freeze | [`v0.14_external_benchmark_bridges_freeze.md`](v0.14_external_benchmark_bridges_freeze.md) |
-| V0.14 external bridge design history | [`v0.14_external_benchmark_bridges_design.md`](v0.14_external_benchmark_bridges_design.md) |
-| Compression freeze record | [`architecture_compression_freeze.md`](architecture_compression_freeze.md) |
-| Compression process contract | [`architecture_compression_sprint.md`](architecture_compression_sprint.md) |
+| V1.0 electricity readiness closure / authoritative Gate 0 status | [`v1.0_electricity_readiness_closure.md`](v1.0_electricity_readiness_closure.md) |
+| V1.0 readiness design history | [`v1.0_electricity_readiness_review.md`](v1.0_electricity_readiness_review.md) |
 
 ## Specialized references
 
@@ -28,29 +63,41 @@ Start with the **current architecture** documents. Version-specific design/freez
 | Real backend verification | [`REAL_BACKEND_VERIFICATION.md`](REAL_BACKEND_VERIFICATION.md) |
 | Release checks | [`release_checklist.md`](release_checklist.md) |
 | Synthetic diagnostic summary | [`../results/summary_fake_holdout.md`](../results/summary_fake_holdout.md) |
-| Machine-readable synthetic diagnostic | [`../results/fake_holdout_reference.json`](../results/fake_holdout_reference.json) |
 
-## Canonical source anchors
+## Source anchors
+
+### Research core
 
 | Concern | Source |
 |---|---|
 | Task / dataset semantics | `../src/tsfm_lab/tasks/` |
 | Canonical data | `../src/tsfm_lab/data/dataset.py` |
 | Protocol / visibility | `../src/tsfm_lab/protocol/` |
-| Forecast artifact codec | `../src/tsfm_lab/core/forecast_artifact.py` |
+| Forecast artifact / result | `../src/tsfm_lab/core/` |
+| Model adapters | `../src/tsfm_lab/adapters/` |
+| Metrics / evaluation | `../src/tsfm_lab/evaluation/` |
+| Electricity compiler / validation | `../src/tsfm_lab/domains/electricity/` |
+
+### Advanced reproducibility infrastructure
+
+| Concern | Source |
+|---|---|
 | Durable execution truth | `../src/tsfm_lab/runtime/` |
-| Physical execution | `../src/tsfm_lab/execution/` |
-| Evaluation truth | `../src/tsfm_lab/evaluation/` |
-| Benchmark / experiment governance | `../src/tsfm_lab/benchmark/` |
-| Electricity domain compiler / validation | `../src/tsfm_lab/domains/electricity/` — compiles to canon |
-| External benchmark translation | `../src/tsfm_lab/bridges/` — noncanonical |
-| Synthetic diagnostics | `../src/tsfm_lab/diagnostics/` — noncanonical |
-| Backend verification | `../src/tsfm_lab/verification/` — noncanonical |
+| Physical execution / isolation | `../src/tsfm_lab/execution/` |
+| Experiment governance | `../src/tsfm_lab/benchmark/` |
+
+### Optional integrations
+
+| Concern | Source |
+|---|---|
+| External benchmark translation | `../src/tsfm_lab/bridges/` |
+| Synthetic diagnostics | `../src/tsfm_lab/diagnostics/` |
+| Backend verification | `../src/tsfm_lab/verification/` |
 | Shared technical mechanisms | `../src/tsfm_lab/_internal/` |
 
 ## Historical frozen contracts
 
-The V0.8–V0.14 documents explain the boundary frozen at each stage. Design/process documents preserve what was planned and believed at that time; freeze/closure documents record the final accepted contract.
+The V0.8–V0.14 documents explain the boundary frozen at each stage. They are preserved for provenance and design history; they are not required reading before normal research work.
 
 Current status:
 
@@ -66,4 +113,4 @@ V0.14 External Benchmark Bridges     FROZEN
 V1.0  Electricity Domain Harness     NEXT — Gate 0 readiness CLOSED; V1.0-A next
 ```
 
-When current docs and an old design/process document use different status or “NEXT” labels, the current architecture/status documents and the latest freeze/closure records take precedence; the old file remains historical evidence rather than being rewritten post hoc.
+From V1.0 onward, new generic infrastructure should require a demonstrated workload problem. Prefer domain work and experiments over further abstraction.
