@@ -9,7 +9,8 @@ Start with the **current architecture** documents. Version-specific design/freez
 | Project overview + canonical vs compatibility paths | [`../README.md`](../README.md) |
 | 10-minute reviewer path | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
 | Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
-| **V1.0 electricity readiness / Gate 0 contract** | [`v1.0_electricity_readiness_review.md`](v1.0_electricity_readiness_review.md) |
+| **V1.0 electricity readiness closure / authoritative Gate 0 status** | [`v1.0_electricity_readiness_closure.md`](v1.0_electricity_readiness_closure.md) |
+| V1.0 electricity readiness design / Gate 0 contract history | [`v1.0_electricity_readiness_review.md`](v1.0_electricity_readiness_review.md) |
 | Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
 | Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
 | V0.14 external bridge freeze | [`v0.14_external_benchmark_bridges_freeze.md`](v0.14_external_benchmark_bridges_freeze.md) |
@@ -41,6 +42,7 @@ Start with the **current architecture** documents. Version-specific design/freez
 | Physical execution | `../src/tsfm_lab/execution/` |
 | Evaluation truth | `../src/tsfm_lab/evaluation/` |
 | Benchmark / experiment governance | `../src/tsfm_lab/benchmark/` |
+| Electricity domain compiler / validation | `../src/tsfm_lab/domains/electricity/` — compiles to canon |
 | External benchmark translation | `../src/tsfm_lab/bridges/` — noncanonical |
 | Synthetic diagnostics | `../src/tsfm_lab/diagnostics/` — noncanonical |
 | Backend verification | `../src/tsfm_lab/verification/` — noncanonical |
@@ -48,7 +50,7 @@ Start with the **current architecture** documents. Version-specific design/freez
 
 ## Historical frozen contracts
 
-The V0.8–V0.14 documents explain the boundary frozen at each stage. Design/process documents preserve what was planned and believed at that time; freeze documents record the final accepted contract.
+The V0.8–V0.14 documents explain the boundary frozen at each stage. Design/process documents preserve what was planned and believed at that time; freeze/closure documents record the final accepted contract.
 
 Current status:
 
@@ -61,7 +63,7 @@ V0.12 Benchmark Control Plane        FROZEN
 V0.13 Backend Runtime                FROZEN
 Compression Sprint                   FROZEN
 V0.14 External Benchmark Bridges     FROZEN
-V1.0  Electricity Domain Harness     NEXT — Gate 0 readiness review active
+V1.0  Electricity Domain Harness     NEXT — Gate 0 readiness CLOSED; V1.0-A next
 ```
 
-When current docs and an old design/process document use different status or “NEXT” labels, the current architecture/status documents and the latest freeze records take precedence; the old file remains historical evidence rather than being rewritten post hoc.
+When current docs and an old design/process document use different status or “NEXT” labels, the current architecture/status documents and the latest freeze/closure records take precedence; the old file remains historical evidence rather than being rewritten post hoc.
