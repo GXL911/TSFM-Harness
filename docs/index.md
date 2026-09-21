@@ -8,7 +8,7 @@ Start with the **research path**, not the historical version contracts. Durable 
 |---|---|
 | Run ordinary forecasting research | [`../README.md`](../README.md) — Research Path |
 | Understand model / output semantics | [`forecast_semantics.md`](forecast_semantics.md) |
-| Work on the electricity domain | [`v1.0_electricity_readiness_closure.md`](v1.0_electricity_readiness_closure.md), then `../src/tsfm_lab/domains/electricity/` |
+| Work on the electricity domain | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md), then `../src/tsfm_lab/domains/electricity/` |
 | Need crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
 | Need formal benchmark completeness / acceptance | [`developer_guide.md`](developer_guide.md) and `../src/tsfm_lab/benchmark/` |
 | Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
@@ -47,6 +47,7 @@ Use it when recovery, multi-environment execution, completeness guarantees, or p
 | Need | File |
 |---|---|
 | Project overview + lean/advanced usage split | [`../README.md`](../README.md) |
+| **V1.0-A0/A1 DE-LU scope / market calendar** | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md) |
 | Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
 | Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
 | Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
@@ -110,7 +111,7 @@ V0.12 Benchmark Control Plane        FROZEN
 V0.13 Backend Runtime                FROZEN
 Compression Sprint                   FROZEN
 V0.14 External Benchmark Bridges     FROZEN
-V1.0  Electricity Domain Harness     NEXT — Gate 0 readiness CLOSED; V1.0-A next
+V1.0  Electricity Domain Harness     IN PROGRESS — A0/A1 DE-LU market calendar
 ```
 
 From V1.0 onward, new generic infrastructure should require a demonstrated workload problem. Prefer domain work and experiments over further abstraction.

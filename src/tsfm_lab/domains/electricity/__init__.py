@@ -19,17 +19,33 @@ from tsfm_lab.domains.electricity.decision import (
     select_latest_feature_snapshots,
     snapshot_selection_fingerprint,
 )
+from tsfm_lab.domains.electricity.market import (
+    DE_LU_DAY_AHEAD_SCOPE,
+    ElectricityMarketRegime,
+    ElectricityMarketScope,
+    day_ahead_decision_for_delivery_day,
+    delivery_day_calendar,
+    market_calendar,
+    market_regime_for_delivery_day,
+)
 
 __all__ = [
+    "DE_LU_DAY_AHEAD_SCOPE",
     "ElectricityDatasetManifest",
     "ElectricityDayAheadCompilation",
     "ElectricityDayAheadDecision",
+    "ElectricityMarketRegime",
+    "ElectricityMarketScope",
     "SelectedFeatureSnapshot",
     "build_electricity_dataset",
     "compile_electricity_day_ahead_request",
+    "day_ahead_decision_for_delivery_day",
+    "delivery_day_calendar",
     "delivery_day_period_counts",
     "electricity_dataset_content_fingerprint",
     "electricity_snapshot_archive_fingerprint",
+    "market_calendar",
+    "market_regime_for_delivery_day",
     "select_latest_feature_snapshots",
     "snapshot_selection_fingerprint",
     "validate_electricity_dataset_revision",
