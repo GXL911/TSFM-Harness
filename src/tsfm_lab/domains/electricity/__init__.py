@@ -1,5 +1,10 @@
 """Electricity-market domain compiler and validation helpers."""
 
+from tsfm_lab.domains.electricity.capture import (
+    RawCaptureRecord,
+    raw_capture_record_from_dict,
+    record_raw_capture,
+)
 from tsfm_lab.domains.electricity.compile import (
     ElectricityDayAheadCompilation,
     compile_electricity_day_ahead_request,
@@ -44,6 +49,7 @@ __all__ = [
     "ElectricityMarketRegime",
     "ElectricityMarketScope",
     "ElectricitySourceAsset",
+    "RawCaptureRecord",
     "SelectedFeatureSnapshot",
     "build_electricity_dataset",
     "compile_electricity_day_ahead_request",
@@ -54,6 +60,8 @@ __all__ = [
     "electricity_snapshot_archive_fingerprint",
     "market_calendar",
     "market_regime_for_delivery_day",
+    "raw_capture_record_from_dict",
+    "record_raw_capture",
     "select_latest_feature_snapshots",
     "snapshot_selection_fingerprint",
     "source_ledger_fingerprint",

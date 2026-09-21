@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "scope_id": "de_lu_day_ahead",
+  "asset_id": "smard_de_lu_day_ahead_price",
+  "cases": [
+    {
+      "case_id": "h60_normal",
+      "delivery_day": "2024-01-15",
+      "expected_regime_id": "de_lu_sdac_h60",
+      "expected_periods": 24,
+      "purpose": "hourly normal-day parsing and alignment"
+    },
+    {
+      "case_id": "h60_dst_short",
+      "delivery_day": "2025-03-30",
+      "expected_regime_id": "de_lu_sdac_h60",
+      "expected_periods": 23,
+      "purpose": "hourly spring-DST parsing and alignment"
+    },
+    {
+      "case_id": "h60_dst_long",
+      "delivery_day": "2024-10-27",
+      "expected_regime_id": "de_lu_sdac_h60",
+      "expected_periods": 25,
+      "purpose": "hourly autumn-DST repeated-period parsing"
+    },
+    {
+      "case_id": "regime_boundary_h60",
+      "delivery_day": "2025-09-30",
+      "expected_regime_id": "de_lu_sdac_h60",
+      "expected_periods": 24,
+      "purpose": "last hourly delivery day before SDAC 15-minute transition"
+    },
+    {
+      "case_id": "regime_boundary_m15",
+      "delivery_day": "2025-10-01",
+      "expected_regime_id": "de_lu_sdac_m15",
+      "expected_periods": 96,
+      "purpose": "first 15-minute delivery day after SDAC transition"
+    },
+    {
+      "case_id": "m15_dst_long",
+      "delivery_day": "2025-10-26",
+      "expected_regime_id": "de_lu_sdac_m15",
+      "expected_periods": 100,
+      "purpose": "15-minute autumn-DST repeated-period parsing"
+    },
+    {
+      "case_id": "m15_normal",
+      "delivery_day": "2026-01-15",
+      "expected_regime_id": "de_lu_sdac_m15",
+      "expected_periods": 96,
+      "purpose": "15-minute normal-day parsing and alignment"
+    },
+    {
+      "case_id": "m15_dst_short",
+      "delivery_day": "2026-03-29",
+      "expected_regime_id": "de_lu_sdac_m15",
+      "expected_periods": 92,
+      "purpose": "15-minute spring-DST parsing and alignment"
+    }
+  ]
+}
