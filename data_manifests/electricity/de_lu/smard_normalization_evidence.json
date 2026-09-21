@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "scope_id": "de_lu_day_ahead",
+  "source_asset_id": "smard_de_lu_day_ahead_price",
+  "status": "closed",
+  "raw_artifacts": [
+    {
+      "artifact_id": "h60_history_and_dst",
+      "filename": "Day-ahead_prices_202312311700_202509301800_Quarterhour.csv",
+      "sha256": "18b91f8ba8182f1c017980d16bb27c47f32e697ed934259262b50b878774464f",
+      "byte_size": 8923411,
+      "rows": 61344,
+      "columns": 19,
+      "coverage_start_label": "Dec 31, 2023 5:00 PM",
+      "coverage_end_label": "Sep 30, 2025 6:00 PM",
+      "target_missing_rows": 0,
+      "normalization": {
+        "h60_presentation_rows": 61344,
+        "h60_native_periods": 15336,
+        "h60_four_way_equality_failures": 0,
+        "m15_native_periods": 0
+      },
+      "dst_label_vs_physical_end_mismatches": [
+        {
+          "start_label": "Mar 31, 2024 1:45 AM",
+          "source_end_label": "Mar 31, 2024 2:00 AM",
+          "physical_end_local": "2024-03-31T03:00:00+02:00"
+        },
+        {
+          "start_label": "Oct 27, 2024 2:45 AM",
+          "source_end_label": "Oct 27, 2024 3:00 AM",
+          "physical_end_local": "2024-10-27T02:00:00+01:00"
+        },
+        {
+          "start_label": "Mar 30, 2025 1:45 AM",
+          "source_end_label": "Mar 30, 2025 2:00 AM",
+          "physical_end_local": "2025-03-30T03:00:00+02:00"
+        }
+      ]
+    },
+    {
+      "artifact_id": "regime_boundary_and_m15_dst",
+      "filename": "Day-ahead_prices_202508311800_202608311800_Quarterhour.csv",
+      "sha256": "81837d03a23b0ef41ee68e7184a1bd45a7ab7ea0f4e401931d84d3e0cf165703",
+      "byte_size": 5221347,
+      "rows": 35040,
+      "columns": 19,
+      "coverage_start_label": "Aug 31, 2025 6:00 PM",
+      "coverage_end_label": "Aug 31, 2026 6:00 PM",
+      "target_missing_rows": 0,
+      "normalization": {
+        "h60_presentation_rows": 2904,
+        "h60_native_periods": 726,
+        "h60_four_way_equality_failures": 0,
+        "m15_presentation_rows": 32136,
+        "m15_native_periods": 32136
+      },
+      "dst_label_vs_physical_end_mismatches": [
+        {
+          "start_label": "Oct 26, 2025 2:45 AM",
+          "source_end_label": "Oct 26, 2025 3:00 AM",
+          "physical_end_local": "2025-10-26T02:00:00+01:00"
+        },
+        {
+          "start_label": "Mar 29, 2026 1:45 AM",
+          "source_end_label": "Mar 29, 2026 2:00 AM",
+          "physical_end_local": "2026-03-29T03:00:00+02:00"
+        }
+      ]
+    },
+    {
+      "artifact_id": "independent_h60_normal_slice",
+      "filename": "Day-ahead_prices_202412271700_202412281700_Quarterhour.csv",
+      "sha256": "e7d36ebfbd3a27fef09d54d1d21ad81de8e51e513cb869554bdeb9753cccaa88",
+      "byte_size": 15631,
+      "rows": 96,
+      "columns": 19,
+      "coverage_start_label": "Dec 27, 2024 5:00 PM",
+      "coverage_end_label": "Dec 28, 2024 5:00 PM",
+      "target_missing_rows": 0,
+      "normalization": {
+        "h60_presentation_rows": 96,
+        "h60_native_periods": 24,
+        "h60_four_way_equality_failures": 0,
+        "m15_native_periods": 0
+      }
+    },
+    {
+      "artifact_id": "recent_m15_slice",
+      "filename": "Day-ahead_prices_202609101800_202609211800_Quarterhour.csv",
+      "sha256": "5280ef6018816da8abd1996113391d7c805a03fcdb44498076a5f17211bbb5fd",
+      "byte_size": 161285,
+      "rows": 1056,
+      "columns": 19,
+      "coverage_start_label": "Sep 10, 2026 6:00 PM",
+      "coverage_end_label": "Sep 21, 2026 6:00 PM",
+      "target_missing_rows": 0,
+      "normalization": {
+        "h60_native_periods": 0,
+        "m15_presentation_rows": 1056,
+        "m15_native_periods": 1056
+      }
+    }
+  ],
+  "capture_plan_cases": [
+    {
+      "case_id": "h60_normal",
+      "delivery_day": "2024-01-15",
+      "presentation_rows": 96,
+      "canonical_periods": 24,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "h60_dst_short",
+      "delivery_day": "2025-03-30",
+      "presentation_rows": 92,
+      "canonical_periods": 23,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "h60_dst_long",
+      "delivery_day": "2024-10-27",
+      "presentation_rows": 100,
+      "canonical_periods": 25,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "regime_boundary_h60",
+      "delivery_day": "2025-09-30",
+      "presentation_rows": 96,
+      "canonical_periods": 24,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "regime_boundary_m15",
+      "delivery_day": "2025-10-01",
+      "presentation_rows": 96,
+      "canonical_periods": 96,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "m15_dst_long",
+      "delivery_day": "2025-10-26",
+      "presentation_rows": 100,
+      "canonical_periods": 100,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "m15_normal",
+      "delivery_day": "2026-01-15",
+      "presentation_rows": 96,
+      "canonical_periods": 96,
+      "status": "proven_real_raw"
+    },
+    {
+      "case_id": "m15_dst_short",
+      "delivery_day": "2026-03-29",
+      "presentation_rows": 92,
+      "canonical_periods": 92,
+      "status": "proven_real_raw"
+    }
+  ],
+  "cross_capture_reproducibility": [
+    {
+      "left_artifact_id": "h60_history_and_dst",
+      "right_artifact_id": "independent_h60_normal_slice",
+      "overlap_rows": 96,
+      "compared_columns": 19,
+      "cell_mismatches": 0
+    },
+    {
+      "left_artifact_id": "h60_history_and_dst",
+      "right_artifact_id": "regime_boundary_and_m15_dst",
+      "overlap_start_label": "Aug 31, 2025 6:00 PM",
+      "overlap_end_label": "Sep 30, 2025 6:00 PM",
+      "overlap_rows": 2880,
+      "compared_columns": 19,
+      "cell_mismatches": 0
+    }
+  ],
+  "frozen_semantics": {
+    "source_export_resolution": "PT15M presentation rows",
+    "source_timestamp_semantics": "naive Europe/Berlin wall-clock presentation labels",
+    "physical_time_authority": "A1 DE-LU market calendar",
+    "source_end_label_rule": "End date equals Start date plus PT15M in naive wall-clock label space",
+    "h60_rule": "four mapped PT15M presentation rows must be numerically identical before collapse",
+    "m15_rule": "one source presentation row maps one-to-one to one native MTU",
+    "dst_fold_rule": "repeated local labels are disambiguated only by full sequence order against the physical market calendar",
+    "ambiguous_slice_rule": "fail closed",
+    "partial_native_mtu_rule": "fail closed"
+  }
+}

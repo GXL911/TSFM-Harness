@@ -47,6 +47,10 @@ from tsfm_lab.domains.electricity.market import (
     market_calendar,
     market_regime_for_delivery_day,
 )
+from tsfm_lab.domains.electricity.smard import (
+    SmardDayAheadPriceEvidence,
+    normalize_smard_day_ahead_prices,
+)
 from tsfm_lab.domains.electricity.source import (
     ElectricitySourceAsset,
     source_ledger_fingerprint,
@@ -72,6 +76,7 @@ __all__ = [
     "RawCaptureRecord",
     "RelationToOrigin",
     "SelectedFeatureSnapshot",
+    "SmardDayAheadPriceEvidence",
     "VintageMode",
     "build_electricity_dataset",
     "compile_electricity_day_ahead_request",
@@ -85,6 +90,7 @@ __all__ = [
     "information_contracts_from_payload",
     "market_calendar",
     "market_regime_for_delivery_day",
+    "normalize_smard_day_ahead_prices",
     "raw_capture_record_from_dict",
     "record_raw_capture",
     "select_latest_feature_snapshots",
