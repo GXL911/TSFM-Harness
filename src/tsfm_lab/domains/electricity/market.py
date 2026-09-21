@@ -9,6 +9,33 @@ import pandas as pd
 from tsfm_lab.domains.electricity.decision import ElectricityDayAheadDecision
 
 
+def _parse_delivery_day(value: str | date) -> date:
+    if isinstance(value, datetime):
+        raise TypeError("delivery_day must be a date or ISO date string, not datetime.")
+    if isinstance(value, date):
+        return value
+    if not isinstance(value, str):
+        raise TypeError("delivery_day must be a date or ISO date string.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("delivery_day must be an ISO calendar date YYYY-MM-DD.") from exc
+
+
+def _parse_local_clock(value: str) -> time:
+    if not isinstance(value, str):
+        raise TypeError("decision_cutoff_local_time must be an HH:MM string.")
+    try:
+        parsed = time.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("decision_cutoff_local_time must be an HH:MM string.") from exc
+    if parsed.tzinfo is not None or parsed.second or parsed.microsecond:
+        raise ValueError(
+            "decision_cutoff_local_time must be a minute-resolution local clock time."
+        )
+    return parsed
+
+
 @dataclass(frozen=True)
 class ElectricityMarketRegime:
     """One contiguous market-time-unit regime for a bidding-zone scope."""
@@ -132,31 +159,6 @@ DE_LU_DAY_AHEAD_SCOPE = ElectricityMarketScope(
         ),
     ),
 )
-
-
-def _parse_delivery_day(value: str | date) -> date:
-    if isinstance(value, datetime):
-        raise TypeError("delivery_day must be a date or ISO date string, not datetime.")
-    if isinstance(value, date):
-        return value
-    if not isinstance(value, str):
-        raise TypeError("delivery_day must be a date or ISO date string.")
-    try:
-        return date.fromisoformat(value)
-    except ValueError as exc:
-        raise ValueError("delivery_day must be an ISO calendar date YYYY-MM-DD.") from exc
-
-
-def _parse_local_clock(value: str) -> time:
-    if not isinstance(value, str):
-        raise TypeError("decision_cutoff_local_time must be an HH:MM string.")
-    try:
-        parsed = time.fromisoformat(value)
-    except ValueError as exc:
-        raise ValueError("decision_cutoff_local_time must be an HH:MM string.") from exc
-    if parsed.tzinfo is not None or parsed.second or parsed.microsecond:
-        raise ValueError("decision_cutoff_local_time must be a minute-resolution local clock time.")
-    return parsed
 
 
 def market_regime_for_delivery_day(
