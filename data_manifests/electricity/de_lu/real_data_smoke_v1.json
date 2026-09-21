@@ -1,0 +1,221 @@
+{
+  "evidence_id": "sha256:cb8884a496d4244e944fcc8c0824dcbd6cf37e425b35b926dc243dc2948fddf1",
+  "evidence_sha256": "cb8884a496d4244e944fcc8c0824dcbd6cf37e425b35b926dc243dc2948fddf1",
+  "schema_version": 1,
+  "station": "A6_real_data_smoke",
+  "freeze_id": "sha256:01b02cc80f53530c848645e751607b6910d9b01e3e2a8c6e5abb8cfc52e473b8",
+  "freeze_sha256": "01b02cc80f53530c848645e751607b6910d9b01e3e2a8c6e5abb8cfc52e473b8",
+  "partition_revisions": {
+    "h60": "sha256:a9fb435b55a412920f3b2ce7196e17f5cda0ce9bc057ced9047d15421ac443a2",
+    "m15": "sha256:8477e81a1483e80505e4b758a92057f074e2682579b67669416bdac1278c2fde"
+  },
+  "cases": [
+    {
+      "case_id": "h60_normal",
+      "delivery_day": "2024-01-15",
+      "regime_id": "de_lu_sdac_h60",
+      "partition_id": "h60",
+      "context_length": 168,
+      "seasonal_period": 24,
+      "expected_horizon": 24
+    },
+    {
+      "case_id": "h60_dst_long",
+      "delivery_day": "2024-10-27",
+      "regime_id": "de_lu_sdac_h60",
+      "partition_id": "h60",
+      "context_length": 168,
+      "seasonal_period": 24,
+      "expected_horizon": 25
+    },
+    {
+      "case_id": "m15_normal",
+      "delivery_day": "2026-01-15",
+      "regime_id": "de_lu_sdac_m15",
+      "partition_id": "m15",
+      "context_length": 672,
+      "seasonal_period": 96,
+      "expected_horizon": 96
+    },
+    {
+      "case_id": "m15_dst_long",
+      "delivery_day": "2025-10-26",
+      "regime_id": "de_lu_sdac_m15",
+      "partition_id": "m15",
+      "context_length": 672,
+      "seasonal_period": 96,
+      "expected_horizon": 100
+    },
+    {
+      "case_id": "m15_dst_short",
+      "delivery_day": "2026-03-29",
+      "regime_id": "de_lu_sdac_m15",
+      "partition_id": "m15",
+      "context_length": 672,
+      "seasonal_period": 96,
+      "expected_horizon": 92
+    }
+  ],
+  "observations": [
+    {
+      "case_id": "h60_dst_long",
+      "model_name": "last_value",
+      "horizon": 25,
+      "task_fingerprint": "cde064bc85309ce3fce27668975b1c2e72207faba8db593bc0f6e840acf8fc3e",
+      "request_fingerprint": "80d0948446a55c49e6a5c674aefb1e615dccf6c258b0a96d66e7160b16f12005",
+      "job_id": "0733bcdaf2509982bfc19930122c7a406f55de592d09e721ca71483a2fc10764",
+      "model_route_fingerprint": "8e440403dd6efcf58350579bf119beeca487d9f2c11333c91fa90538e69afeab",
+      "forecast_artifact_sha256": "f085e9a28dc7b1a1281ebd5d4ae9d6870e31193f8e417847202892bbd21f714a",
+      "target_fingerprint": "135ec2882f6e2b7ae1751c946db184d945a5bff80248f0d8b6dbffaeb70a6501",
+      "evaluation_evidence_id": "6bf62dc6f87b10d06a4d153079351d9f91b22ed5a968245dc7a003c0f34dc390",
+      "metrics": {
+        "mae": 25.84480142822266,
+        "rmse": 32.64409366605739
+      }
+    },
+    {
+      "case_id": "h60_dst_long",
+      "model_name": "seasonal_naive",
+      "horizon": 25,
+      "task_fingerprint": "cde064bc85309ce3fce27668975b1c2e72207faba8db593bc0f6e840acf8fc3e",
+      "request_fingerprint": "80d0948446a55c49e6a5c674aefb1e615dccf6c258b0a96d66e7160b16f12005",
+      "job_id": "684dcc5e38de5d45f7e7492446cf599e011b0c8fcb6bdbadedcd64bfce6c57ab",
+      "model_route_fingerprint": "048d9d709245ad57674150539a94efa1bb8ff991d159d034e42000128da77d95",
+      "forecast_artifact_sha256": "e8f131073cefbc967f35d114b6de5fba08e2a1b12c82eb8bb47cb02c1f459763",
+      "target_fingerprint": "135ec2882f6e2b7ae1751c946db184d945a5bff80248f0d8b6dbffaeb70a6501",
+      "evaluation_evidence_id": "61b9993fdc262ed2b124e485fb91829006cf00cc128821ad98acf7d4b3f29188",
+      "metrics": {
+        "mae": 24.95479995727539,
+        "rmse": 26.664725779183136
+      }
+    },
+    {
+      "case_id": "h60_normal",
+      "model_name": "last_value",
+      "horizon": 24,
+      "task_fingerprint": "35b26600894cae188604a604c4fde63524ecac2a0950d8d4f95c003303114481",
+      "request_fingerprint": "e80c942063213626072f68013de4493f3fd132bfb678f46f2803a4bb6c28af49",
+      "job_id": "2c58a20dbce52a5632ea30546e62aaafc8b8641e170cc043328db205f283df3d",
+      "model_route_fingerprint": "8e440403dd6efcf58350579bf119beeca487d9f2c11333c91fa90538e69afeab",
+      "forecast_artifact_sha256": "ab2243cdf799b9b76d34e0b8918be926302a1e97bb546afa78bed1a22ffcf87d",
+      "target_fingerprint": "bbd1144016790dfa6643b8a810435957f0b3eced3d3d770f90251c2c0c1c171b",
+      "evaluation_evidence_id": "19b078375bc361f562f348258d88c1bd9991982cb96c26719a9c7e7eda22fdb4",
+      "metrics": {
+        "mae": 20.618331705729165,
+        "rmse": 24.457599311103817
+      }
+    },
+    {
+      "case_id": "h60_normal",
+      "model_name": "seasonal_naive",
+      "horizon": 24,
+      "task_fingerprint": "35b26600894cae188604a604c4fde63524ecac2a0950d8d4f95c003303114481",
+      "request_fingerprint": "e80c942063213626072f68013de4493f3fd132bfb678f46f2803a4bb6c28af49",
+      "job_id": "23d675b411bd525f26280e650136dd1527d1a38d20a3dce4b6bfd8edcc3a4a58",
+      "model_route_fingerprint": "048d9d709245ad57674150539a94efa1bb8ff991d159d034e42000128da77d95",
+      "forecast_artifact_sha256": "61889cafe383ab18bd34cced1fdd38681fb322b35c4fa325046c126ab2a0414b",
+      "target_fingerprint": "bbd1144016790dfa6643b8a810435957f0b3eced3d3d770f90251c2c0c1c171b",
+      "evaluation_evidence_id": "317881f36dda02cbd5450b226b91afd0d19446d9bba6ed254b0fa30509f5e262",
+      "metrics": {
+        "mae": 10.725833485921223,
+        "rmse": 12.701525417611021
+      }
+    },
+    {
+      "case_id": "m15_dst_long",
+      "model_name": "last_value",
+      "horizon": 100,
+      "task_fingerprint": "1a163404e3b7cfd303f89db80ee95a2ab4e5cd0f03cd5485aa7cf13a983dc6f6",
+      "request_fingerprint": "90293b90b2b7aea96cebfea55562a099ad1e2fbfd98b9604b47db84050ed0f18",
+      "job_id": "c64d5a38248b9047179f9dc95602f79f49d09e9949c59a2cfa98ee81a9ebc017",
+      "model_route_fingerprint": "8e440403dd6efcf58350579bf119beeca487d9f2c11333c91fa90538e69afeab",
+      "forecast_artifact_sha256": "e3daa68b7b64817711d9c32b2c4f9d43c8cde3456af8187dec8fc4f476d009b9",
+      "target_fingerprint": "83b2eeb497503b26b7fa03c58bbbacd9705bf5ebf5e362bb7bc136dd7ba76573",
+      "evaluation_evidence_id": "43507ac912e2be2f853b33f844703d2632211c6d5d5df191948d99d5e38bcdac",
+      "metrics": {
+        "mae": 7.578499979400635,
+        "rmse": 13.066516719071572
+      }
+    },
+    {
+      "case_id": "m15_dst_long",
+      "model_name": "seasonal_naive",
+      "horizon": 100,
+      "task_fingerprint": "1a163404e3b7cfd303f89db80ee95a2ab4e5cd0f03cd5485aa7cf13a983dc6f6",
+      "request_fingerprint": "90293b90b2b7aea96cebfea55562a099ad1e2fbfd98b9604b47db84050ed0f18",
+      "job_id": "c81a28fed9547ca5dd71473cb98d2520cef691bd1391c2239dbdf769eeb926b1",
+      "model_route_fingerprint": "c1e83cfa5deca0beb63ad9d83d5ca535a71e88e3da540ce67a08c9d6e59a2177",
+      "forecast_artifact_sha256": "bdad92ede445eb67056784e9051c8c642d6066af533574e5026191c60a45b103",
+      "target_fingerprint": "83b2eeb497503b26b7fa03c58bbbacd9705bf5ebf5e362bb7bc136dd7ba76573",
+      "evaluation_evidence_id": "0bb8c6173190a63a3e3a4b1efe1de5875135a593d6dcbfdbfae4bb4f926c5a11",
+      "metrics": {
+        "mae": 6.476700052926689,
+        "rmse": 10.07842448566098
+      }
+    },
+    {
+      "case_id": "m15_dst_short",
+      "model_name": "last_value",
+      "horizon": 92,
+      "task_fingerprint": "d46e9ce9148af59a489b5fc659876f7e8abc2a13e42f48bb020db98c713494a9",
+      "request_fingerprint": "3e04b1362d922b2ae98137bc4f521bfde69865f70e61b337413e5123f45a6cee",
+      "job_id": "890131dc2647fe6e4cc6c84f7b5dc9a7474cd29989ed16f30ba3ea7252807b42",
+      "model_route_fingerprint": "8e440403dd6efcf58350579bf119beeca487d9f2c11333c91fa90538e69afeab",
+      "forecast_artifact_sha256": "580e0805a65324aa19d9b2caf16ebb10eae704036a55ba4d7f16e3cc151c5409",
+      "target_fingerprint": "3a8f573696ee146e5e9b16ef16958ea0ae76ce664ca4827cc3a1397ae9e00b63",
+      "evaluation_evidence_id": "34422a8acd8bca2d1ed548de362e0b12be23fea6431611de7e10ee9cff524758",
+      "metrics": {
+        "mae": 43.043694623864205,
+        "rmse": 60.78301656367235
+      }
+    },
+    {
+      "case_id": "m15_dst_short",
+      "model_name": "seasonal_naive",
+      "horizon": 92,
+      "task_fingerprint": "d46e9ce9148af59a489b5fc659876f7e8abc2a13e42f48bb020db98c713494a9",
+      "request_fingerprint": "3e04b1362d922b2ae98137bc4f521bfde69865f70e61b337413e5123f45a6cee",
+      "job_id": "2acb79561091a44a7f67a3c884c75c754a084c734b365b9e2806b59494e48a01",
+      "model_route_fingerprint": "c1e83cfa5deca0beb63ad9d83d5ca535a71e88e3da540ce67a08c9d6e59a2177",
+      "forecast_artifact_sha256": "65b03c881cf7e16d1db1420ea82de65a3c77222762712dca0d3f9adfcfcc974c",
+      "target_fingerprint": "3a8f573696ee146e5e9b16ef16958ea0ae76ce664ca4827cc3a1397ae9e00b63",
+      "evaluation_evidence_id": "50d17e4370b09b824b8a2dfea5bedda7f9357c26080fc326cb2d31ecd4c896ee",
+      "metrics": {
+        "mae": 32.08119585037231,
+        "rmse": 40.67235519274725
+      }
+    },
+    {
+      "case_id": "m15_normal",
+      "model_name": "last_value",
+      "horizon": 96,
+      "task_fingerprint": "e6a06b129d59f2638b9f02b2f1428935c78edb309db8fcd47ff0982281f67060",
+      "request_fingerprint": "3c1b561a83d897410e313a529ceb18741832a19504add5d89ab817d14f0c403e",
+      "job_id": "11c13e2a5e1cc2e2e7f456902fc54e170ef9cbdfe2cd6902dd7b8b10a15c6d5e",
+      "model_route_fingerprint": "8e440403dd6efcf58350579bf119beeca487d9f2c11333c91fa90538e69afeab",
+      "forecast_artifact_sha256": "c56d5a2c3744323268df890851ba5d8d852139aafb81ea10445d5a449db1a8d3",
+      "target_fingerprint": "318bcb796bd72cb61a53acf5f917f6e345766541e2bece1904ac3c0a4739bc5b",
+      "evaluation_evidence_id": "5b5daf59c442d2ec787a7cc9104189287cf345bf31954053e0f1598f53ba7fda",
+      "metrics": {
+        "mae": 14.060625000000002,
+        "rmse": 20.147139116592545
+      }
+    },
+    {
+      "case_id": "m15_normal",
+      "model_name": "seasonal_naive",
+      "horizon": 96,
+      "task_fingerprint": "e6a06b129d59f2638b9f02b2f1428935c78edb309db8fcd47ff0982281f67060",
+      "request_fingerprint": "3c1b561a83d897410e313a529ceb18741832a19504add5d89ab817d14f0c403e",
+      "job_id": "3f64177ff8a73aad2141ac2b4bcee741f05771b183c07f3e85e9eee9e38660a0",
+      "model_route_fingerprint": "c1e83cfa5deca0beb63ad9d83d5ca535a71e88e3da540ce67a08c9d6e59a2177",
+      "forecast_artifact_sha256": "735d90f3e9ae03193ae40195e0789c6f8fcf46bbccdef1941fda5228cd588f9b",
+      "target_fingerprint": "318bcb796bd72cb61a53acf5f917f6e345766541e2bece1904ac3c0a4739bc5b",
+      "evaluation_evidence_id": "7c2d164c10344ab0b21ff5ee279e60db97bfa5644ad3a87048d33d73d38725d5",
+      "metrics": {
+        "mae": 19.781458508173625,
+        "rmse": 27.881836936107224
+      }
+    }
+  ]
+}

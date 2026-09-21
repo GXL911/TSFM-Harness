@@ -35,5 +35,8 @@ jobs:
       - name: Validate accepted runtime evidence
         run: python scripts/validate_evidence.py
 
+      - name: Validate electricity research-data evidence
+        run: python scripts/validate_electricity_evidence.py
+
       - name: Run lint
         run: ruff check .
