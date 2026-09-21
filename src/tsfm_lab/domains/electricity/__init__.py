@@ -28,6 +28,13 @@ from tsfm_lab.domains.electricity.market import (
     market_calendar,
     market_regime_for_delivery_day,
 )
+from tsfm_lab.domains.electricity.source import (
+    ElectricitySourceAsset,
+    source_ledger_fingerprint,
+    source_ledger_from_payload,
+    source_ledger_payload,
+    validate_source_ledger,
+)
 
 __all__ = [
     "DE_LU_DAY_AHEAD_SCOPE",
@@ -36,6 +43,7 @@ __all__ = [
     "ElectricityDayAheadDecision",
     "ElectricityMarketRegime",
     "ElectricityMarketScope",
+    "ElectricitySourceAsset",
     "SelectedFeatureSnapshot",
     "build_electricity_dataset",
     "compile_electricity_day_ahead_request",
@@ -48,6 +56,10 @@ __all__ = [
     "market_regime_for_delivery_day",
     "select_latest_feature_snapshots",
     "snapshot_selection_fingerprint",
+    "source_ledger_fingerprint",
+    "source_ledger_from_payload",
+    "source_ledger_payload",
     "validate_electricity_dataset_revision",
     "validate_electricity_time_grid",
+    "validate_source_ledger",
 ]

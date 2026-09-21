@@ -8,7 +8,7 @@ Start with the **research path**, not the historical version contracts. Durable 
 |---|---|
 | Run ordinary forecasting research | [`../README.md`](../README.md) — Research Path |
 | Understand model / output semantics | [`forecast_semantics.md`](forecast_semantics.md) |
-| Work on the electricity domain | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md), then `../src/tsfm_lab/domains/electricity/` |
+| Work on the electricity domain | [`v1.0_a_source_acquisition.md`](v1.0_a_source_acquisition.md), then [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md) |
 | Need crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
 | Need formal benchmark completeness / acceptance | [`developer_guide.md`](developer_guide.md) and `../src/tsfm_lab/benchmark/` |
 | Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
@@ -47,7 +47,8 @@ Use it when recovery, multi-environment execution, completeness guarantees, or p
 | Need | File |
 |---|---|
 | Project overview + lean/advanced usage split | [`../README.md`](../README.md) |
-| **V1.0-A0/A1 DE-LU scope / market calendar** | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md) |
+| **V1.0-A2 DE-LU source acquisition contract** | [`v1.0_a_source_acquisition.md`](v1.0_a_source_acquisition.md) |
+| V1.0-A0/A1 DE-LU scope / market calendar | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md) |
 | Current architecture / version composition | [`runtime_architecture.md`](runtime_architecture.md) |
 | Maintainer workflow and change rules | [`developer_guide.md`](developer_guide.md) |
 | Machine-readable truth ownership | [`architecture_truth_registry.json`](architecture_truth_registry.json) |
@@ -78,6 +79,7 @@ Use it when recovery, multi-environment execution, completeness guarantees, or p
 | Model adapters | `../src/tsfm_lab/adapters/` |
 | Metrics / evaluation | `../src/tsfm_lab/evaluation/` |
 | Electricity compiler / validation | `../src/tsfm_lab/domains/electricity/` |
+| DE-LU source ledger | `../data_manifests/electricity/de_lu/sources.json` |
 
 ### Advanced reproducibility infrastructure
 
@@ -111,7 +113,9 @@ V0.12 Benchmark Control Plane        FROZEN
 V0.13 Backend Runtime                FROZEN
 Compression Sprint                   FROZEN
 V0.14 External Benchmark Bridges     FROZEN
-V1.0  Electricity Domain Harness     IN PROGRESS — A0/A1 DE-LU market calendar
+V1.0  Electricity Domain Harness     IN PROGRESS
+      A0/A1 DE-LU market calendar    CLOSED / GREEN
+      A2 source acquisition contract IN PROGRESS
 ```
 
 From V1.0 onward, new generic infrastructure should require a demonstrated workload problem. Prefer domain work and experiments over further abstraction.
