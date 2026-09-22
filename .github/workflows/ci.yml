@@ -1,16 +1,31 @@
 name: CI
 
+# Cost policy: feature-branch pushes do not run hosted CI.
+# PRs run the full Python compatibility matrix; main gets one Python 3.11 safety gate.
 on:
-  push:
   pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   core-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ${{ fromJSON(github.event_name == 'push' && '["3.11"]' || '["3.10","3.11","3.12"]') }}
 
     steps:
       - name: Check out repository
@@ -20,6 +35,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
 
       - name: Install core and dev dependencies
         run: |
@@ -30,10 +46,13 @@ jobs:
         run: pytest -q
 
       - name: Validate synthetic reference artifacts
+        if: matrix.python-version == '3.11'
         run: python scripts/validate_reference_results.py
 
       - name: Validate accepted runtime evidence
+        if: matrix.python-version == '3.11'
         run: python scripts/validate_evidence.py
 
       - name: Run lint
+        if: matrix.python-version == '3.11'
         run: ruff check .
