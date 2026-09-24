@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
+from tsfm_lab.adapters.capabilities import AdapterCapabilities, CapabilitySupport
 from tsfm_lab.benchmark import (
     AcceptancePolicy,
     BenchmarkCaseSpec,
@@ -188,6 +189,17 @@ def _compile_case(case_name: str, *, safe_snapshots: bool = True):
 
 class _ElectricityRequestAwareDiagnostic(BaseZeroShotForecaster):
     model_name = "electricity_request_diagnostic"
+    declared_capabilities = AdapterCapabilities(
+        request_native=True,
+        multiple_targets=CapabilitySupport.UNSUPPORTED,
+        past_covariates=CapabilitySupport.SUPPORTED,
+        future_covariates=CapabilitySupport.SUPPORTED,
+        static_features=CapabilitySupport.SUPPORTED,
+        history_availability_mask=CapabilitySupport.SUPPORTED,
+        joint_multi_series=CapabilitySupport.UNSUPPORTED,
+        point_only=CapabilitySupport.SUPPORTED,
+        quantile_forecast=CapabilitySupport.UNSUPPORTED,
+    )
 
     def forecast(self, X, quantiles, pred_len):
         raise AssertionError("Gate 0G must use forecast_request(), not the legacy matrix seam.")

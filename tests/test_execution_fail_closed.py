@@ -5,6 +5,7 @@ import json
 import pandas as pd
 import pytest
 
+from tsfm_lab.adapters.capabilities import AdapterCapabilityError
 from tsfm_lab.execution import (
     ExecutionBackendError,
     ExecutionContext,
@@ -77,15 +78,20 @@ def _simple_job(
     )
 
 
-def test_legacy_adapter_projection_rejects_covariate_semantics():
+def test_adapter_capability_preflight_rejects_covariate_semantics():
     job = ForecastJob(
         run_id="run-covariate",
         request=_request_with_past_covariate(),
         model_route=ModelRoute.from_dict("last_value"),
     )
 
-    with pytest.raises(ExecutionBackendError, match="cannot discard past covariates"):
+    with pytest.raises(
+        ExecutionBackendError,
+        match="past covariates are unsupported",
+    ) as exc_info:
         InProcessProvider().execute(job, ExecutionContext(attempt=1))
+
+    assert isinstance(exc_info.value.__cause__, AdapterCapabilityError)
 
 
 def test_subprocess_unknown_backend_fails_explicitly():
