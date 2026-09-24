@@ -7,9 +7,15 @@ from typing import Any
 
 from tsfm_lab.data.dataset import ForecastDataset
 from tsfm_lab.evaluation.plan import EvaluationPlan
+from tsfm_lab.protocol.contracts import (
+    ForecastOriginProtocol,
+    forecast_protocol_fingerprint,
+    forecast_protocol_payload,
+    require_forecast_origin_protocol,
+)
+from tsfm_lab.protocol.plan import materialize_request_plan
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.protocol.rolling import RollingOriginProtocol
-from tsfm_lab.protocol.runtime import iter_requests
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute, RuntimePolicy
 from tsfm_lab.tasks.spec import ForecastTaskSpec
@@ -59,29 +65,33 @@ def _cell_identity_payload(
 
 
 def rolling_origin_protocol_payload(protocol: RollingOriginProtocol) -> dict[str, Any]:
-    """Return the canonical V0.9 rolling-origin protocol identity payload."""
+    """Compatibility helper for the frozen V0.9 rolling-origin identity."""
 
     if not isinstance(protocol, RollingOriginProtocol):
         raise TypeError("protocol must be a RollingOriginProtocol.")
-    return {
-        "kind": "rolling_origin",
-        "stride": protocol.stride,
-        "first_target_start_index": protocol.first_target_start_index,
-        "num_origins": protocol.num_origins,
-    }
+    return forecast_protocol_payload(protocol)
 
 
 def rolling_origin_protocol_fingerprint(protocol: RollingOriginProtocol) -> str:
-    return _fingerprint(rolling_origin_protocol_payload(protocol))
+    """Compatibility helper for callers that still name the rolling protocol."""
+
+    if not isinstance(protocol, RollingOriginProtocol):
+        raise TypeError("protocol must be a RollingOriginProtocol.")
+    return forecast_protocol_fingerprint(protocol)
 
 
 @dataclass(frozen=True)
 class BenchmarkCaseSpec:
-    """One model-independent forecasting case with fixed protocol/evaluation semantics."""
+    """One model-independent forecasting case with fixed task/evaluation semantics.
+
+    The protocol is structural rather than rolling-origin-specific. Any protocol
+    that exposes canonical identity and deterministic origin enumeration can
+    participate without teaching the benchmark layer domain-specific semantics.
+    """
 
     case_id: str
     task: ForecastTaskSpec
-    protocol: RollingOriginProtocol
+    protocol: ForecastOriginProtocol
     evaluation_plan: EvaluationPlan
     required_metric_spec_fingerprints: tuple[str, ...] | None = None
     optional_metric_spec_fingerprints: tuple[str, ...] = ()
@@ -93,8 +103,7 @@ class BenchmarkCaseSpec:
         object.__setattr__(self, "case_id", self.case_id.strip())
         if not isinstance(self.task, ForecastTaskSpec):
             raise TypeError("task must be a ForecastTaskSpec.")
-        if not isinstance(self.protocol, RollingOriginProtocol):
-            raise TypeError("protocol must be a RollingOriginProtocol.")
+        require_forecast_origin_protocol(self.protocol)
         if not isinstance(self.evaluation_plan, EvaluationPlan):
             raise TypeError("evaluation_plan must be an EvaluationPlan.")
 
@@ -135,7 +144,7 @@ class BenchmarkCaseSpec:
 
     @property
     def protocol_fingerprint(self) -> str:
-        return rolling_origin_protocol_fingerprint(self.protocol)
+        return forecast_protocol_fingerprint(self.protocol)
 
     @property
     def evaluation_plan_fingerprint(self) -> str:
@@ -145,7 +154,7 @@ class BenchmarkCaseSpec:
         return {
             "task": self.task.to_dict(),
             "task_fingerprint": self.task.fingerprint(),
-            "protocol": rolling_origin_protocol_payload(self.protocol),
+            "protocol": forecast_protocol_payload(self.protocol),
             "protocol_fingerprint": self.protocol_fingerprint,
             "evaluation_plan": self.evaluation_plan.identity_payload(),
             "evaluation_plan_fingerprint": self.evaluation_plan_fingerprint,
@@ -469,10 +478,10 @@ def materialize_experiment_plan(
         dataset = datasets_by_case_id[case.case_id]
         if not isinstance(dataset, ForecastDataset):
             raise TypeError("datasets_by_case_id values must be ForecastDataset objects.")
-        requests = tuple(iter_requests(dataset, case.task, case.protocol))
-        if not requests:
-            raise ValueError(f"benchmark case {case.case_id!r} materialized no requests.")
-        for request in requests:
+        request_plan = materialize_request_plan(dataset, case.task, case.protocol)
+        if request_plan.protocol_fingerprint != case.protocol_fingerprint:
+            raise RuntimeError("materialized request plan protocol identity mismatch.")
+        for request in request_plan.requests:
             for sut in experiment.suts:
                 job = ForecastJob(
                     run_id="v0.12-plan",

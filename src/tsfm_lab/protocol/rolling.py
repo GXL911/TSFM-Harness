@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from tsfm_lab.tasks.origin import ForecastOrigin
 from tsfm_lab.tasks.spec import ForecastTaskSpec
@@ -38,6 +39,16 @@ class RollingOriginProtocol:
         """Return a protocol that evaluates only the latest feasible origin."""
 
         return cls(num_origins=1)
+
+    def identity_payload(self) -> dict[str, Any]:
+        """Return generic protocol identity without benchmark-layer ownership."""
+
+        return {
+            "kind": "rolling_origin",
+            "stride": self.stride,
+            "first_target_start_index": self.first_target_start_index,
+            "num_origins": self.num_origins,
+        }
 
     def enumerate_origins(
         self,
