@@ -22,13 +22,14 @@ class ForecastRequestPlan:
 
     A request plan is deliberately model-independent. It freezes the denominator
     seen by later benchmark layers without requiring those layers to know how a
-    protocol produced the requests. The requests may later come from rolling
-    origins, a market calendar, a business calendar, or another domain frontend.
+    protocol or domain compiler produced the requests. Requests may come from
+    rolling origins, a market calendar, a business calendar, or another domain
+    frontend.
 
-    This first closure stage materializes one fixed ``ForecastTaskSpec`` at a
-    time. The container itself does not require all requests to share one task
-    fingerprint, leaving room for domain compilers with per-origin task identity
-    in a later station.
+    The container intentionally permits requests with different task fingerprints
+    and horizons. Ordinary ``materialize_request_plan`` calls still compile one
+    fixed ``ForecastTaskSpec`` at a time, while plan-native benchmark cases may bind
+    already-compiled mixed-task request sets produced by domain frontends.
     """
 
     protocol_payload_json: str
