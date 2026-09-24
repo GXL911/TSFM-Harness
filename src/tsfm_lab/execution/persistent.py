@@ -359,6 +359,12 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
                 )
             time.sleep(self.poll_interval_seconds)
 
+        if deadline is not None and time.monotonic() >= deadline:
+            self._stop_worker(graceful=False)
+            raise ExecutionTimeoutError(
+                f"persistent subprocess execution exceeded timeout={context.timeout_seconds}s."
+            )
+
         status = _read_json_object(status_path, label="persistent worker status")
         if status.get("command_id") != command_id:
             self._stop_worker(graceful=False)
