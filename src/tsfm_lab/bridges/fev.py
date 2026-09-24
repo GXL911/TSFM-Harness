@@ -202,11 +202,6 @@ def bridge_fev_task(raw: Mapping[str, Any]) -> BridgedBenchmarkCase:
 
     quantile_raw = raw.get("quantile_levels")
     quantiles = () if quantile_raw is None else tuple(float(value) for value in quantile_raw)
-    if not quantiles:
-        raise BridgeCompatibilityError(
-            "FEV point-only tasks cannot be represented exactly because the current "
-            "ForecastTaskSpec/ForecastRequest contract requires non-empty quantiles."
-        )
     if tuple(sorted(set(quantiles))) != quantiles or any(
         not 0.0 < value < 1.0 for value in quantiles
     ):

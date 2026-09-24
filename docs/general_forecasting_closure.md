@@ -1,98 +1,68 @@
 # General Forecasting Closure
 
-Status: **G0/G1/G2 SOURCE-MATERIALIZED; VALIDATION PENDING**
+Status: **G0/G1/G2 CLOSED; G3 SOURCE-MATERIALIZED, VALIDATION PENDING**
 
-This program exists to prove that the repository's canonical forecasting semantics are not an electricity-specific abstraction with generic names. The electricity day-ahead work remains the first deep domain frontend, while the forecasting core must survive representative non-domain-specific tasks, protocol implementations, and adapter capability checks.
+This program proves that the repository's canonical forecasting semantics are not an electricity-specific abstraction with generic names. The electricity day-ahead work remains the first deep domain frontend, while the forecasting core must survive representative generic tasks, alternative protocol implementations, adapter capability admission, and external benchmark translation.
 
-The repository-wide rule remains:
+The repository-wide rule is:
 
 > Claim <= committed source <= reproducible evidence <= validated closure.
 
-Hosted GitHub Actions quota is currently exhausted, and the available execution container cannot reach GitHub to clone the branch. These stations therefore must not be described as closed until their tests execute in an available checkout/environment.
+## Closed baseline: G0-G2
 
-## Scope
+G0-G2 were validated in a clean local checkout of commit `2a562e57d37f42d169a15a754aaed811c9e8d298` after hosted GitHub Actions quota became unavailable.
 
-The current source-materialized program addresses:
+Closure evidence:
 
-1. Can protocol runtime operate without a concrete `RollingOriginProtocol` type dependency?
-2. Can benchmark case identity and expected-matrix construction accept a non-rolling protocol implementation?
-3. Is there a model-independent request-plan seam between protocol/domain compilation and benchmark expansion?
-4. Can the generic semantic core represent the Core-8 forecasting settings without electricity-specific concepts?
-5. Can current adapter routes declare, preflight, and fail closed on the subset of `ForecastRequest` semantics they actually consume?
+```text
+git status --short       -> clean
+ruff check .             -> All checks passed!
+git diff --check         -> clean
+pytest full suite        -> 382 passed
+reference validator      -> Synthetic diagnostic artifacts are valid.
+electricity evidence     -> A5 valid; A6 valid
+```
 
-It deliberately does **not** add anomaly detection, classification, imputation, causal inference, reinforcement learning, continuous-time event modeling, or a universal time-series task abstraction.
+`validate_evidence.py` reports that no accepted real-backend verification manifests are committed. That is an independent backend-evidence limitation and does not upgrade or downgrade the semantic/architectural G0-G2 closure.
 
-## G0 — Core-8 semantic probes
+### G0 — Core-8 semantic representability
 
-`tests/test_general_forecasting_core.py` defines eight representative contract probes:
+`tests/test_general_forecasting_core.py` probes eight representative settings:
 
 | Probe | Setting | Required semantic surface |
 | --- | --- | --- |
 | P1 | univariate point-only | empty quantile contract, fixed horizon |
 | P2 | univariate probabilistic | requested quantile levels |
-| P3 | multivariate target | stable multi-target feature identity |
+| P3 | multivariate target | stable multi-target identity |
 | P4 | panel / multi-series | explicit `series_key` identity |
-| P5 | observed past covariate | publication-lag masking |
+| P5 | observed past covariate | publication-lag availability mask |
 | P6 | known-future covariate | horizon-aligned future-known payload |
 | P7 | static feature | per-series static payload |
-| P8 | rich mixed request | target + observed + known-future + static, with evaluation truth excluded from the request |
+| P8 | rich mixed request | target + observed + future-known + static without future-target leakage |
 
-These probes test the semantic core through `DatasetSpec -> ForecastDataset -> ForecastTaskSpec -> ForecastWindow -> ForecastRequest`. They do not claim that every existing model adapter can consume every rich request.
+These probes establish **core representability**, not universal adapter support.
 
-That distinction is intentional:
+### G1 — Protocol and request-plan seam
 
-`core representability != adapter capability`.
+`ForecastOriginProtocol` is structural rather than tied to `RollingOriginProtocol`. A synthetic non-rolling implementation can enumerate canonical origins and participate in benchmark planning without teaching generic runtime code domain-specific semantics.
 
-## G1 — protocol seam
-
-### Before
-
-The generic runtime and benchmark control plane named `RollingOriginProtocol` directly in their type contracts. That made rolling origin both an implementation and an architectural type truth.
-
-### After
-
-`protocol.contracts.ForecastOriginProtocol` is a structural contract requiring only:
-
-- deterministic `identity_payload()`;
-- deterministic `enumerate_origins(task, total_length=...)`.
-
-`RollingOriginProtocol` now supplies its identity through that generic seam.
-
-The generic runtime accepts `ForecastOriginProtocol`, not a rolling-specific class.
-
-A synthetic `ExplicitOriginProtocol` in `tests/test_general_forecasting_protocol.py` proves the intended direction: a non-rolling protocol can materialize canonical requests and participate in benchmark expected-matrix construction without modifying `tasks/`, `ForecastRequest`, `ForecastResult`, runtime job identity, or evaluation contracts.
-
-## ForecastRequestPlan
-
-`protocol.plan.ForecastRequestPlan` is the pre-execution denominator seam.
-
-Conceptually:
+`ForecastRequestPlan` is the model-independent denominator seam:
 
 ```text
 Protocol / Domain Compiler
-        |
-        v
+        ->
 ForecastRequestPlan
-        |
-        v
+        ->
 Benchmark x Systems Under Test x Repetitions
 ```
 
-The plan contains:
+The plan can also contain already-compiled canonical requests. This is the extension seam for domain protocols whose physical request geometry does not fit one ordinary rolling-origin task.
 
-- canonical protocol provenance;
-- the complete canonical `ForecastRequest` set;
-- a protocol fingerprint independent of any model route.
+The current `BenchmarkCaseSpec` still owns one task plus one protocol. Direct mixed-task request-plan admission into benchmark cases remains open for G4 rather than being invented speculatively.
 
-`materialize_request_plan(dataset, task, protocol)` is the fixed-task generic constructor used by the current benchmark path.
+### G2 — Adapter capability admission
 
-`ForecastRequestPlan.from_requests(...)` intentionally also accepts already-compiled requests. This is the extension seam for future domain protocols whose request geometry cannot be expressed as one ordinary rolling-origin enumeration.
-
-The container does not require all requests to share one task fingerprint. The current `BenchmarkCaseSpec` still binds one `ForecastTaskSpec`, so mixed-task request-plan benchmark admission is **not yet claimed**.
-
-## G2 — Adapter Capability Closure
-
-G2 introduces one canonical machine-checkable distinction:
+G2 makes one distinction machine-checkable:
 
 ```text
 ForecastRequest can represent X
@@ -100,130 +70,135 @@ ForecastRequest can represent X
 current adapter route can consume X
 ```
 
-`tsfm_lab.adapters.capabilities.AdapterCapabilities` now records the current route's support status for:
-
-- multiple target columns;
-- past covariates;
-- known-future covariates;
-- static features;
-- history availability masks;
-- joint multi-series input;
-- point-only requests;
-- quantile forecasts / fixed quantile grids;
-- regular-frequency configuration requirements.
-
-Support is tri-state:
+`AdapterCapabilities` is tri-state:
 
 - `supported`;
 - `unsupported`;
 - `unverified`.
 
-`unverified` fails closed. It exists specifically so an upstream family capability or a plausible code path cannot be promoted into a harness claim without route evidence.
+`unverified` fails closed. Family documentation or a plausible upstream API is not sufficient to claim route support.
 
-### Current-source audit result
-
-Every currently registered route still inherits the legacy target-only `forecast_request()` projection. Therefore none of the current eight routes claims past covariates, future covariates, static features, or unavailable-history masks, even if a broader upstream model family may support them.
-
-All current routes admit multiple target columns through `X[L,F]`, but this does **not** mean the same multivariate semantics:
-
-- classical baselines: rule-independent per target;
-- Chronos2 AutoGluon / TimesFM / Moirai2: shared-model feature-as-item independent series;
-- Chronos2 Direct / Toto2: learned-joint target matrix.
-
-Panel datasets remain supported at the protocol/core level by emitting one request per `series_key`; no current adapter claims joint multi-series/global input in one call.
-
-### Preflight position
-
-Execution now performs capability preflight after adapter construction but **before** `load()` / checkpoint work:
+Execution order is:
 
 ```text
 instantiate route
--> validate ForecastRequest capabilities
+-> capability preflight
 -> load/cache backend
 -> forecast_request
--> finalize ForecastResult
+-> ForecastResult
 ```
 
-This prevents a semantically illegal request from importing/downloading/loading a heavyweight model before failing.
+Therefore semantically illegal requests fail before heavyweight backend loading.
 
-### Frequency closure
+Current source audit also preserves these distinctions:
 
-Chronos2 AutoGluon and Moirai2 currently obtain regular frequency from adapter constructor configuration (`freq`), not automatically from `ForecastRequest.frequency`.
+```text
+multiple target columns != learned joint multivariate semantics
+panel orchestration       != joint/global multi-series model input
+capability support        != real package/checkpoint availability
+```
 
-G2 therefore requires:
+Point-only support is route-specific rather than inferred from model family reputation.
 
-1. adapter `freq` is explicitly configured;
-2. configured frequency and request frequency are equivalent when both exist.
+During full-suite closure, regression testing also exposed and fixed a persistent-worker hard-timeout race: a warm worker that created its completion status after the deadline could previously skip the wait-loop deadline check. The provider now checks the deadline again before accepting the completed status artifact.
 
-This closes a previously silent surface where a `15min` request could otherwise be executed using an hourly adapter configuration.
+## G3 — External Benchmark Semantic Closure
 
-### Point-only closure
+G3 treats FEV and GIFT-Eval as abstraction stress tests. It does not attempt to make the canonical core imitate every external benchmark detail.
 
-The current route evidence is intentionally asymmetric:
+The analysis stack is:
 
-- baselines: supported;
-- TimesFM: supported by current converter/source path;
-- Moirai2: supported by current converter/source path;
-- Chronos2 AutoGluon: unverified;
-- Chronos2 Direct: unverified;
-- Toto2: unsupported by the current converter implementation.
+```text
+Core Representability
+        ->
+Protocol Representability
+        ->
+Adapter Capability
+        ->
+Metric Semantics
+        ->
+External Benchmark Bridge
+```
 
-This status is encoded in tests rather than inferred from model-family documentation.
+Every audited semantic limitation is classified by its first proven root cause:
 
-The reviewer-facing matrix is `docs/model_capability_matrix.md`.
+| Code | Kind |
+| --- | --- |
+| R1 | core representability gap |
+| R2 | protocol representability gap |
+| R3 | metric / reduction semantic mismatch |
+| R4 | bridge implementation / data / control-plane debt |
+| R5 | external ambiguity / underdetermined semantics |
+
+The machine-readable registry is `src/tsfm_lab/bridges/semantic_audit.py`. Each entry contains a pinned external `repo@revision:path` evidence reference.
+
+The reviewer-facing derivation is `docs/external_benchmark_semantic_closure.md`.
+
+### G3 source-pinned findings
+
+FEV is audited against `autogluon/fev@81cf1255bb0c88dc039ae9bca23f73db6d9dfa61`.
+
+GIFT-Eval is audited against `SalesforceAIResearch/gift-eval@4d5ab3fa0fe7451bbf59bb1ff6dd76e6e414d64a`; that revision declares `gluonts~=0.15.1`, so metric semantics are checked against `awslabs/gluonts@v0.15.1`.
+
+Current findings:
+
+- FEV point-only rejection was stale bridge debt: **R4 RESOLVED**.
+- FEV context-range / timestamp-offset / relative-cutoff geometry: **R2 OPEN**.
+- FEV multivariate RMSE, MASE edge handling, and WQL reduction: **R3 OPEN**.
+- FEV `generate_univariate_targets_from`: **R4 OPEN** because the transformed canonical result is representable but the definition-only bridge does not perform the dataset rewrite.
+- FEV final arithmetic mean across evaluation-window scores: **R4 OPEN** because the aggregation layer can express macro aggregation but the bridged case does not bind that external aggregation requirement.
+- GIFT point metrics distinguish forecast source (`mean` versus `q=0.5`): **R3 OPEN**.
+- GIFT standard-grid WQL has an aligned global sufficient-statistics formula on positive request-level denominators, but request-local zero-denominator behavior differs: **R3 OPEN edge state**.
+- GIFT multivariate target and past-dynamic arrays have deterministic positional axes, so the missing canonical-column materialization is **R4 OPEN**, not R5.
+- A non-standard WQL quantile grid is representable mathematically but outside the currently audited official GIFT profile; the separate-profile translation is **R4 OPEN**.
+
+No **R1 OPEN** core representability gap and no **R5 OPEN** external ambiguity have been proven in the currently audited FEV/GIFT surfaces. That is an audit result, not a claim that future external benchmarks cannot expose either class.
+
+### FEV point-only correction
+
+The old bridge rejected empty quantiles because it claimed `ForecastTaskSpec/ForecastRequest` required non-empty quantiles. G0 already disproved that claim, and current FEV source explicitly permits `quantile_levels=[]` for non-quantile metrics and constructs `q_pred` with `Q=0`.
+
+G3 removes only that stale bridge restriction. It does not weaken metric-specific quantile requirements or adapter capability admission.
 
 ## What remains intentionally open
 
-### G3 — external bridge semantic closure
+### G3 validation
 
-FEV and GIFT-Eval remain abstraction stress tests. Bridge failures should be classified into:
+The G3 source tree must still run in a clean checkout before being marked closed. Required gates are:
 
-1. core representability gap;
-2. protocol representability gap;
-3. metric/reduction semantic mismatch;
-4. incomplete bridge implementation;
-5. ambiguous external semantics.
+1. new external semantic taxonomy tests pass;
+2. FEV point-only bridge tests pass;
+3. existing FEV/GIFT bridge behavior remains fail-closed on R2/R3/R4 surfaces;
+4. existing protocol/evaluation/adapter/execution/electricity tests remain green;
+5. `ruff check .` is clean;
+6. `git diff --check` is clean;
+7. full repository pytest passes.
 
-One known example is the current FEV point-only rejection: the core already has end-to-end point-only evidence, so the bridge's older statement that the core requires non-empty quantiles must be re-audited rather than accepted as architectural truth.
+Until then, G3 remains **SOURCE-MATERIALIZED; VALIDATION PENDING**.
 
-### G4 — request-plan-native benchmark cases
+### G4 — Request-plan-native benchmark cases
 
-The current `BenchmarkCaseSpec` still owns one fixed task plus one origin protocol. A future station may allow benchmark cases to bind a precompiled `ForecastRequestPlan` directly. That is the natural seam for electricity market-day plans with per-origin physical horizon/task identity.
+`BenchmarkCaseSpec` still binds one fixed task plus one origin protocol. A future station may let benchmark cases bind a precompiled `ForecastRequestPlan` directly. That is the natural seam for electricity market-day plans with per-origin physical task/horizon identity.
 
-This should be implemented only after G0-G2 source changes are validated and after the A7 denominator requirements are checked against the request-plan seam.
+G4 should be driven by concrete A7 denominator and market-day requirements rather than by speculative generalization.
 
 ## Non-goals
 
-G0-G2 do not change:
+G0-G3 do not claim:
 
-- electricity A0-A6 closure evidence;
-- A7 status (`OPEN`);
-- durable execution semantics;
-- evaluation evidence identity;
-- external metric definitions;
-- external model-family capability claims;
-- default branch status.
+- universal time-series task support outside forecasting;
+- every upstream model-family capability;
+- real package/checkpoint verification for every adapter;
+- semantic equivalence merely from equal metric names;
+- full FEV compatibility;
+- full GIFT-Eval leaderboard metric compatibility;
+- that an external benchmark limitation must be repaired in the canonical core.
 
-## Closure gate
+The desired architecture is not "support everything silently." It is:
 
-G0/G1 may be marked closed only after all of the following are true:
-
-1. existing protocol/runtime/benchmark tests pass;
-2. Core-8 probes pass;
-3. non-rolling protocol benchmark tests pass;
-4. existing FEV/GIFT bridge tests remain unchanged unless a separately justified semantic correction is made;
-5. architecture dependency checks remain green;
-6. no electricity-domain import appears in generic protocol code;
-7. no existing rolling-origin benchmark identity changes for equivalent input semantics.
-
-G2 additionally requires:
-
-1. every registered adapter has exactly one audited capability profile;
-2. current rich-request semantics fail before backend load for legacy routes;
-3. custom request-aware adapters can declare richer capabilities explicitly;
-4. fixed quantile-grid routes fail before backend load on unsupported levels;
-5. Chronos2 AutoGluon / Moirai2 frequency configuration is preflighted against request semantics;
-6. point-only `supported / unsupported / unverified` states have source/unit evidence matching the matrix;
-7. existing adapter/session/runtime tests remain green.
-
-Until those tests run successfully, the correct status is **source-materialized, validation pending**.
+```text
+external definition
+-> source-pinned semantic audit
+-> exact translation where proven
+-> explicit R1-R5 fail-closed boundary otherwise
+```

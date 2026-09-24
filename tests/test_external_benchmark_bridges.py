@@ -154,9 +154,11 @@ def test_fev_default_relative_cutoff_maps_to_latest_anchored_protocol():
     assert bridged.case.protocol.num_origins == 2
 
 
-def test_fev_point_only_task_fails_closed_instead_of_inventing_quantiles():
-    with pytest.raises(BridgeCompatibilityError, match="point-only"):
-        bridge_fev_task(_fev_task(quantile_levels=None))
+def test_fev_point_only_task_translates_without_inventing_quantiles():
+    bridged = bridge_fev_task(_fev_task(quantile_levels=None, extra_metrics=[]))
+    assert bridged.case.task.quantiles == ()
+    assert [metric.name for metric in bridged.case.evaluation_plan.metrics] == ["mae"]
+    assert bridged.provenance.source_payload["quantile_levels"] == []
 
 
 def test_fev_timestamp_cutoff_fails_closed():
