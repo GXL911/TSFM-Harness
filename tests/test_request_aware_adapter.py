@@ -6,6 +6,11 @@ import pytest
 
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.adapters.baselines import LastValueForecaster
+from tsfm_lab.adapters.capabilities import (
+    AdapterCapabilities,
+    AdapterCapabilityError,
+    CapabilitySupport,
+)
 from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.result import ForecastResult
@@ -27,6 +32,18 @@ REQUEST_AWARE_SEMANTICS = ForecastSemantics(
     cross_feature_semantics=CrossFeatureSemantics.RULE_INDEPENDENT,
     uncertainty_source=UncertaintySource.NATIVE_QUANTILES,
     uses_future_covariates=True,
+)
+
+REQUEST_AWARE_CAPABILITIES = AdapterCapabilities(
+    request_native=True,
+    multiple_targets=CapabilitySupport.UNSUPPORTED,
+    past_covariates=CapabilitySupport.SUPPORTED,
+    future_covariates=CapabilitySupport.SUPPORTED,
+    static_features=CapabilitySupport.SUPPORTED,
+    history_availability_mask=CapabilitySupport.SUPPORTED,
+    joint_multi_series=CapabilitySupport.UNSUPPORTED,
+    point_only=CapabilitySupport.SUPPORTED,
+    quantile_forecast=CapabilitySupport.SUPPORTED,
 )
 
 
@@ -86,11 +103,13 @@ def _covariate_request() -> ForecastRequest:
 
 class _FutureKnownDiagnosticForecaster(BaseZeroShotForecaster):
     model_name = "request_aware_diagnostic"
+    declared_capabilities = REQUEST_AWARE_CAPABILITIES
 
     def forecast(self, X: np.ndarray, quantiles: list[float], pred_len: int) -> ForecastResult:
         raise AssertionError("request-aware path must not use the legacy matrix projection")
 
     def forecast_request(self, request: ForecastRequest) -> ForecastResult:
+        self.validate_request(request)
         assert request.past_covariates == ("actual_load",)
         assert not request.history_available["actual_load"].iloc[-2:].any()
         assert request.static_features == {"zone": "DE-LU"}
@@ -111,6 +130,7 @@ class _FutureKnownDiagnosticForecaster(BaseZeroShotForecaster):
 
 class _WrongWidthRequestAwareForecaster(_FutureKnownDiagnosticForecaster):
     def forecast_request(self, request: ForecastRequest) -> ForecastResult:
+        self.validate_request(request)
         point = np.zeros((request.horizon, 2), dtype=np.float32)
         quantiles = np.stack([point.copy() for _ in request.quantiles], axis=0)
         return ForecastResult(
@@ -168,7 +188,7 @@ def test_request_aware_adapter_consumes_covariates_masks_static_and_future_known
 def test_legacy_adapter_still_fails_closed_for_covariate_request() -> None:
     request = _covariate_request()
 
-    with pytest.raises(ValueError, match="cannot discard past covariates"):
+    with pytest.raises(AdapterCapabilityError, match="past covariates"):
         LastValueForecaster().forecast_request(request)
 
 

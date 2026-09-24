@@ -9,6 +9,13 @@ except ImportError:  # Python 3.10 compatibility
 
 import numpy as np
 
+from tsfm_lab.adapters.capabilities import (
+    AdapterCapabilities,
+    FrequencyRequirement,
+    capabilities_for_model_name,
+    configured_frequency_incompatibilities,
+    require_adapter_compatible,
+)
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.protocol.request import ForecastRequest
 
@@ -23,9 +30,23 @@ class BaseZeroShotForecaster(ABC):
     adapters therefore require no migration, while request-aware adapters may
     override ``forecast_request`` to consume covariates, masks, static features,
     and other request semantics without changing the execution/runtime layers.
+
+    Registered routes resolve an audited ``AdapterCapabilities`` profile by
+    ``model_name``. Custom/request-aware subclasses may set
+    ``declared_capabilities`` explicitly.
     """
 
     model_name: str
+    declared_capabilities: AdapterCapabilities | None = None
+
+    @property
+    def capabilities(self) -> AdapterCapabilities:
+        if self.declared_capabilities is not None:
+            return self.declared_capabilities
+        try:
+            return capabilities_for_model_name(self.model_name)
+        except KeyError:
+            return AdapterCapabilities.legacy_target_only()
 
     def load(self) -> Self:
         """Load and cache heavyweight backend objects, if the adapter supports it.
@@ -50,6 +71,31 @@ class BaseZeroShotForecaster(ABC):
         self.unload()
         return None
 
+    def _configuration_incompatibilities(
+        self,
+        request: ForecastRequest,
+    ) -> tuple[str, ...]:
+        """Return instance-specific request/configuration incompatibilities."""
+
+        if self.capabilities.frequency_requirement is FrequencyRequirement.ADAPTER_CONFIG_REQUIRED:
+            return configured_frequency_incompatibilities(
+                request=request,
+                configured_frequency=getattr(self, "freq", None),
+                model_name=self.model_name,
+            )
+        return ()
+
+    def validate_request(self, request: ForecastRequest) -> None:
+        """Fail closed before backend work when this route cannot consume a request."""
+
+        if not isinstance(request, ForecastRequest):
+            raise TypeError("request must be a ForecastRequest.")
+        require_adapter_compatible(
+            self.capabilities,
+            request,
+            extra_errors=self._configuration_incompatibilities(request),
+        )
+
     def forecast_request(self, request: ForecastRequest) -> ForecastResult:
         """Forecast one canonical model-visible request.
 
@@ -60,8 +106,7 @@ class BaseZeroShotForecaster(ABC):
         overrides this method and handles those semantics itself.
         """
 
-        if not isinstance(request, ForecastRequest):
-            raise TypeError("request must be a ForecastRequest.")
+        self.validate_request(request)
         X = request.legacy_target_matrix()
         return self.forecast(
             X=X,

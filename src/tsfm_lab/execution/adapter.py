@@ -104,6 +104,16 @@ class ForecastAdapterSession:
                 model_route.model_name,
                 **_adapter_kwargs(model_route),
             )
+
+        # Registered BaseZeroShotForecaster routes expose validate_request().
+        # Run preflight before load() so unsupported requests cannot pay backend
+        # import/checkpoint costs. Keep duck typing intact for external test
+        # doubles that have not opted into the capability contract.
+        validate_request = getattr(forecaster, "validate_request", None)
+        if callable(validate_request):
+            validate_request(request)
+
+        if not cache_hit:
             loaded = forecaster.load()
             if loaded is not forecaster:
                 raise TypeError("forecaster.load() must return self for session reuse.")
