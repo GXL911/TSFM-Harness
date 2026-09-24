@@ -2,48 +2,77 @@
 
 TSFM-Harness is a **protocol-aware forecasting research harness** for comparing heterogeneous time-series systems under one explicit forecasting contract.
 
-The project has two intentionally different usage levels:
+Its core question is not merely whether a model can produce numbers. It is whether a forecasting question can be compiled into a model-legal request and then traced into reproducible evidence without changing the task, information set, origin, target, or evaluation semantics along the way.
+
+## Current repository truth
+
+The authoritative delivery status is maintained in [`docs/current_status.md`](docs/current_status.md).
+
+At the current station:
 
 ```text
-Research path (default)
-Dataset → Task / Protocol → ForecastRequest → Model → ForecastResult → Metrics
-
-Reproducible benchmark path (advanced)
-Dataset → Task / Protocol → ForecastRequest → ForecastJob → Provider
-→ Durable Run → ForecastResult → EvaluationEvidence
-→ ExperimentEvidence → Acceptance / Comparison
+V0.8–V0.14                         FROZEN
+Architecture Compression Sprint    FROZEN
+V1.0 Electricity A0–A6             CLOSED / GREEN
+V1.0 Electricity A7                OPEN
 ```
 
-The first path is where most model and electricity-market research should start. The second path exists for expensive runs, crash recovery, environment isolation, resumability, and publication-grade benchmark evidence. **Durable execution and governance are capabilities, not prerequisites for every experiment.**
+A7 is the rolling-origin benchmark-protocol closure. Its design boundary is documented in [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md), but A7 is not closed until its source, evidence, reproduction checks, and CI closure are committed.
 
-## Start here: the research path
+## Choose one of three paths
 
-The protocol layer builds a model-legal `ForecastRequest`: future ground truth is absent, feature roles are explicit, and availability masks encode what the model may legally see.
+### 1. Researcher path — default
 
-For ordinary research you can execute that request directly:
+Use this for ordinary forecasting research, model comparison, and electricity-market experiments.
+
+```text
+Dataset
+→ Task / Availability
+→ Protocol / ForecastRequest
+→ Model Adapter
+→ ForecastResult
+→ Metrics
+```
+
+The protocol layer builds the exact model-legal `ForecastRequest`: future ground truth is structurally absent, feature roles are explicit, and availability masks encode what the model may legally see.
 
 ```python
 from tsfm_lab import forecast_request
 
 result = forecast_request(
     request,
-    model_name="last_value",  # or another registered adapter
+    model_name="last_value",
 )
 ```
 
-This path is deliberately lightweight:
+This path deliberately does **not** require a `ForecastJob`, disk-backed run store, `RunEvent` stream, `EvaluationEvidence`, `AcceptancePolicy`, or `ComparisonSet`.
+
+### 2. Advanced reproducibility path — opt in when the workload needs it
+
+Use this when at least one of the following is true:
+
+- a run is expensive enough that crash recovery matters;
+- models live in different Python/Conda environments;
+- a long rolling-origin experiment must resume safely;
+- incomplete cells must remain explicit;
+- results are intended for a formal benchmark, paper table, or externally reviewed evidence package.
 
 ```text
 ForecastRequest
-      ↓
-registered adapter
-      ↓
-ForecastResult
+→ ForecastJob
+→ ExecutionProvider
+→ RunEvent / JobCommitted
+→ canonical ForecastResult artifact
+→ EvaluationEvidence
+→ ExperimentEvidence
+→ Acceptance / Comparison
 ```
 
-It does **not** require a `ForecastJob`, disk-backed run store, `RunEvent` stream, `EvaluationEvidence`, `AcceptancePolicy`, or `ComparisonSet`.
+The advanced path does not define a different forecasting problem. It adds recovery, provenance, completeness, and comparability around the same request/result semantics.
 
-For the original target-only matrix interface, the compatibility API remains available:
+### 3. Legacy compatibility path — narrow and intentionally noncanonical
+
+The original target-only matrix API remains available for smoke tests and simple target-only studies:
 
 ```python
 from tsfm_lab import forecast_values
@@ -56,38 +85,13 @@ point, quantiles = forecast_values(
 )
 ```
 
-with:
-
 ```text
 X[T,F] → point[H,F] + quantiles[Q,H,F]
 ```
 
-Use this matrix API for smoke tests and simple target-only studies. Use `ForecastRequest` when leakage policy, covariates, masks, static features, or domain semantics matter.
+This path is allowed only when the richer protocol semantics can be represented exactly. `ForecastRequest.legacy_target_matrix()` fails closed if projection would silently discard covariates, static features, or availability masks.
 
-## When the advanced path is worth using
-
-Use the durable / benchmark path when at least one of these is true:
-
-- a run is expensive enough that crash recovery matters;
-- models live in different Python/Conda environments;
-- a long rolling-origin experiment must resume safely;
-- incomplete cells must never disappear silently from a result table;
-- results are intended for a formal benchmark, paper table, or externally reviewed evidence package.
-
-Then the canonical chain is:
-
-```text
-ForecastRequest
-  → ForecastJob
-  → ExecutionProvider
-  → RunEvent / JobCommitted
-  → canonical ForecastResult artifact
-  → EvaluationEvidence
-  → ExperimentPlan / ExperimentEvidence
-  → AcceptanceReport / ComparisonSet
-```
-
-The advanced path does not define a different forecasting problem. It adds recovery, provenance, completeness, and comparability around the same request/result semantics.
+**Legacy compatibility is an API convenience, not a second source of semantic truth.**
 
 ## The small semantic core
 
@@ -95,49 +99,41 @@ A maintainer should first understand these concepts:
 
 ```text
 Dataset
-  ↓
-Task + Availability
-  ↓
-Protocol / Origin
-  ↓
+Task
+Availability
+Origin
+ForecastWindow
 ForecastRequest
-  ↓
 ForecastResult
-  ↓
-Metrics
+Evaluation
 ```
 
-These are the research-critical semantics.
+For advanced reproducibility, then add:
 
-The model is a **system under test**. It does not own task semantics, origin selection, leakage policy, or evaluation definitions.
+```text
+ForecastJob
+Run / Commit
+Experiment
+```
+
+For the electricity domain, then add:
+
+```text
+ElectricityMarketScope
+DayAheadDecision
+Information Contract
+Dataset Freeze
+```
+
+The model is a **system under test**. It does not own task semantics, origin selection, leakage policy, market calendar, or evaluation definitions.
 
 Important invariants include:
 
 - `ForecastWindow != ForecastRequest`: evaluation truth may exist in the control plane but future targets are structurally absent from the model-visible request.
-- `ForecastRequest` is the exact model-legal payload; adapters may not silently discard newer semantics such as covariates or availability masks.
-- electricity day-ahead decisions distinguish target delivery time from information availability / snapshot vintage.
-- dataset revisions bind normalized semantic inputs, not just a human-written version label.
-
-## Advanced infrastructure is optional
-
-The following layers are intentionally secondary to the research mental model:
-
-```text
-ForecastJob / RunEvent / FileRunStore
-ExecutionProvider / persistent subprocess worker
-EvaluationEvidence
-ExperimentPlan / ExperimentEvidence
-AcceptancePolicy / ComparisonSet
-External benchmark bridges
-```
-
-They solve real problems, but they should only enter a researcher's workflow when those problems are present.
-
-In particular:
-
-- `RunEvent` is **not ordinary logging**. It is durable execution truth used for recovery and commit state.
-- stdout/stderr files used by subprocess providers are temporary diagnostic logs, not benchmark truth.
-- benchmark governance is for completeness / acceptance / formal comparison; normal exploratory research can use direct metrics.
+- `Dataset != InformationSet`: a retrospective column existing in a dataframe does not prove it was available at the forecast origin.
+- `ProviderSuccess != JobCommitted` and `ForecastCompleted != JobCommitted`: durable event-backed commit defines execution truth.
+- `Evidence != Acceptance`: evidence records what happened; a separate versioned policy decides whether it is admissible for comparison.
+- `Claim <= Evidence`: electricity information-set claims may not exceed the source/vintage evidence supporting them.
 
 ## Source map
 
@@ -152,7 +148,7 @@ src/tsfm_lab/
 ├── adapters/       # backend-specific model projections
 ├── evaluation/     # metrics + canonical evaluation workflow
 └── domains/
-    └── electricity/ # day-ahead data/decision/compiler semantics
+    └── electricity/ # market/data/information/compiler semantics
 ```
 
 ### Advanced reproducibility infrastructure
@@ -164,38 +160,39 @@ src/tsfm_lab/
 └── benchmark/      # experiment intent, completeness, acceptance, comparison
 ```
 
-### Optional integrations / diagnostics
+### Optional integration and diagnostics
 
 ```text
 src/tsfm_lab/
 ├── bridges/        # external benchmark translators; noncanonical
 ├── diagnostics/    # synthetic workflows; noncanonical
 ├── verification/   # backend/checkpoint checks; noncanonical
-└── _internal/      # shared technical mechanisms, not domain truth
+└── _internal/      # shared technical mechanisms, never domain truth
 ```
 
 ## Electricity direction
 
-V1.0 Gate 0 is closed. The electricity domain already validates the hard semantic boundaries needed before real data work:
+The current real-data chain is:
 
 ```text
-normalized data identity
-+ 15-minute market grid / DST handling
-+ decision cutoff
-+ historical snapshot vintage
-+ request-aware adapters
-+ persistent execution when needed
-+ point-only forecasts
-+ end-to-end accepted golden path
+Official source bytes
+→ Source contract / raw capture
+→ Physical market calendar
+→ Information-set evidence contract
+→ Source-specific normalization
+→ Immutable dataset freeze
+→ Day-ahead decision
+→ ForecastRequest
+→ Real-data runtime/evaluation smoke
 ```
 
-The next stage is **V1.0-A — Data / Market Calendar**: real European day-ahead data, bidding zones, market calendars, source manifests, historical fundamentals, and historical forecast vintages.
+A0–A6 are closed. A7 must turn the representative smoke cases into one frozen rolling-origin benchmark contract while preserving physical 23/24/25-hour and 92/96/100-quarter-hour market days.
 
-The project should not add more generic infrastructure unless a real workload demonstrates a correctness or scalability problem.
+The generic fixed-horizon `RollingOriginProtocol` must remain generic. Electricity-specific daily-origin enumeration belongs under `domains/electricity/` and must compile back into the same canonical `ForecastRequest` contract rather than teaching the generic protocol about SDAC, bidding zones, or DST topology.
 
 ## Complexity budget
 
-From V1.0 onward, new infrastructure should satisfy this rule:
+From V1.0 onward:
 
 ```text
 No concrete workload pain
@@ -206,34 +203,19 @@ No new infrastructure
 Concretely:
 
 - no new abstraction without a second real implementation or semantic invariant;
-- no storage-backend rewrite without measured filesystem / throughput pain;
+- no storage-backend rewrite without measured filesystem/throughput pain;
 - no new event without a demonstrated recovery or correctness requirement;
 - no new governance rule without a real benchmark acceptance need;
 - no new model capability taxonomy before real adapters require it.
 
 The goal is not to make the repository look like a production platform. The goal is to keep **research correctness high while operational machinery stays optional and hidden until needed**.
 
-## Current architecture status
-
-```text
-V0.8   Task / Semantic Contract       FROZEN
-V0.9   Protocol / Visibility Runtime  FROZEN
-V0.10  Durable Execution              FROZEN
-V0.11  Evaluation OS                  FROZEN
-V0.12  Benchmark Control Plane        FROZEN
-V0.13  Backend Runtime                FROZEN
-Compression Sprint                    FROZEN
-V0.14  External Benchmark Bridges     FROZEN
-V1.0   Electricity Domain Harness     NEXT
-       Gate 0 readiness               CLOSED / GREEN
-       V1.0-A Data / Market Calendar  NEXT
-```
-
 ## Reading paths
 
-- Researcher first read: this README, then `docs/forecast_semantics.md` and the relevant domain/adapter code.
-- 10-minute architecture review: `REVIEWER_GUIDE.md`.
-- Durable runtime / advanced benchmark path: `docs/runtime_architecture.md` and `docs/developer_guide.md`.
-- V1.0 readiness closure: `docs/v1.0_electricity_readiness_closure.md`.
-- Full documentation index: `docs/index.md`.
-- Historical version contracts remain under `docs/v0.*` and the compression documents; they are design history, not required onboarding material.
+- Current delivery truth: [`docs/current_status.md`](docs/current_status.md)
+- Researcher first read: this README, then [`docs/forecast_semantics.md`](docs/forecast_semantics.md)
+- Electricity A7 boundary: [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md)
+- Documentation index: [`docs/index.md`](docs/index.md)
+- Durable runtime / benchmark path: [`docs/runtime_architecture.md`](docs/runtime_architecture.md) and [`docs/developer_guide.md`](docs/developer_guide.md)
+- Architecture review: [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md)
+- Historical V0.x and freeze documents are retained as design provenance; use `docs/current_status.md` rather than a historical phase label to determine current delivery status.

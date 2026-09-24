@@ -140,6 +140,35 @@ def test_forecast_dataset_supports_explicit_series_keys():
     assert dataset.static_values(("a",)) == {"region": "north"}
 
 
+def test_forecast_dataset_cached_series_index_preserves_interleaved_panel_order():
+    source = pd.DataFrame(
+        {
+            "series": ["a", "b", "a", "b", "a", "b"],
+            "time": [0, 0, 1, 1, 2, 2],
+            "y": [1.0, 10.0, 2.0, 11.0, 3.0, 12.0],
+        }
+    )
+    spec = DatasetSpec(
+        dataset_id="interleaved-panel",
+        target_columns=("y",),
+        time_column="time",
+        series_id_columns=("series",),
+    )
+    dataset = ForecastDataset(spec=spec, frame=source)
+
+    # The dataset owns its copy and the cached positional index preserves
+    # first-appearance key order plus within-series row order.
+    source.loc[:, "series"] = "mutated"
+
+    assert dataset.series_keys() == (("a",), ("b",))
+    assert dataset.series_length(("a",)) == 3
+    assert dataset.series_length(("b",)) == 3
+    assert dataset.series_frame(("a",))["time"].tolist() == [0, 1, 2]
+    assert dataset.series_frame(("a",))["y"].tolist() == [1.0, 2.0, 3.0]
+    assert dataset.series_frame(("b",))["time"].tolist() == [0, 1, 2]
+    assert dataset.series_frame(("b",))["y"].tolist() == [10.0, 11.0, 12.0]
+
+
 def test_rolling_origin_protocol_enumerates_latest_n_windows():
     _, task = _rich_dataset_and_task()
     protocol = RollingOriginProtocol(stride=2, num_origins=3)

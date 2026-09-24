@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
@@ -16,10 +16,20 @@ class ForecastDataset:
     This object is protocol truth, not model input. Rows must already be in
     chronological order within each series; the harness validates ordering but
     never silently sorts or imputes the source data.
+
+    Multi-series row positions are indexed once after the dataset takes ownership
+    of its frame. Repeated rolling-origin access therefore avoids rebuilding an
+    O(N) boolean mask for every ``series_frame`` call while preserving the
+    original row order and public semantics.
     """
 
     spec: DatasetSpec
     frame: pd.DataFrame
+    _series_positions: dict[SeriesKey, tuple[int, ...]] = field(
+        init=False,
+        repr=False,
+        default_factory=dict,
+    )
 
     def __post_init__(self) -> None:
         if not isinstance(self.spec, DatasetSpec):
@@ -42,6 +52,7 @@ class ForecastDataset:
         # Own a schema-preserving copy so caller mutation cannot alter the
         # canonical runtime object through the original DataFrame reference.
         self.frame = self.frame.copy()
+        self._series_positions = self._build_series_positions()
 
         for key in self.series_keys():
             series = self.series_frame(key)
@@ -69,28 +80,34 @@ class ForecastDataset:
                         f"series_key={key!r}."
                     )
 
+    def _build_series_positions(self) -> dict[SeriesKey, tuple[int, ...]]:
+        """Build one stable positional index for repeated panel-series access."""
+
+        if not self.spec.series_id_columns:
+            return {(): tuple(range(len(self.frame)))}
+
+        positions: dict[SeriesKey, list[int]] = {}
+        columns = list(self.spec.series_id_columns)
+        for position, values in enumerate(
+            self.frame.loc[:, columns].itertuples(index=False, name=None)
+        ):
+            key = tuple(values)
+            positions.setdefault(key, []).append(position)
+        return {key: tuple(rows) for key, rows in positions.items()}
+
     def series_keys(self) -> tuple[SeriesKey, ...]:
         """Return stable series keys in first-appearance order."""
 
-        if not self.spec.series_id_columns:
-            return ((),)
-
-        keys: list[SeriesKey] = []
-        seen: set[SeriesKey] = set()
-        columns = list(self.spec.series_id_columns)
-        for values in self.frame.loc[:, columns].itertuples(index=False, name=None):
-            key = tuple(values)
-            if key not in seen:
-                seen.add(key)
-                keys.append(key)
-        return tuple(keys)
+        return tuple(self._series_positions)
 
     def series_frame(self, series_key: SeriesKey = ()) -> pd.DataFrame:
-        """Return one series without reordering rows."""
+        """Return one series without reordering rows or rescanning the panel."""
 
         if not self.spec.series_id_columns:
             if series_key != ():
-                raise KeyError(f"single-series dataset only accepts series_key=(), got {series_key!r}.")
+                raise KeyError(
+                    f"single-series dataset only accepts series_key=(), got {series_key!r}."
+                )
             return self.frame
 
         if len(series_key) != len(self.spec.series_id_columns):
@@ -99,18 +116,30 @@ class ForecastDataset:
                 f"got {series_key!r}."
             )
 
-        mask = pd.Series(True, index=self.frame.index)
-        for column, value in zip(self.spec.series_id_columns, series_key):
-            mask &= self.frame[column].eq(value)
-        result = self.frame.loc[mask]
-        if result.empty:
+        positions = self._series_positions.get(series_key)
+        if positions is None:
             raise KeyError(f"unknown series_key={series_key!r}.")
-        return result
+        return self.frame.iloc[list(positions)]
 
     def series_length(self, series_key: SeriesKey = ()) -> int:
         """Return row count for one series."""
 
-        return len(self.series_frame(series_key))
+        if not self.spec.series_id_columns:
+            if series_key != ():
+                raise KeyError(
+                    f"single-series dataset only accepts series_key=(), got {series_key!r}."
+                )
+            return len(self.frame)
+
+        if len(series_key) != len(self.spec.series_id_columns):
+            raise KeyError(
+                f"series_key must contain {len(self.spec.series_id_columns)} values, "
+                f"got {series_key!r}."
+            )
+        positions = self._series_positions.get(series_key)
+        if positions is None:
+            raise KeyError(f"unknown series_key={series_key!r}.")
+        return len(positions)
 
     def static_values(self, series_key: SeriesKey = ()) -> dict[str, object]:
         """Return static feature values for one series."""
