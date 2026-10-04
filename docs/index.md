@@ -7,6 +7,7 @@ Use [`current_status.md`](current_status.md) for **current repository truth**. H
 | Need | Start here |
 |---|---|
 | Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
+| Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |
 | Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
 | Raw `X[T,F]` compatibility | [`../README.md`](../README.md) — Legacy compatibility path |
 | Understand model/output semantics | [`forecast_semantics.md`](forecast_semantics.md) |

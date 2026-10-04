@@ -45,6 +45,16 @@ Dataset
 
 The protocol layer builds the exact model-legal `ForecastRequest`: future ground truth is structurally absent, feature roles are explicit, and availability masks encode what the model may legally see.
 
+For a complete CSV research study, use the [configuration-driven study entry](docs/research_study_entry.md): data, tasks, models and comparisons produce saved predictions, metrics, failure lists and a replayable report. This report workflow composes the durable mechanisms below and automatically reuses model sessions across windows:
+
+```bash
+python scripts/run_forecast_study.py --config examples/studies/minimal.json \
+  --data-root /path/to/data --output .artifacts/my-study
+python scripts/run_forecast_study.py --verify .artifacts/my-study
+```
+
+The single-request API remains available:
+
 ```python
 from tsfm_lab import forecast_request
 

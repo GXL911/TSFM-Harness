@@ -4,6 +4,10 @@ This file is the authoritative human-readable delivery status for TSFM-Harness.
 
 Historical V0.x design/freeze documents preserve the architecture boundary that was true when each phase closed. They should not be used to infer the current V1.0 station.
 
+## Configurable research workflow increment
+
+The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its new fixed ETTh1/ETTh2 design has 144 planned cells; actual execution evidence is published separately after verification. This increment is stacked on the native Chronos2 closure PR; it does not imply main-branch convergence, A7/G4 acceptance, trained-baseline closure or an official benchmark population.
+
 ## Canonical architecture status
 
 ```text
