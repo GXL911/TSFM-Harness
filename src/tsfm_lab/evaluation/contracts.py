@@ -186,7 +186,7 @@ class EvaluationRequest:
         if self.forecast_request.series_key != self.series_key:
             raise ValueError("forecast_request series_key does not match evaluation request.")
 
-        self.forecast.validate()
+        self.forecast.validate_request_alignment(self.forecast_request)
         if self.target.task_fingerprint != self.task_fingerprint:
             raise ValueError("target task_fingerprint does not match evaluation request.")
         if self.target.origin != self.origin:

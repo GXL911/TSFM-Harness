@@ -248,3 +248,20 @@ class MetricRecord:
 
     def to_dict(self) -> dict[str, Any]:
         return {**self.identity_payload(), "record_id": self.record_id}
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "MetricRecord":
+        """Replay serialized metric facts and verify their redundant identity."""
+
+        if not isinstance(raw, dict):
+            raise TypeError("metric record must be a dict.")
+        values = dict(raw)
+        expected_id = values.pop("record_id", None)
+        if expected_id is None:
+            raise ValueError("serialized metric record requires record_id.")
+        values["origin"] = ForecastOrigin(**values["origin"])
+        values["series_key"] = tuple(values["series_key"])
+        record = cls(**values)
+        if record.record_id != expected_id:
+            raise ValueError("serialized metric record identity mismatch.")
+        return record

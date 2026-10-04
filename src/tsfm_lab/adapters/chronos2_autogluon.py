@@ -158,6 +158,7 @@ class Chronos2AutoGluonForecaster(BaseZeroShotForecaster):
         predictor = predictor.fit(
             ts_data,
             presets=self.preset,
+            hyperparameters={"Chronos2": {"model_path": self.model_id, "fine_tune": False}},
             enable_ensemble=False,
         )
 

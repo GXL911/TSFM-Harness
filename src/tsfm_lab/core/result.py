@@ -1,10 +1,14 @@
 from dataclasses import dataclass
 from typing import Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from tsfm_lab.core.point import PointKind
 from tsfm_lab.core.semantics import ForecastSemantics
+
+if TYPE_CHECKING:
+    from tsfm_lab.protocol.request import ForecastRequest
 
 
 @dataclass
@@ -57,6 +61,8 @@ class ForecastResult:
             )
 
         q_count, horizon, feature_count = self.quantiles.shape
+        if horizon < 1 or feature_count < 1:
+            raise ValueError("forecast horizon and feature dimension must be positive.")
 
         if self.point.shape != (horizon, feature_count):
             raise ValueError(
@@ -79,6 +85,10 @@ class ForecastResult:
             raise ValueError(
                 f"len(feature_names)={len(self.feature_names)} but F={feature_count}."
             )
+        if len(set(self.feature_names)) != feature_count:
+            raise ValueError("feature_names must be unique.")
+        if len(set(self.quantile_levels)) != q_count:
+            raise ValueError("quantile_levels must be unique.")
 
         if not all(0.0 < q < 1.0 for q in self.quantile_levels):
             raise ValueError(f"All quantile levels must be in (0, 1): {self.quantile_levels}")
@@ -108,3 +118,16 @@ class ForecastResult:
 
         # Do not reorder or repair crossing quantile arrays here. Crossing is a
         # forecast diagnostic, not a shape-contract violation.
+
+    def validate_request_alignment(self, request: "ForecastRequest") -> None:
+        """Check output identity without repairing names, horizons, or quantiles."""
+
+        self.validate()
+        if self.point.shape[1] != len(request.target_columns):
+            raise ValueError("output feature dimension must equal ForecastRequest.target_columns.")
+        if self.point.shape[0] != request.horizon:
+            raise ValueError("forecast horizon must exactly match ForecastRequest.horizon.")
+        if tuple(self.feature_names) != request.target_columns:
+            raise ValueError("forecast feature_names must exactly match request target_columns.")
+        if tuple(self.quantile_levels) != request.quantiles:
+            raise ValueError("forecast quantile_levels must exactly match request quantiles.")

@@ -52,10 +52,17 @@ class ForecastRequest:
             raise ValueError("quantiles must lie strictly inside (0, 1).")
         self.quantiles = quantiles
 
+        if not self.target_columns:
+            raise ValueError("target_columns must be non-empty.")
+        if not len(self.history):
+            raise ValueError("history must contain at least one row.")
+
         if self.history.shape != self.history_available.shape:
             raise ValueError("history and history_available must have identical shape.")
         if tuple(self.history.columns) != tuple(self.history_available.columns):
             raise ValueError("history and history_available columns must match.")
+        if not self.history.index.equals(self.history_available.index):
+            raise ValueError("history and history_available indexes must match.")
         if not all(pd.api.types.is_bool_dtype(dtype) for dtype in self.history_available.dtypes):
             raise TypeError("history_available columns must have boolean dtype.")
 
@@ -78,6 +85,8 @@ class ForecastRequest:
             self.static_feature_names,
         )
         all_names = tuple(name for group in role_groups for name in group)
+        if not all(isinstance(name, str) and name.strip() for name in all_names):
+            raise ValueError("feature roles must contain non-empty string names.")
         if len(set(all_names)) != len(all_names):
             raise ValueError("feature roles must not overlap inside ForecastRequest.")
 

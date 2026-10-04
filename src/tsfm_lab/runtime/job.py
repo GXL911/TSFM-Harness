@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -189,6 +190,7 @@ class ForecastJob:
         if not isinstance(self.runtime_policy, RuntimePolicy):
             raise TypeError("runtime_policy must be a RuntimePolicy.")
 
+        object.__setattr__(self, "request", deepcopy(self.request))
         request_fingerprint = forecast_request_fingerprint(self.request)
         object.__setattr__(self, "request_fingerprint", request_fingerprint)
         object.__setattr__(
@@ -196,6 +198,13 @@ class ForecastJob:
             "job_id",
             semantic_job_id_from_schedule_payload(self.identity_payload()),
         )
+
+    def validate_request_identity(self) -> None:
+        """Detect mutation of this job's owned request before execution/commit."""
+
+        self.request.__post_init__()
+        if forecast_request_fingerprint(self.request) != self.request_fingerprint:
+            raise RuntimeError("ForecastJob request was mutated after identity binding.")
 
     def identity_payload(self) -> dict[str, Any]:
         """Return run-independent semantic job identity."""

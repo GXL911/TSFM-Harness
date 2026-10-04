@@ -96,3 +96,24 @@ def test_chronos2_forecast_requires_explicit_frequency():
             quantiles=[0.1, 0.5, 0.9],
             pred_len=4,
         )
+
+
+def test_autogluon_fit_receives_selected_checkpoint_identity(tmp_path):
+    captured = {}
+
+    class Predictor:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, data, **kwargs):
+            captured.update(kwargs)
+            return self
+
+        def predict(self, data):
+            return "prediction"
+
+    forecaster = Chronos2AutoGluonForecaster(model_id="custom/chronos2", freq="h")
+    assert forecaster._fit_predict(Predictor, "context", 2, [.5], tmp_path, "h") == "prediction"
+    assert captured["hyperparameters"] == {
+        "Chronos2": {"model_path": "custom/chronos2", "fine_tune": False},
+    }

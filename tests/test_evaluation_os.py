@@ -23,6 +23,7 @@ from tsfm_lab.evaluation.contracts import (
     build_evaluation_request,
 )
 from tsfm_lab.evaluation.engine import evaluate_request
+from tsfm_lab.evaluation.records import MetricRecord
 from tsfm_lab.evaluation.evidence import (
     EvaluationEvidence,
     build_evaluation_evidence,
@@ -30,7 +31,6 @@ from tsfm_lab.evaluation.evidence import (
 from tsfm_lab.evaluation.plan import MetricSpec, default_evaluation_plan
 from tsfm_lab.evaluation.records import (
     MetricFamily,
-    MetricRecord,
     MetricStatus,
     ReductionKind,
     finalize_reduction,
@@ -135,9 +135,22 @@ def _commit_forecast(
 def _evaluation_request(tmp_path, *, run_id: str = "run-eval", result=None):
     store = FileRunStore(tmp_path / "runs")
     job = _job(run_id)
+    if result is not None:
+        from dataclasses import replace
+        job = replace(job, request=replace(job.request, quantiles=tuple(result.quantile_levels)))
     _commit_forecast(store, job, result or _forecast_result())
     request = build_evaluation_request(store, job.run_id, job.job_id, _target())
     return request, job
+
+
+def test_metric_record_replay_rejects_identity_tampering(tmp_path):
+    request, _ = _evaluation_request(tmp_path)
+    record = evaluate_request(request)[0]
+    raw = record.to_dict()
+    assert MetricRecord.from_dict(raw).to_dict() == raw
+    raw["dimensions"] = {"tampered": True}
+    with pytest.raises(ValueError, match="identity mismatch"):
+        MetricRecord.from_dict(raw)
 
 
 def test_forecast_artifact_is_deterministic_and_round_trippable():

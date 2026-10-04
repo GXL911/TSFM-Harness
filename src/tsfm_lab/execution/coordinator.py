@@ -49,6 +49,7 @@ class ExecutionCoordinator:
 
         if not isinstance(job, ForecastJob):
             raise TypeError("job must be a ForecastJob.")
+        job.validate_request_identity()
         state = self.store.load_state(job.run_id)
         scheduled = state.jobs.get(job.job_id)
         if scheduled is None:
@@ -76,6 +77,8 @@ class ExecutionCoordinator:
 
         try:
             result = self.provider.execute(job, context)
+            job.validate_request_identity()
+            result.forecast.validate_request_alignment(job.request)
             if result.attempt != attempt:
                 raise ExecutionProtocolError(
                     "provider result attempt does not match durable job attempt."

@@ -86,9 +86,13 @@ def test_every_registered_route_has_exactly_one_audited_capability_profile() -> 
         assert forecaster.capabilities == get_forecaster_capabilities(model_name)
 
 
-def test_current_registered_routes_all_use_legacy_forecast_request_fallback() -> None:
+def test_chronos2_direct_is_native_while_other_routes_keep_legacy_fallback() -> None:
     for model_name in FORECASTER_REGISTRY:
         forecaster = get_forecaster(model_name)
+        if model_name == "chronos2_direct":
+            assert type(forecaster).forecast_request is not BaseZeroShotForecaster.forecast_request
+            assert forecaster.capabilities.request_native is True
+            continue
         assert type(forecaster).forecast_request is BaseZeroShotForecaster.forecast_request
         assert forecaster.capabilities.request_native is False
 
@@ -113,6 +117,14 @@ def test_rich_request_is_representable_by_core_but_rejected_by_current_routes() 
 
     for model_name in FORECASTER_REGISTRY:
         capabilities = get_forecaster_capabilities(model_name)
+        if model_name == "chronos2_direct":
+            assert capabilities.past_covariates is CapabilitySupport.SUPPORTED
+            assert capabilities.future_covariates is CapabilitySupport.SUPPORTED
+            assert capabilities.history_availability_mask is CapabilitySupport.SUPPORTED
+            assert capabilities.static_features is CapabilitySupport.UNSUPPORTED
+            with pytest.raises(AdapterCapabilityError, match="static features"):
+                get_forecaster(model_name).validate_request(request)
+            continue
         assert capabilities.past_covariates is CapabilitySupport.UNSUPPORTED
         assert capabilities.future_covariates is CapabilitySupport.UNSUPPORTED
         assert capabilities.static_features is CapabilitySupport.UNSUPPORTED
@@ -138,7 +150,8 @@ def test_point_only_support_is_route_specific_and_fail_closed_when_unverified() 
     assert get_forecaster_capabilities("moirai2").point_only is CapabilitySupport.SUPPORTED
     get_forecaster("moirai2", freq="h").validate_request(request)
 
-    for model_name in ("chronos2", "chronos2_direct"):
+    get_forecaster("chronos2_direct").validate_request(request)
+    for model_name in ("chronos2",):
         assert get_forecaster_capabilities(model_name).point_only is CapabilitySupport.UNVERIFIED
         forecaster = get_forecaster(model_name, **({"freq": "h"} if model_name == "chronos2" else {}))
         with pytest.raises(AdapterCapabilityError, match="point-only requests are not verified"):

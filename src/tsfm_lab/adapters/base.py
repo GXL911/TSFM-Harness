@@ -108,11 +108,19 @@ class BaseZeroShotForecaster(ABC):
 
         self.validate_request(request)
         X = request.legacy_target_matrix()
-        return self.forecast(
+        result = self.forecast(
             X=X,
             quantiles=list(request.quantiles),
             pred_len=request.horizon,
         )
+        # Only this positional compatibility seam may restore names lost by
+        # ndarray projection. Native routes must return their own exact names.
+        expected_names = [f"feature_{j}" for j in range(X.shape[1])]
+        if result.feature_names != expected_names:
+            raise ValueError("legacy matrix adapter must return positional feature names.")
+        result.feature_names = list(request.target_columns)
+        result.validate_request_alignment(request)
+        return result
 
     @abstractmethod
     def forecast(

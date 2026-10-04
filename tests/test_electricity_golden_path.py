@@ -219,7 +219,7 @@ class _ElectricityRequestAwareDiagnostic(BaseZeroShotForecaster):
             quantiles=np.empty((0, request.horizon, 1), dtype=np.float32),
             quantile_levels=[],
             model_name=self.model_name,
-            feature_names=["adapter-placeholder"],
+            feature_names=list(request.target_columns),
             point_kind=PointKind.BACKEND_MEAN,
             semantics=ForecastSemantics(
                 input_layout=InputLayout.TARGET_COVARIATE_TABLE,

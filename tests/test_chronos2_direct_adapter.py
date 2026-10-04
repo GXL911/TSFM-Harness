@@ -51,7 +51,7 @@ def test_chronos2_direct_converter_transpose_values():
 
 
 def test_chronos2_direct_converter_rejects_missing_quantiles():
-    with pytest.raises(ValueError, match="no quantile outputs"):
+    with pytest.raises(ValueError, match="exactly one quantile output"):
         _chronos2_direct_outputs_to_arrays(
             raw_quantiles=[],
             raw_mean=[np.ones((2, 5), dtype=np.float32)],

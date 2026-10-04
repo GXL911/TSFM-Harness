@@ -259,7 +259,17 @@ CHRONOS2_AUTOGLUON_CAPABILITIES = _legacy_profile(
     point_only=_UNVERIFIED,
     frequency_requirement=FrequencyRequirement.ADAPTER_CONFIG_REQUIRED,
 )
-CHRONOS2_DIRECT_CAPABILITIES = _legacy_profile(point_only=_UNVERIFIED)
+CHRONOS2_DIRECT_CAPABILITIES = AdapterCapabilities(
+    request_native=True,
+    multiple_targets=_SUPPORTED,
+    past_covariates=_SUPPORTED,
+    future_covariates=_SUPPORTED,
+    static_features=_UNSUPPORTED,
+    history_availability_mask=_SUPPORTED,
+    joint_multi_series=_UNSUPPORTED,
+    point_only=_SUPPORTED,
+    quantile_forecast=_SUPPORTED,
+)
 TIMESFM_CAPABILITIES = _legacy_profile(
     point_only=_SUPPORTED,
     quantile_levels=_FIXED_DECILES,

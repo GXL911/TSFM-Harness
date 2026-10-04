@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -9,6 +10,7 @@ from tsfm_lab.core.registry import get_forecaster
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.runtime.job import ModelRoute
+from tsfm_lab.runtime.codec import forecast_request_fingerprint
 
 
 def _adapter_kwargs(model_route: ModelRoute) -> dict[str, Any]:
@@ -29,14 +31,7 @@ def _finalize_forecast_result(
 ) -> ForecastResult:
     if not isinstance(result, ForecastResult):
         raise TypeError("registered adapter must return ForecastResult.")
-    result.validate()
-    if result.point.shape[1] != len(request.target_columns):
-        raise ValueError(
-            "registered adapter output feature dimension must equal "
-            "ForecastRequest.target_columns."
-        )
-    result.feature_names = list(request.target_columns)
-    result.validate()
+    result.validate_request_alignment(request)
     return result
 
 
@@ -109,9 +104,13 @@ class ForecastAdapterSession:
         # Run preflight before load() so unsupported requests cannot pay backend
         # import/checkpoint costs. Keep duck typing intact for external test
         # doubles that have not opted into the capability contract.
+        owned_request = deepcopy(request)
+        expected_request_fingerprint = forecast_request_fingerprint(owned_request)
         validate_request = getattr(forecaster, "validate_request", None)
         if callable(validate_request):
-            validate_request(request)
+            validate_request(owned_request)
+        if forecast_request_fingerprint(owned_request) != expected_request_fingerprint:
+            raise RuntimeError("adapter mutated the model-visible request during preflight.")
 
         if not cache_hit:
             loaded = forecaster.load()
@@ -119,7 +118,10 @@ class ForecastAdapterSession:
                 raise TypeError("forecaster.load() must return self for session reuse.")
             self._forecasters[route_fingerprint] = forecaster
 
-        result = forecaster.forecast_request(request)
+        # Backend code receives an owned copy, never the scheduled request.
+        result = forecaster.forecast_request(owned_request)
+        if forecast_request_fingerprint(owned_request) != expected_request_fingerprint:
+            raise RuntimeError("adapter mutated the model-visible request.")
         return AdapterSessionExecution(
             forecast=_finalize_forecast_result(result, request),
             session_id=self._session_id,

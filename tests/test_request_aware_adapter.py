@@ -121,7 +121,7 @@ class _FutureKnownDiagnosticForecaster(BaseZeroShotForecaster):
             quantiles=quantiles,
             quantile_levels=list(request.quantiles),
             model_name=self.model_name,
-            feature_names=["adapter-placeholder"],
+            feature_names=list(request.target_columns),
             point_kind=PointKind.Q0_5_MEDIAN,
             semantics=REQUEST_AWARE_SEMANTICS,
             metadata={"consumed_future_known": True},

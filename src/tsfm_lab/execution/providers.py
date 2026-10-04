@@ -88,6 +88,7 @@ class InProcessProvider(ExecutionProvider):
             raise TypeError("job must be a ForecastJob.")
         if not isinstance(context, ExecutionContext):
             raise TypeError("context must be an ExecutionContext.")
+        job.validate_request_identity()
         if context.timeout_seconds is not None:
             raise UnsupportedExecutionPolicyError(
                 "InProcessProvider cannot safely enforce hard timeout; "
@@ -232,6 +233,7 @@ class PythonSubprocessProvider(ExecutionProvider):
             raise TypeError("job must be a ForecastJob.")
         if not isinstance(context, ExecutionContext):
             raise TypeError("context must be an ExecutionContext.")
+        job.validate_request_identity()
         context.cancellation_token.raise_if_cancelled()
 
         started_at = _utc_now()
