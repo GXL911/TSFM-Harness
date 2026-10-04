@@ -43,6 +43,19 @@ Claimed capability
 
 Development work, local materialization, staging payloads, or a previously successful ad-hoc run do not by themselves change this status.
 
+## Native-model evidence on this research branch
+
+`chronos2_direct` now has a request-native numeric covariate and visibility-mask
+path. A pinned real checkpoint completed 48 ETTh1 cases with zero failures,
+seven mechanism probes, and a repeated process with identical forecast bytes.
+The [report](chronos2_native_closure.md) and
+[committed evidence candidate](../evidence/native_chronos2_etth1/) document the
+scope and the negative calendar-covariate result.
+
+This is a candidate for review against the G4 branch. It does not close the
+broader G4 acceptance scope or electricity A7; static features, joint
+multi-series input, and full external-benchmark protocol parity remain open.
+
 ## A7 boundary
 
 The A7 design is domain-specific because one Europe/Berlin delivery day has a variable physical horizon around DST:

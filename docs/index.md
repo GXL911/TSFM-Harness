@@ -10,6 +10,7 @@ Use [`current_status.md`](current_status.md) for **current repository truth**. H
 | Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
 | Raw `X[T,F]` compatibility | [`../README.md`](../README.md) — Legacy compatibility path |
 | Understand model/output semantics | [`forecast_semantics.md`](forecast_semantics.md) |
+| Review the real Chronos2 native-request closure | [`chronos2_native_closure.md`](chronos2_native_closure.md) — results, negative ablation, and replay commands |
 | Work on the electricity domain | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md), then the A2–A7 documents below |
 | Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
 

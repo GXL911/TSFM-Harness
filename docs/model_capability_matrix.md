@@ -35,14 +35,14 @@ plausible upstream capability from being silently promoted into a harness claim.
 | `seasonal_naive` | legacy `X[L,F]` projection | supported | rule-independent | unsupported | unsupported | unsupported | unsupported | unsupported | supported | empirical residual; arbitrary requested levels | not used |
 | `moving_average` | legacy `X[L,F]` projection | supported | rule-independent | unsupported | unsupported | unsupported | unsupported | unsupported | supported | empirical residual; arbitrary requested levels | not used |
 | `chronos2` | legacy `X[L,F]` projection | supported | shared model, feature-as-item independent series | unsupported | unsupported | unsupported | unsupported | unsupported | **unverified** | native quantile request is passed through | adapter `freq` configuration required |
-| `chronos2_direct` | legacy `X[L,F]` projection | supported | learned-joint over the target matrix | unsupported | unsupported | unsupported | unsupported | unsupported | **unverified** | native quantile levels passed to `predict_quantiles` | not used |
+| `chronos2_direct` | native named target/covariate group | supported | learned-joint within one request group | supported, numeric | supported, numeric | unsupported | supported, unavailable cells redacted to NaN | unsupported | supported, real checkpoint probe | requested levels within checkpoint range | not used |
 | `timesfm` | legacy `X[L,F]` projection | supported | shared model, feature-as-item independent series | unsupported | unsupported | unsupported | unsupported | unsupported | supported by current source path | native fixed grid `0.1..0.9` | not used |
 | `moirai2` | legacy `X[L,F]` projection | supported | shared model, feature-as-item independent series | unsupported | unsupported | unsupported | unsupported | unsupported | supported by current source path | quantiles extracted from forecast object/samples | adapter `freq` configuration required |
 | `toto2` | legacy `X[L,F]` projection | supported | learned-joint over the target matrix | unsupported | unsupported | unsupported | unsupported | unsupported | **unsupported in current route** | native fixed grid `0.1..0.9` | not used |
 
-## Why every current rich-request column is `unsupported`
+## One native route and seven legacy routes
 
-All eight registered routes currently inherit
+Seven registered routes currently inherit
 `BaseZeroShotForecaster.forecast_request()`. The default implementation first
 requires adapter compatibility and then projects the request through
 `ForecastRequest.legacy_target_matrix()`.
@@ -56,21 +56,28 @@ That projection is intentionally legal only when:
 - history columns equal target columns;
 - visible target history is finite.
 
-Therefore an upstream family may support covariates while the **registered
-route** remains unsupported. Enabling a capability requires a request-aware
-adapter implementation, tests, and route evidence; editing this table alone is
-not sufficient.
+`chronos2_direct` overrides this projection with a native dictionary group.
+Named past covariates and the history of known-future variables enter
+`past_covariates`; only legal future-known values enter `future_covariates`.
+Numeric/visibility validation runs before checkpoint loading. Static features
+and joint multi-series input remain unsupported.
+
+The [bounded real-checkpoint ETTh1 study](chronos2_native_closure.md) exercises
+this route with stored requests, predictions, scores, and mechanism probes.
+An upstream family capability still does not imply that the other registered
+routes consume it.
 
 ## Multi-target is not the same as multivariate modeling
 
-All current routes can receive more than one target column through the legacy
-`X[L,F]` contract, but their cross-target semantics differ:
+All current routes admit more than one target column, but their cross-target
+semantics and request paths differ:
 
 - baselines operate independently by rule;
 - `chronos2`, `timesfm`, and `moirai2` turn target columns into independent
   series/items under a shared model;
-- `chronos2_direct` and `toto2` preserve the target matrix as one learned-joint
-  multivariate input.
+- `chronos2_direct` preserves named targets and covariates as one native
+  learned-joint group; its legacy matrix API remains available;
+- `toto2` preserves the target matrix as one learned-joint multivariate input.
 
 The machine-readable `ForecastResult.semantics.cross_feature_semantics` remains
 the owner of this distinction. `AdapterCapabilities.multiple_targets` only says
@@ -100,10 +107,11 @@ legally unavailable historical cells. The current legacy adapter path cannot
 consume that mask: `legacy_target_matrix()` requires every history cell to be
 available and finite.
 
-Therefore the current routes correctly fail closed for mask-bearing requests.
-A future request-aware adapter may consume the mask, impute under an explicit
-policy, or translate it to a backend-native missing-value representation, but
-that policy must be part of the route semantics.
+The seven legacy routes fail closed for mask-bearing requests.
+`chronos2_direct` redacts unavailable cells to backend-native `NaN`, including
+cells containing finite hidden values. A real checkpoint probe verifies that
+hidden NaN and hidden `1e9` produce identical input digests and predictions.
+This is a visibility policy, not an imputation claim.
 
 ## Point-only requests
 
@@ -114,9 +122,9 @@ Point-only is route-specific:
   can return an empty canonical quantile block;
 - the current Moirai2 converter can construct the point from q0.5/mean/samples
   while returning an empty canonical quantile block;
-- Chronos2 AutoGluon and Chronos2 Direct are marked `unverified`, because the
-  repository has not established that their backend call paths safely accept an
-  empty requested quantile set;
+- Chronos2 Direct supports point-only; a real pinned-checkpoint probe returns
+  canonical quantiles with shape `(0,H,F)` and the native q0.5 median point;
+- Chronos2 AutoGluon remains `unverified` for empty requested quantiles;
 - Toto2 is marked `unsupported` because the current converter stacks requested
   quantile blocks and the empty-list path is not implemented.
 
@@ -132,7 +140,9 @@ Current preflight treats quantile restrictions as route semantics:
 - Toto2 is bound to the same nine knot values and validates the checkpoint knot
   order before inference;
 - baseline empirical quantiles are computed at requested levels;
-- Chronos2 routes pass requested levels to their backend APIs;
+- Chronos2 AutoGluon passes requested levels to its backend API;
+- Chronos2 Direct passes requested levels but rejects levels outside the
+  checkpoint range rather than allowing upstream clipping;
 - Moirai2 extracts requested levels from the returned forecast representation.
 
 A request outside a fixed route grid should fail before model loading rather
@@ -169,13 +179,17 @@ Those are runtime/configuration constraints, not request-semantic capabilities.
 
 ## Evidence boundary
 
-This G2 audit is source- and unit-contract-oriented. A passing converter/unit
+The original G2 audit is source- and unit-contract-oriented. A passing converter/unit
 test proves code-path semantics; it does **not** prove that a current external
 package/checkpoint imports and performs real inference.
 
 Real package/checkpoint evidence remains governed by
-`docs/REAL_BACKEND_VERIFICATION.md`. G2 does not upgrade any backend to a
-stronger real-runtime evidence level.
+`docs/REAL_BACKEND_VERIFICATION.md`. The native Direct route now also has a
+[real CPU evidence candidate](../evidence/candidates/chronos2_native_etth1_cpu.json)
+and a [full replayable archive](../evidence/native_chronos2_etth1/). This verifies
+one pinned numeric-covariate path and seven bounded mechanism probes; it does
+not promote other routes, GPU support, full benchmark parity, or all checkpoint
+versions. `evidence/accepted/` retains its reviewed-evidence boundary.
 
 ## Broader family capabilities are deliberately out of scope
 
