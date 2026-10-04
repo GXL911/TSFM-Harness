@@ -72,6 +72,7 @@ from tsfm_lab.runtime.codec import (
 from tsfm_lab.runtime.job import ForecastJob, ModelRoute
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.tasks.dataset import DatasetSpec
+from tsfm_lab.tasks.availability import InformationAvailabilityContract
 from tsfm_lab.tasks.origin import ForecastOrigin
 from tsfm_lab.tasks.spec import ForecastTaskSpec
 from tsfm_lab.verification.backend_smoke import validate_evidence_manifest
@@ -258,14 +259,66 @@ def _official_scores(target, forecast, history):
     }
 
 
+def _task_for_request(request, task_id, dataset_id, *, lag=0, revision=DATA_SHA256):
+    spec = DatasetSpec(
+        dataset_id,
+        request.target_columns,
+        past_covariates=request.past_covariates,
+        future_covariates=request.future_covariates,
+        time_column="date",
+        frequency="h",
+        data_revision=revision,
+    )
+    availability = spec.default_availability_contract()
+    if lag:
+        availability = InformationAvailabilityContract(
+            tuple(
+                replace(rule, publication_lag_steps=lag) if rule.feature == "HUFL" else rule
+                for rule in availability.rules
+            )
+        )
+    return ForecastTaskSpec(
+        task_id,
+        spec,
+        horizon=request.horizon,
+        quantiles=request.quantiles,
+        context_length=len(request.history),
+        availability=availability,
+    )
+
+
 def run_probes(requests, model):
     """Real checkpoint probes, separate from the eight lawful scored windows."""
     base = deepcopy(requests[("calendar_future_known", next(iter(DEFAULT_ORIGINS)))])
     records = []
 
     def predict(label, request):
+        kind = (
+            "mask_visibility"
+            if label.startswith("masked_")
+            else "target_permutation"
+            if label.startswith("joint_")
+            else label
+        )
+        revision = DATA_SHA256
+        if label.startswith("counterfactual_"):
+            revision = "counterfactual:" + _sha(
+                _json(
+                    chronos2_payload_document(chronos2_request_payload(request), request)
+                ).encode()
+            )
+        task = _task_for_request(
+            request,
+            f"etth1-probe-{kind}",
+            "ETTh1-mechanism-probes",
+            lag=24 if kind == "mask_visibility" else 0,
+            revision=revision,
+        )
+        request.task_fingerprint = task.fingerprint()
         result = model.forecast_request(request)
-        records.append({"label": label, **_artifact_record(request, result)})
+        records.append(
+            {"label": label, "task_spec": task.to_dict(), **_artifact_record(request, result)}
+        )
         return result
 
     original = predict("original_future", base)
@@ -384,6 +437,13 @@ def run_study(
     torch.manual_seed(0)
     started = time.perf_counter()
     cases, targets, requests = compile_study(dataset_path)
+    tasks = {}
+    for arm in ARMS:
+        request = requests[(arm, DEFAULT_ORIGINS[0])]
+        task = _task_for_request(request, f"etth1-{arm}", "ETTh1-native-information-study")
+        if task.fingerprint() != request.task_fingerprint:
+            raise ValueError("compiled task contract does not match study request.")
+        tasks[task.fingerprint()] = task.to_dict()
     route = ModelRoute.from_dict(
         "chronos2_direct",
         model_id=MODEL_ID,
@@ -542,6 +602,7 @@ def run_study(
             "source_hashes": _source_hashes(),
         },
         "evaluation_plan": PLAN.identity_payload(),
+        "task_specs": tasks,
         "experiments": experiments,
         "expected_jobs": sum(e["expected_cells"] for e in experiments),
         "records": records,
@@ -684,6 +745,7 @@ def verify_study(path: Path, *, official=False):
         if row["status"] != "evaluated":
             continue
         request = forecast_request_from_dict(json.loads(row["request_json"]))
+        _verify_request_task(request, raw["task_specs"][request.task_fingerprint])
         route_raw = row["model_route"]
         route = ModelRoute.from_dict(
             route_raw["model_name"],
@@ -782,6 +844,7 @@ def verify_study(path: Path, *, official=False):
     probes = {}
     for row in raw["probes"]["records"]:
         request = forecast_request_from_dict(json.loads(row["request_json"]))
+        _verify_request_task(request, row["task_spec"])
         if forecast_request_fingerprint(request) != row["request_fingerprint"]:
             raise ValueError("probe request identity mismatch.")
         artifact = row["forecast_artifact_json"].encode()
@@ -853,3 +916,24 @@ def verify_study(path: Path, *, official=False):
         "official_fev_scope": "univariate per-window and pooled N=8 MAE/RMSE/WQL",
         "multitarget_rmse_boundary": edge_case,
     }
+
+
+def _verify_request_task(request, task):
+    if _sha(_json(task).encode()) != request.task_fingerprint:
+        raise ValueError("saved task definition does not match request task identity.")
+    spec = task["dataset"]
+    for name in ("target_columns", "past_covariates", "future_covariates"):
+        if tuple(spec[name]) != getattr(request, name):
+            raise ValueError("request variable roles differ from its task definition.")
+    if task["horizon"] != request.horizon or tuple(task["quantiles"]) != request.quantiles:
+        raise ValueError("request output contract differs from its task definition.")
+    if task["context_length"] != len(request.history) or spec["frequency"] != request.frequency:
+        raise ValueError("request context/frequency differs from its task definition.")
+    for rule in task["availability"]["rules"]:
+        visible = np.ones(len(request.history), dtype=bool)
+        lag = rule["publication_lag_steps"]
+        if lag:
+            visible[-lag:] = False
+        np.testing.assert_array_equal(
+            visible, request.history_available[rule["feature"]].to_numpy()
+        )
