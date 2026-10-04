@@ -1,0 +1,30 @@
+{
+  "files_verified": 1473,
+  "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+  "expected_cells": 144,
+  "status_counts": {
+    "evaluated": 144
+  },
+  "run_statuses": {
+    "study-chronos2": "completed",
+    "study-last_value": "completed",
+    "study-seasonal_naive": "completed"
+  },
+  "official_fev": {
+    "schema_version": 1,
+    "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+    "fev_version": "0.10.0",
+    "official_source_sha256": {
+      "fev.task": "13f0cabeb5fd77ab7de0bc77dfee7f69eda3e043227040d4c55dda01d7b9bc10",
+      "fev.metrics": "680e1924974573ad929241a98cf1e5c622405cbc434d96abb4c08143158b3af9",
+      "fev.utils": "5c78da95378c265b78d09fc064ae8422a921249e34c091594077b6675b7fe61d"
+    },
+    "scope": "official FEV Task -> window -> lawful inputs/truth -> evaluation_summary, on retained single-target CSV study data",
+    "official_benchmark_population": false,
+    "preprocessing_execution": "scoped Dataset.map wrapper passes num_proc=None during official Task loading; upstream callbacks, windows and scorers are unchanged",
+    "aggregation": "official Task averages per-window scores; compared with internal macro",
+    "checked_groups": 18,
+    "checked_forecasts": 144,
+    "max_absolute_difference": 4.440892098500626e-16
+  }
+}

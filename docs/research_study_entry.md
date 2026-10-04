@@ -117,4 +117,35 @@ python scripts/verify_forecast_study_bundle.py study.tar.gz --official-fev
 python scripts/download_study_sources.py examples/studies/ett_information_v1.json --data-root .artifacts/ett-data
 ```
 
-Chronos2 安装与固定 checkpoint 下载见 [已有真实闭环文档](chronos2_native_closure.md)。新的实际结果、归档摘要和源码指针将在真实执行核验后提交，未运行的能力继续保持未验收。
+Chronos2 安装与固定 checkpoint 下载见 [已有真实闭环文档](chronos2_native_closure.md)。本次实际执行源码为 [`8bede71559374676b69d161b72103c689f2d13c0`](https://github.com/GXL911/TSFM-Harness/commit/8bede71559374676b69d161b72103c689f2d13c0)。先准备空目录、再用该版本执行；推理前确认固定 checkpoint 已在本地缓存中。
+
+## 已完成的真实结果
+
+[完整数据包与说明](../evidence/research_study_ett/README.md)、[自动报告](../evidence/research_study_ett/report.md)、[完整配对数据](../evidence/research_study_ett/report.json)已保存。既有锁定 CPU 环境的 67 个依赖版本已检查，固定权重 SHA256 为 `ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42`。
+
+首次离线尝试发现当前 checkpoint 缓存缺失，112 个原生模型案例失败、32 个基线成功。完整计划、错误、执行事件和报告保存在单独归档中。补齐同一 revision 后，在新目录执行同一个冻结计划：**144/144 成功**；未改变数据、origin、模型、信息条件或指标。首次失败不从研究记录中删除。
+
+原生模型 112 次调用仅加载一次；1 次冷调用约 3.973 秒，111 次热调用中位数约 0.234 秒。这是本机 CPU、不同信息输入混合后的调用时间，不能当成统一输入规模的模型速度排名。全执行阶段约 47.56 秒。总共请求 576 条指标记录，544 条 computed，32 条 not_applicable 来自 16 个点预测案例的两个概率指标；全部必需点指标已计算。
+
+以下为窗口内及窗口间合并的 MAE（micro）；不同来源分开比较：
+
+| 信息条件 / 模型 | ETTh1 | ETTh2 |
+| --- | ---: | ---: |
+| Chronos2 target-only | 1.266476 | 2.260371 |
+| Chronos2 + past measurements | 1.264155 | 2.529980 |
+| Chronos2 cyclic history | 1.320810 | 2.567301 |
+| Chronos2 cyclic future | 1.388521 | 2.647417 |
+| Chronos2 one-hot history | 1.252455 | 2.510846 |
+| Chronos2 one-hot future | 1.252834 | 2.394108 |
+| last_value target-only | 1.271542 | 2.158391 |
+| seasonal_naive target-only | 2.043359 | 3.155076 |
+
+同历史下开放循环编码未来日历，MAE 在 ETTh1 恶化约 5.13%，ETTh2 恶化约 3.12%；两个来源都是 4 个窗口改善、4 个窗口恶化。独热编码的同历史未来信息对照，在 ETTh1 平均恶化约 0.03%（6 胜、2 负），ETTh2 平均改善约 4.65%（5 胜、3 负）。因此胜率不能替代平均差值，信息消费也不能等同于精度增益。
+
+同为未来日历任务时，独热表示的误差低于循环表示，但历史表示和变量数也同时改变，这个比较只支持表示/分组设置敏感性，不能单独证明编码机制。ETTh2 中 target-only Chronos2 的 MAE 高于 last_value；日历增益不意味着整个模型优于简单基线。后续机制研究需要独立来源、未观察窗口、控制变量数量的表示对照和考虑时间依赖的统计设计。
+
+官方 FEV 0.10.0 的真实 Task/window/input/truth/summary 对照覆盖 **18 组、144 个预测**。MAE/RMSE/WQL 与内部 window-macro 最大差异 **4.44e-16**。例如 ETTh1 cyclic-future 的内部 RMSE micro 为 1.816132、window-macro 为 1.685135；WQL micro 为 0.188243、window-macro 为 0.326137。官方 Task summary 对应后者，不能因为同名指标就混用。
+
+归档重放已在仅核心依赖环境中通过；实际模型、Torch、Transformers、Chronos 和 FEV 均不需要加载。可选官方核验需固定 FEV 环境。对照复核了原始窗口和最终官方 summary，仍不覆盖官方 benchmark 数据总体、多目标归约、lag、缺失值或 GIFT 官方评分。
+
+当前交付是完整研究入口和有界复跑/表示敏感性 pilot。PR 接纳、默认分支汇合、独立跨领域机制研究、DLinear 真训练及官方 benchmark 子集仍是后续交付，不据此关闭 A7/G4。

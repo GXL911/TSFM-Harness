@@ -1,0 +1,796 @@
+{
+  "schema_version": 1,
+  "source_commit": "8bede71559374676b69d161b72103c689f2d13c0",
+  "local_source_commit": "0a3069d1c565a57e064ec28196391617233c4113",
+  "source_dirty": false,
+  "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+  "expected_cells": 144,
+  "status_counts": {
+    "evaluated": 144
+  },
+  "run_statuses": {
+    "study-chronos2": "completed",
+    "study-last_value": "completed",
+    "study-seasonal_naive": "completed"
+  },
+  "official_fev": {
+    "schema_version": 1,
+    "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+    "fev_version": "0.10.0",
+    "official_source_sha256": {
+      "fev.task": "13f0cabeb5fd77ab7de0bc77dfee7f69eda3e043227040d4c55dda01d7b9bc10",
+      "fev.metrics": "680e1924974573ad929241a98cf1e5c622405cbc434d96abb4c08143158b3af9",
+      "fev.utils": "5c78da95378c265b78d09fc064ae8422a921249e34c091594077b6675b7fe61d"
+    },
+    "scope": "official FEV Task -> window -> lawful inputs/truth -> evaluation_summary, on retained single-target CSV study data",
+    "official_benchmark_population": false,
+    "preprocessing_execution": "scoped Dataset.map wrapper passes num_proc=None during official Task loading; upstream callbacks, windows and scorers are unchanged",
+    "aggregation": "official Task averages per-window scores; compared with internal macro",
+    "checked_groups": 18,
+    "checked_forecasts": 144,
+    "max_absolute_difference": 4.440892098500626e-16
+  },
+  "checkpoint": {
+    "model_id": "amazon/chronos-2",
+    "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+    "weights_sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42",
+    "lock_profile_checked": "constraints/chronos2_native_cpu.txt (67 exact package pins); existing environment reused"
+  },
+  "previous_attempt": {
+    "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+    "expected_cells": 144,
+    "status_counts": {
+      "evaluated": 32,
+      "execution_failed": 112
+    },
+    "run_statuses": {
+      "study-chronos2": "running",
+      "study-last_value": "completed",
+      "study-seasonal_naive": "completed"
+    },
+    "error_types": [
+      "ExecutionBackendError"
+    ],
+    "reason": "Pinned checkpoint files were absent in the current offline cache; no Chronos2 prediction was produced. The complete failed attempt is retained separately.",
+    "source_commit": "8bede71559374676b69d161b72103c689f2d13c0"
+  },
+  "run_wall_seconds": 47.56159019300003,
+  "metrics": {
+    "requested": 576,
+    "computed": 544,
+    "not_applicable": 32
+  },
+  "costs": [
+    {
+      "cold_calls": 1,
+      "cold_seconds": [
+        3.973175918999914
+      ],
+      "expected_cells": 112,
+      "model_key": "chronos2",
+      "route": {
+        "adapter_kwargs": {
+          "device_map": "cpu",
+          "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c"
+        },
+        "model_id": "amazon/chronos-2",
+        "model_name": "chronos2_direct"
+      },
+      "scope": "provider execution; cold includes adapter/checkpoint loading; excludes scoring and persistence",
+      "timed_calls": 112,
+      "warm_calls": 111,
+      "warm_median_seconds": 0.23357617400006347,
+      "warm_total_seconds": 37.96276514300098
+    },
+    {
+      "cold_calls": 1,
+      "cold_seconds": [
+        0.0031257759999334667
+      ],
+      "expected_cells": 16,
+      "model_key": "last_value",
+      "route": {
+        "adapter_kwargs": {},
+        "model_id": null,
+        "model_name": "last_value"
+      },
+      "scope": "provider execution; cold includes adapter/checkpoint loading; excludes scoring and persistence",
+      "timed_calls": 16,
+      "warm_calls": 15,
+      "warm_median_seconds": 0.002054428000064945,
+      "warm_total_seconds": 0.03194678700037912
+    },
+    {
+      "cold_calls": 1,
+      "cold_seconds": [
+        0.002027639000061754
+      ],
+      "expected_cells": 16,
+      "model_key": "seasonal_naive",
+      "route": {
+        "adapter_kwargs": {
+          "seasonal_period": 24
+        },
+        "model_id": null,
+        "model_name": "seasonal_naive"
+      },
+      "scope": "provider execution; cold includes adapter/checkpoint loading; excludes scoring and persistence",
+      "timed_calls": 16,
+      "warm_calls": 15,
+      "warm_median_seconds": 0.0020291289999931905,
+      "warm_total_seconds": 0.03557437399945229
+    }
+  ],
+  "comparisons": [
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.0023209756861130026,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.03207953060207067,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.027569218807750297,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.019936578359856752,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh1.target_only-to-past_measurements",
+      "require_same_history": false,
+      "right": {
+        "case_id": "ETTh1.past_measurements",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.06771076718966174,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.06293915528396171,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.034601490654879184,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.050421616533237505,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.cyclic_history",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh1.cyclic_history-to-cyclic_future",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh1.cyclic_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.0003790153811375624,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.009322884916517768,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.006894740006989884,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.007163710075275321,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.onehot_history",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh1.onehot_history-to-onehot_future",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh1.onehot_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.1356861181557179,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.12298910118509072,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.05927914761834674,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.07016455565280415,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh1.cyclic_future-to-onehot_future",
+      "require_same_history": false,
+      "right": {
+        "case_id": "ETTh1.onehot_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.005065231894453348,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.013575472401310296,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.05222208402636981,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.013288805768562059,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "last_value"
+      },
+      "name": "ETTh1.last_value-to-chronos2",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.7768829081517954,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.7725865499991218,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.29157579482222595,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.07838409820420493,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "seasonal_naive"
+      },
+      "name": "ETTh1.seasonal_naive-to-chronos2",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.2696087981263798,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.3231405719102525,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.01542884285251303,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.0011109287633157073,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh2.target_only-to-past_measurements",
+      "require_same_history": false,
+      "right": {
+        "case_id": "ETTh2.past_measurements",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.0801161453127861,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.061689076696142264,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.013405031296941983,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.017578770058498342,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.cyclic_history",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh2.cyclic_history-to-cyclic_future",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh2.cyclic_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.11673789471387858,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.17143343557506502,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.05408128127455709,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.010172835318209329,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.onehot_history",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh2.onehot_history-to-onehot_future",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh2.onehot_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.2533090983827908,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 2,
+          "right_wins": 6,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.2934604695126164,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.07422731262114313,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.03797554278064078,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "name": "ETTh2.cyclic_future-to-onehot_future",
+      "require_same_history": false,
+      "right": {
+        "case_id": "ETTh2.onehot_future",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.10197998583316825,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": 0.2902494195353132,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.04812451228499423,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.018036188381402633,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 3,
+          "right_wins": 5,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "last_value"
+      },
+      "name": "ETTh2.last_value-to-chronos2",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      }
+    },
+    {
+      "differences": [
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.8947047007580599,
+          "metric": "mae",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.8312679366957745,
+          "metric": "rmse",
+          "paired_windows": 8,
+          "right_losses": 5,
+          "right_wins": 3,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.3516106246039272,
+          "metric": "mean_pinball_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "0fb65395f6115f29821789e9f0b17c99c067837e4b81e09d96f04cfc711d5c4f",
+          "ties": 0
+        },
+        {
+          "expected_windows": 8,
+          "mean_window_difference": -0.020413034895767287,
+          "metric": "mean_weighted_quantile_loss",
+          "paired_windows": 8,
+          "right_losses": 4,
+          "right_wins": 4,
+          "spec_fingerprint": "adebe02c45849116d5d1641cfce2980af2f980b4ab2c35e32d4aa8f136d5667e",
+          "ties": 0
+        }
+      ],
+      "inference": "descriptive paired windows; no independent-step assumption or significance claim",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "seasonal_naive"
+      },
+      "name": "ETTh2.seasonal_naive-to-chronos2",
+      "require_same_history": true,
+      "right": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      }
+    }
+  ],
+  "validation": {
+    "locked_environment_pytest": "447 passed",
+    "core_dependencies_pytest": "446 passed, 1 optional FEV test skipped",
+    "ruff": "all checks passed",
+    "synthetic_reference_artifacts": "valid",
+    "accepted_backend_evidence": "no accepted manifests; candidate review still pending",
+    "electricity_evidence": "A5 and A6 valid",
+    "archived_source_verification": "primary and missing-cache attempt passed",
+    "hosted_ci": "not automatically triggered on this stacked PR base; local checks are recorded"
+  }
+}
