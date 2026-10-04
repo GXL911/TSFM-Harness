@@ -536,6 +536,9 @@ def run_study(
                         )
                 records.append(row)
                 print(f"{arm} origin={row['origin_index']} {row['status']}", flush=True)
+            state = run_store.load_state(run_id)
+            if len(state.committed_job_ids) == len(plan.cells):
+                run_store.complete_run(run_id)
             evidence = resolve_experiment_evidence(plan, observations)
             benchmark_store.persist_evidence(evidence)
             policy = AcceptancePolicy(policy_name="native-ett-all-cells-and-metrics")
