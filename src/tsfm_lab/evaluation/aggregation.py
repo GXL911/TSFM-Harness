@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass, field
 from enum import Enum
@@ -8,6 +7,8 @@ from typing import Any, Iterable
 
 import numpy as np
 
+from tsfm_lab._internal.canonical import canonical_json as _canonical_json
+from tsfm_lab._internal.canonical import sha256_text
 from tsfm_lab.evaluation.records import (
     MetricFamily,
     MetricRecord,
@@ -22,16 +23,6 @@ AGGREGATE_RECORD_SCHEMA_VERSION = 1
 class AggregationMode(str, Enum):
     MICRO = "micro"
     MACRO = "macro"
-
-
-def _canonical_json(raw: dict[str, Any]) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
 
 
 def _field_value(record: MetricRecord, field_name: str) -> Any:
@@ -144,9 +135,7 @@ class AggregateRecord:
         }
 
     def compute_aggregate_id(self) -> str:
-        return hashlib.sha256(
-            _canonical_json(self.identity_payload()).encode("utf-8")
-        ).hexdigest()
+        return sha256_text(_canonical_json(self.identity_payload()))
 
     def to_dict(self) -> dict[str, Any]:
         return {**self.identity_payload(), "aggregate_id": self.aggregate_id}

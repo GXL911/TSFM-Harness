@@ -1,4 +1,6 @@
-"""A bounded real-data native-request study, with independent artifact replay.
+"""Historical v1 ETT workflow, retained for its archived format and probes.
+
+New experiment orchestration belongs in ``tsfm_lab.study``.
 
 This is an information-set ablation, not an official ETT/FEV benchmark or a
 claim that ETTh1 was absent from checkpoint pretraining.
@@ -23,6 +25,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 
+from tsfm_lab._internal.canonical import canonical_json, sha256_bytes
 from tsfm_lab.adapters.chronos2_direct import (
     Chronos2DirectForecaster,
     chronos2_payload_document,
@@ -109,11 +112,11 @@ PLAN = EvaluationPlan(
 
 
 def _json(raw):
-    return json.dumps(raw, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return canonical_json(raw)
 
 
 def _sha(data):
-    return hashlib.sha256(data).hexdigest()
+    return sha256_bytes(data)
 
 
 def _file_sha(path):

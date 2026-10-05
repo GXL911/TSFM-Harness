@@ -10,6 +10,8 @@ from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json as _canonical_json
+from tsfm_lab._internal.durable_io import atomic_write
 from tsfm_lab.core.forecast_artifact import forecast_result_artifact_bytes
 from tsfm_lab.execution.adapter import ForecastAdapterSession, execute_forecast_request
 from tsfm_lab.runtime.codec import forecast_request_fingerprint, forecast_request_from_dict
@@ -116,20 +118,8 @@ def execute_envelope_in_session(
     return forecast_result_artifact_bytes(execution.forecast), metadata
 
 
-def _canonical_json(raw: dict[str, Any]) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
-
-
 def _write_json_atomic(path: Path, raw: dict[str, Any]) -> None:
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(_canonical_json(raw), encoding="utf-8")
-    os.replace(temporary, path)
+    atomic_write(path, _canonical_json(raw).encode("utf-8"))
 
 
 def _session_file(root: Path, name: object) -> Path:

@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json as _canonical_json
 from tsfm_lab.core.forecast_artifact import forecast_result_from_artifact_bytes
 from tsfm_lab.execution.contracts import (
     ExecutionBackendError,
@@ -26,16 +27,6 @@ from tsfm_lab.execution.providers import (
     _utc_now,
 )
 from tsfm_lab.runtime.job import ForecastJob
-
-
-def _canonical_json(raw: dict[str, Any]) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
 
 
 def _read_json_object(path: Path, *, label: str) -> dict[str, Any]:

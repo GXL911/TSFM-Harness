@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass, field
 from enum import Enum
@@ -8,6 +7,9 @@ from typing import Any
 
 import numpy as np
 
+from tsfm_lab._internal.canonical import canonical_json as _canonical_json
+from tsfm_lab._internal.canonical import sha256_text
+from tsfm_lab._internal.canonical import validate_sha256_hex as _validate_sha256
 from tsfm_lab.tasks.origin import ForecastOrigin
 
 METRIC_RECORD_SCHEMA_VERSION = 1
@@ -59,16 +61,6 @@ def finalize_reduction(
     raise ValueError("ReductionKind.NONE cannot finalize sufficient statistics.")
 
 
-def _canonical_json(raw: dict[str, Any]) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
-
-
 def _validate_dimensions(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise TypeError("dimensions must be a dict.")
@@ -76,15 +68,6 @@ def _validate_dimensions(raw: dict[str, Any]) -> dict[str, Any]:
         return json.loads(_canonical_json(raw))
     except (TypeError, ValueError) as exc:
         raise TypeError("dimensions must contain canonical JSON values.") from exc
-
-
-def _validate_sha256(value: str, *, label: str) -> None:
-    if not isinstance(value, str) or len(value) != 64:
-        raise ValueError(f"{label} must be a 64-character SHA-256 hex digest.")
-    try:
-        int(value, 16)
-    except ValueError as exc:
-        raise ValueError(f"{label} must be hexadecimal.") from exc
 
 
 @dataclass(frozen=True)
@@ -242,9 +225,7 @@ class MetricRecord:
         }
 
     def compute_record_id(self) -> str:
-        return hashlib.sha256(
-            _canonical_json(self.identity_payload()).encode("utf-8")
-        ).hexdigest()
+        return sha256_text(_canonical_json(self.identity_payload()))
 
     def to_dict(self) -> dict[str, Any]:
         return {**self.identity_payload(), "record_id": self.record_id}

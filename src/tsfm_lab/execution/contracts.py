@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import platform
 import sys
@@ -10,6 +9,7 @@ from importlib import metadata as importlib_metadata
 from threading import Event
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json, sha256_text
 from tsfm_lab.core.result import ForecastResult
 from tsfm_lab.runtime.job import ForecastJob
 
@@ -48,20 +48,13 @@ class UnsupportedExecutionPolicyError(ExecutionError):
 
 
 def _canonical_json(raw: dict[str, Any]) -> str:
-    try:
-        return json.dumps(
-            raw,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        raise TypeError("execution metadata must contain canonical JSON values.") from exc
+    return canonical_json(
+        raw, error_message="execution metadata must contain canonical JSON values."
+    )
 
 
 def _fingerprint(raw: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical_json(raw).encode("utf-8")).hexdigest()
+    return sha256_text(_canonical_json(raw))
 
 
 def _harness_version() -> str:

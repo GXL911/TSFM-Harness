@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json, sha256_text
+from tsfm_lab._internal.canonical import validate_sha256_hex as _validate_sha256
 from tsfm_lab.data.dataset import ForecastDataset
 from tsfm_lab.evaluation.plan import EvaluationPlan
 from tsfm_lab.protocol.contracts import (
@@ -22,29 +22,13 @@ from tsfm_lab.tasks.spec import ForecastTaskSpec
 
 
 def _canonical_json(raw: dict[str, Any]) -> str:
-    try:
-        return json.dumps(
-            raw,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
-    except (TypeError, ValueError) as exc:
-        raise TypeError("benchmark identity must contain canonical JSON values.") from exc
+    return canonical_json(
+        raw, error_message="benchmark identity must contain canonical JSON values."
+    )
 
 
 def _fingerprint(raw: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical_json(raw).encode("utf-8")).hexdigest()
-
-
-def _validate_sha256(value: str, *, label: str) -> None:
-    if not isinstance(value, str) or len(value) != 64:
-        raise ValueError(f"{label} must be a 64-character SHA-256 hex digest.")
-    try:
-        int(value, 16)
-    except ValueError as exc:
-        raise ValueError(f"{label} must be hexadecimal.") from exc
+    return sha256_text(_canonical_json(raw))
 
 
 def _cell_identity_payload(

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+
+from tsfm_lab._internal.canonical import canonical_json, sha256_text
 
 
 def _normalize_json(value: Any) -> Any:
@@ -27,14 +28,7 @@ def _normalize_json(value: Any) -> Any:
 
 
 def _canonical_json(raw: dict[str, Any]) -> str:
-    normalized = _normalize_json(raw)
-    return json.dumps(
-        normalized,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
+    return canonical_json(_normalize_json(raw))
 
 
 @dataclass(frozen=True)
@@ -86,9 +80,7 @@ class MetricSpec:
         }
 
     def fingerprint(self) -> str:
-        return hashlib.sha256(
-            _canonical_json(self.identity_payload()).encode("utf-8")
-        ).hexdigest()
+        return sha256_text(_canonical_json(self.identity_payload()))
 
 
 @dataclass(frozen=True)
@@ -124,7 +116,7 @@ class EvaluationPlan:
         return _canonical_json(self.identity_payload())
 
     def fingerprint(self) -> str:
-        return hashlib.sha256(self.canonical_json().encode("utf-8")).hexdigest()
+        return sha256_text(self.canonical_json())
 
 
 def default_evaluation_plan(*, mase_seasonality: int | None = None) -> EvaluationPlan:

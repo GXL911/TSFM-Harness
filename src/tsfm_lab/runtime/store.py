@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import re
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from tsfm_lab._internal.canonical import sha256_bytes as _sha256
+from tsfm_lab._internal.durable_io import atomic_write as _atomic_write
 from tsfm_lab.protocol.request import ForecastRequest
 from tsfm_lab.runtime.codec import (
     canonical_request_json,
@@ -35,44 +34,6 @@ def _safe_component(value: str, *, label: str) -> str:
             f"{label} may contain only letters, digits, '.', '_', and '-': {value!r}."
         )
     return value
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def _fsync_directory(path: Path) -> None:
-    flags = getattr(os, "O_DIRECTORY", 0) | os.O_RDONLY
-    try:
-        fd = os.open(path, flags)
-    except OSError:
-        return
-    try:
-        os.fsync(fd)
-    except OSError:
-        pass
-    finally:
-        os.close(fd)
-
-
-def _atomic_write(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-    )
-    temporary_path = Path(temporary_name)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_path, path)
-        _fsync_directory(path.parent)
-    finally:
-        if temporary_path.exists():
-            temporary_path.unlink()
 
 
 class FileRunStore:

@@ -8,7 +8,7 @@ import tarfile
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-from tsfm_lab.study.runner import verify_study
+from tsfm_lab.study.replay import verify_study
 
 
 def archive_study(study, destination):

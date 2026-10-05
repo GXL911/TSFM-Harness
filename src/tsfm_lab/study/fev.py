@@ -19,7 +19,9 @@ from tsfm_lab.evaluation.contracts import build_evaluation_request
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.study.config import load_source
-from tsfm_lab.study.runner import _load_frozen, _run_id, verify_study
+from tsfm_lab.study.artifacts import run_id_for
+from tsfm_lab.study.frozen import load_frozen
+from tsfm_lab.study.replay import verify_study
 
 
 def compare_fev_study(output):
@@ -40,7 +42,7 @@ def compare_fev_study(output):
         raise ValueError(
             "FEV differential requires all configured predictions to be committed and evaluated."
         )
-    _, compiled = _load_frozen(output)
+    _, compiled = load_frozen(output)
     runtime = FileRunStore(output / "runtime")
     comparisons = []
     max_difference = 0.0
@@ -154,7 +156,7 @@ def compare_fev_study(output):
                             "FEV window origin timestamp differs from the stored request."
                         )
                     evaluation = build_evaluation_request(
-                        runtime, _run_id(plan), cell.expected_job_id, target
+                        runtime, run_id_for(plan), cell.expected_job_id, target
                     )
                     forecast = evaluation.forecast
                     prediction = {"predictions": forecast.point[:, 0].astype(np.float64).tolist()}

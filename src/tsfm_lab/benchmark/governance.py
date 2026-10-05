@@ -1,29 +1,16 @@
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from tsfm_lab._internal.canonical import canonical_json as _canonical_json
+from tsfm_lab._internal.canonical import fingerprint_json as _fingerprint
+from tsfm_lab._internal.canonical import sha256_bytes
 from tsfm_lab.benchmark.control import ExperimentPlan
 from tsfm_lab.evaluation.evidence import EvaluationEvidence
 from tsfm_lab.evaluation.records import MetricStatus
 from tsfm_lab.runtime.state import JobStatus
-
-
-def _canonical_json(raw: dict[str, Any]) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=True,
-        allow_nan=False,
-    )
-
-
-def _fingerprint(raw: dict[str, Any]) -> str:
-    return hashlib.sha256(_canonical_json(raw).encode("utf-8")).hexdigest()
 
 
 class CellResolutionStatus(str, Enum):
@@ -196,7 +183,7 @@ class ExperimentEvidence:
         return _canonical_json(self.identity_payload()).encode("utf-8")
 
     def compute_evidence_id(self) -> str:
-        return hashlib.sha256(self.to_bytes()).hexdigest()
+        return sha256_bytes(self.to_bytes())
 
 
 def resolve_experiment_evidence(
