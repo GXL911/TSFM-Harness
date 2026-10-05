@@ -183,8 +183,9 @@ src/tsfm_lab/
 
 ```text
 src/tsfm_lab/
+├── study/          # configurable research orchestration/report/replay; no new semantic truth
 ├── bridges/        # external benchmark translators; noncanonical
-├── diagnostics/    # synthetic workflows; noncanonical
+├── diagnostics/    # synthetic and bounded real-data workflows/probes; noncanonical
 ├── verification/   # backend/checkpoint checks; noncanonical
 └── _internal/      # shared technical mechanisms, never domain truth
 ```
@@ -237,4 +238,5 @@ The goal is not to make the repository look like a production platform. The goal
 - Documentation index: [`docs/index.md`](docs/index.md)
 - Durable runtime / benchmark path: [`docs/runtime_architecture.md`](docs/runtime_architecture.md) and [`docs/developer_guide.md`](docs/developer_guide.md)
 - Architecture review: [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md)
+- Project direction, refactor priorities and dataset coverage: [`docs/project_review_2026-10-05.md`](docs/project_review_2026-10-05.md) — review recommendations, not acceptance of future work.
 - Historical V0.x and freeze documents are retained as design provenance; use `docs/current_status.md` rather than a historical phase label to determine current delivery status.

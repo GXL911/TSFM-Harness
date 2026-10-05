@@ -4,7 +4,23 @@ TSFM-Harness is a protocol-aware forecasting runtime for turning an explicit for
 
 Lightweight array APIs, diagnostics, verification, and external benchmark bridges are **support/translation paths**, not additional sources of canonical truth.
 
-## 10-minute review path
+## Researcher review path
+
+For the actual user workflow, start with:
+
+1. `README.md`
+2. `docs/current_status.md` — distinguish branch implementation, candidate evidence and acceptance.
+3. `docs/research_study_entry.md`
+4. `examples/studies/ett_information_v1.json`
+5. `evidence/research_study_ett/README.md` and its report/replay package.
+6. `src/tsfm_lab/study/` — orchestration of the existing semantic owners.
+
+The [project review](docs/project_review_2026-10-05.md) records current architecture,
+refactor priorities, actual dataset coverage and proposed research direction.
+Its [dataset inventory](data_manifests/research/dataset_inventory_v1.json) separates
+executed evidence, source inspection and future candidates.
+
+## Maintainer review path
 
 Read these in order:
 
@@ -184,4 +200,8 @@ Compatibility imports at older paths remain during the compatibility window. The
 
 V0.8 through V0.14 and the Architecture Compression Sprint are frozen. V0.14 closure is recorded in `docs/v0.14_external_benchmark_bridges_freeze.md`; its design document remains historical rather than being rewritten post hoc.
 
-The next architecture phase is **V1.0 Electricity Day-Ahead Domain Harness**. Domain work should build on the existing Task → Protocol → Request → durable execution → Evaluation → Experiment boundaries rather than introducing a parallel runtime.
+The research branches add a real Chronos2 native-request candidate and a configurable
+CSV study entry; consult `docs/current_status.md` for their evidence and acceptance
+limits. Electricity A7 remains open and is a domain/protocol pressure test within
+the general forecasting project. Further work should build on the existing
+Task → Protocol → Request → execution → Evaluation → Experiment boundaries.

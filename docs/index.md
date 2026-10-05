@@ -14,6 +14,7 @@ Use [`current_status.md`](current_status.md) for **current repository truth**. H
 | Review the real Chronos2 native-request closure | [`chronos2_native_closure.md`](chronos2_native_closure.md) — results, negative ablation, and replay commands |
 | Work on the electricity domain | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md), then the A2–A7 documents below |
 | Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
+| Review project direction, refactor priorities and actual dataset coverage | [`project_review_2026-10-05.md`](project_review_2026-10-05.md) and [dataset inventory](../data_manifests/research/dataset_inventory_v1.json) |
 
 ## Three mental models
 
