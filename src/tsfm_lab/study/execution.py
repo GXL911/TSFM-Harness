@@ -27,6 +27,7 @@ from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.study.artifacts import cell_path, run_id_for, write_json, write_manifest
 from tsfm_lab.study.frozen import load_frozen
 from tsfm_lab.study.provenance import repository_provenance
+from tsfm_lab.study.probes import execute_probes
 from tsfm_lab.study.replay import verify_study
 from tsfm_lab.study.report import render_markdown
 
@@ -140,6 +141,7 @@ def run_study(output, *, threads=None, source_commit=None, progress=None):
                     "acceptance_id": acceptance.report_id,
                 },
             )
+        execute_probes(output, frozen, compiled, provider, progress)
     finally:
         provider.close()
     write_json(

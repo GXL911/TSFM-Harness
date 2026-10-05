@@ -14,6 +14,7 @@ import json
 
 import numpy as np
 
+from tsfm_lab._internal.canonical import fingerprint_json
 from tsfm_lab.adapters._common import build_adapter_result, prepare_forecast_input
 from tsfm_lab.adapters.base import BaseZeroShotForecaster
 from tsfm_lab.core.point import PointKind
@@ -363,3 +364,23 @@ class Chronos2DirectForecaster(BaseZeroShotForecaster):
             raw_quantiles_shape=list(_as_numpy(raw_quantiles[0]).shape),
             raw_mean_shape=list(_as_numpy(raw_mean[0]).shape),
         )
+
+
+def verify_forecast_evidence(request, route, forecast):
+    """Reconstruct native input and checkpoint binding without loading Chronos."""
+    backend = chronos2_payload_document(chronos2_request_payload(request), request)
+    forecast_metadata = forecast.metadata
+    if fingerprint_json(backend) != forecast_metadata["backend_input_sha256"]:
+        raise ValueError("Chronos2 backend input differs from the lawful saved request.")
+    route_config = route.to_dict()
+    revision = route_config["adapter_kwargs"].get("revision")
+    if route.model_id is not None and forecast_metadata["model_id"] != route.model_id:
+        raise ValueError("Chronos2 actual model ID differs from the frozen route.")
+    if revision is not None and forecast_metadata["requested_revision"] != revision:
+        raise ValueError("Chronos2 requested revision differs from the frozen route.")
+    if (
+        revision is not None
+        and len(revision) == 40
+        and forecast_metadata["resolved_revision"] != revision
+    ):
+        raise ValueError("Chronos2 actual revision differs from the frozen route.")

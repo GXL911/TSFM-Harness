@@ -60,3 +60,11 @@ jobs:
       - name: Run lint
         if: matrix.python-version == '3.11'
         run: ruff check .
+
+      - name: Build and verify installed wheel outside checkout
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir "$RUNNER_TEMP/tsfm-dist"
+          python -m venv "$RUNNER_TEMP/tsfm-wheel-env"
+          "$RUNNER_TEMP/tsfm-wheel-env/bin/python" -m pip install "$RUNNER_TEMP"/tsfm-dist/*.whl
+          python scripts/check_installed_study.py --python "$RUNNER_TEMP/tsfm-wheel-env/bin/python"

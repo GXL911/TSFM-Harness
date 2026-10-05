@@ -9,7 +9,6 @@ from __future__ import annotations
 from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -18,7 +17,8 @@ from tsfm_lab._internal.canonical import sha256_bytes
 from tsfm_lab.evaluation.contracts import build_evaluation_request
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
 from tsfm_lab.runtime.store import FileRunStore
-from tsfm_lab.study.config import load_source
+from tsfm_lab.study.source import load_source
+from tsfm_lab.study.fev_compat import check_fev_compatibility, load_fev_task
 from tsfm_lab.study.artifacts import run_id_for
 from tsfm_lab.study.frozen import load_frozen
 from tsfm_lab.study.replay import verify_study
@@ -34,8 +34,8 @@ def compare_fev_study(output):
     import fev.metrics
     import fev.task
     import fev.utils
-    import datasets
 
+    compatibility = check_fev_compatibility()
     output = Path(output)
     summary = verify_study(output)
     if summary["failures"]:
@@ -96,23 +96,11 @@ def compare_fev_study(output):
                     past_dynamic_columns=list(spec.dataset.past_covariates),
                     known_dynamic_columns=list(spec.dataset.future_covariates),
                 )
-                # FEV 0.10 requires a positive num_proc; datasets 4.4.1 even
-                # starts a process manager for 1. Run exactly the upstream map
-                # callbacks serially during loading, without changing data,
-                # window construction or scoring. This scoped override is
-                # recorded in the comparison's provenance.
-                original_map = datasets.Dataset.map
-
-                def serial_map(dataset, *args, **kwargs):
-                    kwargs["num_proc"] = None
-                    return original_map(dataset, *args, **kwargs)
-
-                with patch.object(datasets.Dataset, "map", serial_map):
-                    task.load_full_dataset(num_proc=1)
+                load_fev_task(task)
                 cells = {
-                    cell.request_fingerprint: cell
-                    for cell in plan.cells
-                    if cell.benchmark_case_id == case.case_id
+                    c.request_fingerprint: c
+                    for c in plan.cells
+                    if c.benchmark_case_id == case.case_id
                 }
                 predictions, checked = [], []
                 target_column = spec.dataset.target_columns[0]
@@ -237,6 +225,7 @@ def compare_fev_study(output):
         "schema_version": 1,
         "frozen_fingerprint": summary["frozen_fingerprint"],
         "fev_version": metadata.version("fev"),
+        "compatibility_profile": compatibility,
         "official_source_sha256": {
             module.__name__: sha256_bytes(Path(module.__file__).read_bytes())
             for module in (fev.task, fev.metrics, fev.utils)

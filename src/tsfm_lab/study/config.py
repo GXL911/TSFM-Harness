@@ -6,15 +6,12 @@ the entire execution denominator are fixed before inference.
 
 from __future__ import annotations
 
-import csv
-import re
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from tsfm_lab._internal.canonical import fingerprint_json, sha256_bytes
+from tsfm_lab._internal.canonical import fingerprint_json
 from tsfm_lab.benchmark.control import (
     BenchmarkCaseSpec,
     BenchmarkSpec,
@@ -24,12 +21,11 @@ from tsfm_lab.benchmark.control import (
 )
 from tsfm_lab.data.dataset import ForecastDataset
 from tsfm_lab.evaluation.contracts import EvaluationTarget
-from tsfm_lab.evaluation.plan import EvaluationPlan, MetricSpec
+from tsfm_lab.evaluation.plan import EvaluationPlan
 from tsfm_lab.protocol.plan import ForecastRequestPlan
 from tsfm_lab.protocol.request import build_forecast_request
 from tsfm_lab.protocol.window import materialize_window
 from tsfm_lab.runtime.codec import forecast_request_fingerprint
-from tsfm_lab.runtime.job import ModelRoute
 from tsfm_lab.tasks.availability import (
     FeatureAvailabilityRule,
     InformationAvailabilityContract,
@@ -37,103 +33,8 @@ from tsfm_lab.tasks.availability import (
 from tsfm_lab.tasks.dataset import DatasetSpec
 from tsfm_lab.tasks.origin import ForecastOrigin
 from tsfm_lab.tasks.spec import ForecastTaskSpec
-
-
-def _fields(raw, allowed, required, label):
-    if not isinstance(raw, dict):
-        raise ValueError(f"{label} must be an object.")
-    unknown, missing = set(raw) - set(allowed), set(required) - set(raw)
-    if unknown or missing:
-        raise ValueError(f"{label}: unknown={sorted(unknown)}, missing={sorted(missing)}.")
-
-
-def _identifier(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", value):
-        raise ValueError(f"invalid study identifier: {value!r}.")
-    return value
-
-
-def _indexed(values, key, label):
-    if not isinstance(values, list) or not values:
-        raise ValueError(f"{label} must be a non-empty list.")
-    result = {}
-    for value in values:
-        identifier = _identifier(value[key])
-        if identifier in result:
-            raise ValueError(f"duplicate {label} identifier: {identifier}.")
-        result[identifier] = value
-    return result
-
-
-def _metric(raw):
-    if isinstance(raw, str):
-        return MetricSpec.from_dict(raw)
-    _fields(raw, ("name", "version", "params"), ("name",), "metric")
-    return MetricSpec.from_dict(**raw)
-
-
-def load_source(source, root):
-    _fields(
-        source,
-        (
-            "source_id",
-            "path",
-            "sha256",
-            "url",
-            "revision",
-            "time_column",
-            "frequency",
-            "series_id_columns",
-            "calendar",
-        ),
-        ("source_id", "path", "time_column", "frequency"),
-        "source",
-    )
-    path = Path(root) / source["path"]
-    data = path.read_bytes()
-    digest = sha256_bytes(data)
-    if source.get("sha256") is not None and source["sha256"] != digest:
-        raise ValueError(f"source digest mismatch: {source['source_id']}.")
-    # pandas otherwise silently rewrites duplicate CSV header names.
-    header = next(csv.reader(data.decode("utf-8-sig").splitlines()))
-    if len(header) != len(set(header)):
-        raise ValueError("CSV column names must be unique.")
-    frame = pd.read_csv(
-        path, dtype={name: "string" for name in source.get("series_id_columns", [])}
-    )
-    for column in source.get("series_id_columns", []):
-        if frame[column].isna().any():
-            raise ValueError("series identity columns cannot contain missing values.")
-    time_column = source["time_column"]
-    frame[time_column] = pd.to_datetime(frame[time_column], errors="raise")
-    components = source.get("calendar", [])
-    if not isinstance(components, list) or len(set(components)) != len(components):
-        raise ValueError("calendar must be a list of unique components.")
-    for component in components:
-        categorical = component.endswith("_one_hot")
-        base_component = component.removesuffix("_one_hot")
-        if base_component == "hour":
-            value, period = frame[time_column].dt.hour, 24
-        elif base_component == "weekday":
-            value, period = frame[time_column].dt.dayofweek, 7
-        else:
-            raise ValueError(f"unsupported calendar component: {component}.")
-        derived = (
-            [
-                (f"{base_component}_{index}", (value == index).astype(float))
-                for index in range(period)
-            ]
-            if categorical
-            else [
-                (f"{base_component}_{suffix}", function(2 * np.pi * value / period))
-                for function, suffix in ((np.sin, "sin"), (np.cos, "cos"))
-            ]
-        )
-        for name, values in derived:
-            if name in frame:
-                raise ValueError(f"calendar derivation would overwrite {name}.")
-            frame[name] = values
-    return frame, digest, path
+from tsfm_lab.study.schema import _fields, _identifier, _metric, validate_config, check_cell_budget
+from tsfm_lab.study.source import load_source
 
 
 @dataclass
@@ -145,9 +46,10 @@ class CompiledStudy:
     targets: dict
     requests: dict
     plans: tuple
+    probe_suites: tuple = ()
 
     def identity_payload(self):
-        return {
+        payload = {
             "config_fingerprint": fingerprint_json(self.config),
             "sources": self.sources,
             "tasks": {key: task.to_dict() for key, task in self.tasks.items()},
@@ -162,6 +64,9 @@ class CompiledStudy:
             ],
             "expected_cells": sum(len(p.cells) for p in self.plans),
         }
+        if self.probe_suites:
+            payload["probes"] = [suite.identity_payload() for suite in self.probe_suites]
+        return payload
 
 
 def _pair_key(request):
@@ -223,36 +128,7 @@ def comparison_requests(compiled, comparison):
 
 
 def compile_config(config, data_root):
-    _fields(
-        config,
-        (
-            "schema_version",
-            "name",
-            "description",
-            "sources",
-            "cases",
-            "models",
-            "metrics",
-            "optional_metrics",
-            "comparisons",
-            "step_group_size",
-            "max_cells",
-            "limitations",
-            "hypotheses",
-        ),
-        ("schema_version", "name", "sources", "cases", "models", "metrics", "max_cells"),
-        "study config",
-    )
-    if config["schema_version"] != 1:
-        raise ValueError("study config schema_version must be 1.")
-    _identifier(config["name"])
-    if type(config["max_cells"]) is not int or config["max_cells"] < 1:
-        raise ValueError("max_cells must be a positive integer.")
-    if type(config.get("step_group_size", 1)) is not int or config.get("step_group_size", 1) < 1:
-        raise ValueError("step_group_size must be a positive integer.")
-    sources = _indexed(config["sources"], "source_id", "sources")
-    raw_cases = _indexed(config["cases"], "case_id", "cases")
-    models = _indexed(config["models"], "model_key", "models")
+    sources, raw_cases, routes = validate_config(config)
     plan = EvaluationPlan(tuple(_metric(m) for m in config["metrics"]), plan_name=config["name"])
     optional = tuple(_metric(m).fingerprint() for m in config.get("optional_metrics", []))
     frames, provenance = {}, {}
@@ -261,26 +137,8 @@ def compile_config(config, data_root):
         frames[key] = frame
         provenance[key] = {**source, "sha256": digest, "row_count": len(frame)}
     cases, tasks, targets, requests = {}, {}, {}, {}
+    datasets, keysets, counts = {}, {}, {}
     for key, raw in raw_cases.items():
-        _fields(
-            raw,
-            (
-                "case_id",
-                "source_id",
-                "target_columns",
-                "past_covariates",
-                "future_covariates",
-                "static_features",
-                "availability",
-                "horizon",
-                "context_length",
-                "quantiles",
-                "origins",
-                "series_keys",
-            ),
-            ("case_id", "source_id", "target_columns", "horizon", "context_length", "origins"),
-            "case",
-        )
         source = provenance[raw["source_id"]]
         spec = DatasetSpec(
             dataset_id=source["source_id"],
@@ -292,7 +150,11 @@ def compile_config(config, data_root):
             frequency=source["frequency"],
             series_id_columns=tuple(source.get("series_id_columns", ())),
             data_revision=fingerprint_json(
-                {"csv_sha256": source["sha256"], "calendar": source.get("calendar", [])}
+                {
+                    "csv_sha256": source["sha256"],
+                    "calendar": source.get("calendar", []),
+                    **({"conversion": source["conversion"]} if "conversion" in source else {}),
+                }
             ),
         )
         availability = None
@@ -312,9 +174,12 @@ def compile_config(config, data_root):
         series_keys = tuple(tuple(k) for k in raw.get("series_keys", dataset.series_keys()))
         if not series_keys or len(set(series_keys)) != len(series_keys):
             raise ValueError("series_keys must be non-empty and unique.")
-        origins = raw["origins"]
-        if not origins or len(set(origins)) != len(origins) or origins != sorted(origins):
-            raise ValueError("origins must be non-empty, sorted and unique.")
+        tasks[key], datasets[key], keysets[key] = task, dataset, series_keys
+        counts[key] = len(series_keys) * len(raw["origins"])
+    check_cell_budget(config, counts, routes)
+    for key, raw in raw_cases.items():
+        task, dataset, series_keys = tasks[key], datasets[key], keysets[key]
+        spec, origins = task.dataset, raw["origins"]
         compiled = []
         for series_key in series_keys:
             series = dataset.series_frame(series_key)
@@ -349,37 +214,17 @@ def compile_config(config, data_root):
             optional_metric_spec_fingerprints=optional,
         )
         tasks[key], requests[key] = task, tuple(compiled)
-    plans, route_fingerprints = [], set()
-    for key, model in models.items():
-        _fields(
-            model,
-            ("model_key", "model_name", "model_id", "adapter_kwargs", "cases"),
-            ("model_key", "model_name"),
-            "model",
-        )
-        selected = model.get("cases", list(cases))
-        if not selected or len(set(selected)) != len(selected) or set(selected) - set(cases):
-            raise ValueError("model cases must be a non-empty, unique subset of configured cases.")
-        route = ModelRoute.from_dict(
-            model["model_name"],
-            model_id=model.get("model_id"),
-            adapter_kwargs=model.get("adapter_kwargs"),
-        )
-        if route.fingerprint() in route_fingerprints:
-            raise ValueError("duplicate model routes would double-count the same system.")
-        route_fingerprints.add(route.fingerprint())
+    plans = []
+    for key, (route, selected) in routes.items():
         experiment = ExperimentSpec(
             BenchmarkSpec(config["name"], "1", tuple(cases[c] for c in selected)),
             (SystemUnderTestSpec(key, route),),
         )
         plans.append(materialize_experiment_plan(experiment, {}))
     compiled = CompiledStudy(config, provenance, cases, tasks, targets, requests, tuple(plans))
-    if sum(len(p.cells) for p in plans) > config["max_cells"]:
-        raise ValueError("study exceeds its predeclared max_cells budget.")
-    comparison_names = []
     for comparison in config.get("comparisons", []):
         comparison_requests(compiled, comparison)
-        comparison_names.append(comparison["name"])
-    if len(set(comparison_names)) != len(comparison_names):
-        raise ValueError("comparison names must be unique.")
+    from tsfm_lab.study.probe_plan import build_probe_suite
+
+    compiled.probe_suites = tuple(build_probe_suite(compiled, p) for p in config.get("probes", []))
     return compiled

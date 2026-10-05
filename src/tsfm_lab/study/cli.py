@@ -70,8 +70,10 @@ def main():
             }
         )
     )
-    if result["failures"] or any(
-        r["status"] != "accepted" for r in result["metric_completeness"].values()
+    if (
+        result["failures"]
+        or any(r["status"] != "accepted" for r in result["metric_completeness"].values())
+        or any(p["checks"]["status"] != "passed" for p in result.get("mechanism_probes", []))
     ):
         raise SystemExit(1)
 

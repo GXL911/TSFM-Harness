@@ -6,13 +6,20 @@
 
 | 需求 | 维护位置 | 边界 |
 | --- | --- | --- |
-| 数据配方、配置字段、任务和配对合法性 | `study/config.py` | 编译不加载模型，计划先固定全部案例 |
+| 配置结构、转换配方、预算 | `study/schema.py` | 明确超预算时不读取数据；隐式 panel 在读取系列身份后、物化窗口前检查 |
+| CSV 解码、显式转换与日历派生 | `study/source.py` | 原始字节不改写；编码、列名、日期+小时、时区配方进入数据修订身份 |
+| 任务、窗口、请求和配对合法性 | `study/config.py` | 编译不加载模型，复用既有 materializer 和计划 |
 | 留存输入、冻结计划、从数据重建身份 | `study/frozen.py` | 使用原来的任务、请求和计划身份 |
 | checkout / 安装包来源与环境记录 | `study/provenance.py` | 记录实际存在的源码；不把 lock 摘要当作环境验收 |
 | 文件布局、JSON 写入、完整文件清单 | `study/artifacts.py` | 委托共享编码和原子 IO，不定义新的语义身份 |
 | 会话、逐案例执行与结果留存 | `study/execution.py` | 调用既有 coordinator、provider 和各自的 store |
 | 独立重放、重新评分、分母和报告核验 | `study/replay.py` | 从保留事实重建结果，无需加载模型 |
-| 汇总和报告 | `study/report.py` | micro / macro 分开，失败与缺席继续计入分母 |
+| 验证后的内部结果 | `study/outcomes.py` | StudyOutcome 不替代持久化的事件、预测或指标 |
+| 汇总、配对、成本分析 | `study/analysis.py` | 复用 canonical metric aggregation；micro / macro 分开，缺席保留分母 |
+| Markdown 渲染 | `study/report.py` | 不计算评分，不读取模型或 store |
+| 机制请求转换、纯检验、执行与重放 | `study/probe_plan.py` / `study/probes.py` | 七个独立冻结请求；复用同一 session，单独 run/store，完全不进入精度分母 |
+| 模型证据核验 | `adapters/evidence.py` + 对应 adapter | 通用重放调用分派；扩模型时在 adapter 附近增加 verifier |
+| FEV 软件兼容 | `study/fev_compat.py` | 仅支持已验证 fev 0.10.0 / datasets 4.4.1；未知版本提前拒绝 |
 | 用户命令行 | `study/cli.py` | wheel 的 `tsfm-study` 与 checkout 脚本共用实现 |
 | 归档、官方对照 | `study/bundle.py` / `study/fev.py` | 使用 frozen reader 和 replay，不依赖 runner 的私有实现 |
 
@@ -24,11 +31,17 @@
 
 不要为了减少文件数把 task、request、forecast、metric 和 experiment 合为一个对象；也不要为了统一写法将三个 store 改成通用基类。它们持久化的事实不同。精简针对相同机制和重复编排，保留有用的职责分工。
 
-旧 `diagnostics/chronos2_native_ett.py` 保留历史 v1 格式、执行入口和机制探针。新研究统一进入可配置 study；本批没有把旧归档转换为新格式，也没有声称已经删除旧编排。后续迁移探针时，应先抽出其请求转换和检验函数，再在 study 上调用；历史 reader 和历史报告不能被新格式覆盖。
+旧 `diagnostics/chronos2_native_ett.py` 已退役编译、推理、探针执行和候选 manifest 写入，仅保留历史 v1 归档 reader、原评分计划和原汇总核验。`scripts/run_chronos2_native_study.py` 只接受 `--verify`；新运行使用 `tsfm-study`。历史归档、预测、报告和身份不转换、不覆盖。
+
+[探针配置](../examples/studies/ett_mechanism_probes_v1.json) 从一个合法 scored request 固定七项转换：原未来、扰动未来、NaN 掩码、隐藏有限值、point-only、原目标顺序、倒置目标顺序。父任务的发布滞后与未来可见范围保留；反事实未来具有单独数据修订身份，不生成评分真值。配置必须声明独立 `max_probe_cells`，七个请求/任务/路由/job ID 在加载模型前进入 frozen.json。
+
+执行失败继续保留全部计划探针；所有预测提交后才运行纯机制检验。检验失败也保留预测和失败原因。报告与 CLI 分别呈现精度完整性与机制状态。重放重新构造变换、核验事件/身份/后端证据/成本，重新计算检验结果，不信任保存的 passed 标签。未来扰动敏感性不意味着精度增益；两个目标的顺序检查不代表联合多系列能力。
 
 ## 兼容性验收
 
 - `test_identity_compatibility.py`、`test_compression_closure.py` 固定历史身份与预测字节；`test_canonical_compatibility.py` 额外固定 Unicode、数值编码、异常与 NumPy 参数规范化。
+- `test_study_refactor.py` 保护提前预算、转换配方、父任务可见范围、探针独立分母/失败保留/篡改拒绝、适配器证据和 FEV 临时包装恢复。
+- `test_architecture_dependencies.py` 防止核心执行依赖 study、通用 study 依赖数据专用编排、渲染层计算评分、通用重放新增模型名称分支、旧 writer 复活。
 - `test_study_workflow.py` 核验冻结、会话复用、缺席概率指标、执行/评分失败、完整分母和篡改拒绝。
 - `test_archived_research_study.py` 重放既有 144 案例成功归档和 112 失败 / 32 成功归档，重新核对原始请求、预测、指标和报告；不导入模型后端。
 - `test_study_installation.py` 在没有 checkout 文件的安装布局中执行 API / CLI，并检验修改源码后严格核验拒绝、默认语义重放仍可进行。
@@ -37,11 +50,11 @@
 
 重构会改变当前源码摘要。默认历史重放仍须通过；`--verify-source` 应在归档记录的原执行源码与布局上通过，在这次新源码上拒绝旧归档是正确行为。不得重新生成历史证据去掩盖差异。
 
-安装式验收需要实际构建 wheel，在仓库之外安装，再运行 `tsfm-study`、严格源码重放和 archive / verify。复制包的回归测试保护路径边界，不能代替 wheel 的发布验证。本批实际 wheel 验证只使用经典基线；真实 Chronos2 的历史预测通过归档重放核验，没有重新推理。
+安装式验收需要实际构建 wheel，在仓库之外安装，再运行 `tsfm-study`、严格源码重放和 archive / verify。复制包的回归测试保护路径边界，不能代替 wheel 的发布验证。CI 的 Python 3.11 检查已加入构建 wheel、全新 venv 安装、仓库外控制台执行、严格源码重放和 archive/verify；本地使用同一 `scripts/check_installed_study.py` 验收。该安装 smoke 使用经典基线和人工数据。真实模型迁移证据另行记录。
 
 这些检查不改变 A7 / G4 人工接纳状态，也不扩大真实研究的数据覆盖。训练路径、官方 benchmark 数据任务、断点续跑和多进程研究编排仍不在本批范围。
 
-## 本批验证记录（2026-10-05）
+## 第一批验证记录（2026-10-05，PR #5）
 
 仅核心依赖环境全套测试 **468 通过、1 个可选 FEV 测试跳过**；既有锁定 CPU / FEV 环境全套测试 **469 通过**。Ruff 与 `git diff --check` 通过。上述结果是本地执行，不代表堆叠 PR 的托管 CI 已运行。
 

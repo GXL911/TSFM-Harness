@@ -63,6 +63,8 @@ def verify_bundle(bundle, *, verify_source=False, official_fev=False):
             "status_counts": summary["status_counts"],
             "run_statuses": summary["run_statuses"],
         }
+        if "mechanism_probes" in summary:
+            result["mechanism_probes"] = summary["mechanism_probes"]
         if official_fev:
             from tsfm_lab.study.fev import compare_fev_study
 

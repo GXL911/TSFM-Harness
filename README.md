@@ -47,6 +47,8 @@ The protocol layer builds the exact model-legal `ForecastRequest`: future ground
 
 For a complete CSV research study, use the [configuration-driven study entry](docs/research_study_entry.md): data, tasks, models and comparisons produce saved predictions, metrics, failure lists and a replayable report. This report workflow composes the durable mechanisms below and automatically reuses model sessions across windows:
 
+The same entry supports separately frozen [mechanism probes](examples/studies/ett_mechanism_probes_v1.json). Their forecasts, failures and checks are replayable and excluded from accuracy scoring. The historical ETT workflow is now a read-only archive verifier.
+
 ```bash
 tsfm-study --config examples/studies/minimal.json \
   --data-root /path/to/data --output .artifacts/my-study

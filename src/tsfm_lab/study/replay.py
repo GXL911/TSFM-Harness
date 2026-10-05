@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from tsfm_lab._internal.canonical import fingerprint_json
+from tsfm_lab.adapters.evidence import verify_backend_evidence
 from tsfm_lab.benchmark.governance import (
     AcceptancePolicy,
     CellObservation,
@@ -24,7 +24,10 @@ from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.study.artifacts import cell_path, read_json, run_id_for, verify_manifest
 from tsfm_lab.study.frozen import load_frozen
 from tsfm_lab.study.provenance import source_hashes
-from tsfm_lab.study.report import render_markdown, summarize
+from tsfm_lab.study.report import render_markdown
+from tsfm_lab.study.analysis import summarize
+from tsfm_lab.study.outcomes import StudyOutcome
+from tsfm_lab.study.probes import verify_probes
 
 
 def verify_study(output, *, check_report=True, verify_source=False):
@@ -102,44 +105,12 @@ def verify_study(output, *, check_report=True, verify_source=False):
                 != target.to_bytes()
             ):
                 raise ValueError("saved target differs from the retained source window.")
-            evidence = None
+            evidence, forecast, metrics = None, None, ()
             if job.status is JobStatus.COMMITTED:
                 evaluation = build_evaluation_request(runtime, run_id, cell.expected_job_id, target)
                 route = plan.experiment.suts[0].model_route
-                if evaluation.forecast.model_name != route.model_name:
-                    raise ValueError(
-                        "committed forecast model name differs from the executing route."
-                    )
-                if route.model_name == "chronos2_direct":
-                    from tsfm_lab.adapters.chronos2_direct import (
-                        chronos2_payload_document,
-                        chronos2_request_payload,
-                    )
-
-                    backend = chronos2_payload_document(chronos2_request_payload(request), request)
-                    forecast_metadata = evaluation.forecast.metadata
-                    if fingerprint_json(backend) != forecast_metadata["backend_input_sha256"]:
-                        raise ValueError(
-                            "Chronos2 backend input differs from the lawful saved request."
-                        )
-                    route_config = route.to_dict()
-                    revision = route_config["adapter_kwargs"].get("revision")
-                    if (
-                        route.model_id is not None
-                        and forecast_metadata["model_id"] != route.model_id
-                    ):
-                        raise ValueError("Chronos2 actual model ID differs from the frozen route.")
-                    if revision is not None and forecast_metadata["requested_revision"] != revision:
-                        raise ValueError(
-                            "Chronos2 requested revision differs from the frozen route."
-                        )
-                    if (
-                        revision is not None
-                        and len(revision) == 40
-                        and forecast_metadata["resolved_revision"] != revision
-                    ):
-                        raise ValueError("Chronos2 actual revision differs from the frozen route.")
-                row["forecast"] = evaluation.forecast
+                verify_backend_evidence(request, route, evaluation.forecast)
+                forecast = evaluation.forecast
                 completed = [
                     e
                     for e in events
@@ -169,7 +140,6 @@ def verify_study(output, *, check_report=True, verify_source=False):
                     != evidence.to_bytes()
                 ):
                     raise ValueError("saved evaluation evidence mismatch.")
-                row.update(forecast=evaluation.forecast, metrics_objects=metrics)
             elif row["status"] == "execution_failed":
                 if job.status is not JobStatus.FAILED:
                     raise ValueError("reported execution failure differs from durable state.")
@@ -204,8 +174,11 @@ def verify_study(output, *, check_report=True, verify_source=False):
             observations[cell.cell_id] = CellObservation(
                 run_id, cell.expected_job_id, job.status, evidence
             )
-            row.update(request=request, target=target)
-            rows.append(row)
+            rows.append(
+                StudyOutcome.from_verified(
+                    row, request=request, target=target, forecast=forecast, metrics=metrics
+                )
+            )
         experiment_evidence = resolve_experiment_evidence(plan, observations)
         if (
             benchmarks.read_bytes("evidence", experiment_evidence.evidence_id)
@@ -235,6 +208,9 @@ def verify_study(output, *, check_report=True, verify_source=False):
         run_statuses=run_statuses,
         metric_completeness=acceptance_records,
     )
+    mechanisms = verify_probes(output, frozen, compiled)
+    if mechanisms:
+        summary["mechanism_probes"] = mechanisms
     if check_report:
         if read_json(output / "report.json") != summary:
             raise ValueError("report differs from independently reconstructed results.")

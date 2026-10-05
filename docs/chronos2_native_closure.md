@@ -133,6 +133,8 @@ uv pip install --python .venv-native/bin/python -e .
 下载上表中固定 revision 的 [ETTh1.csv](https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv)，然后：
 
 ```bash
+# 以下旧 writer 命令仅适用于本归档记录的历史执行提交。
+# 当前版本的新运行使用 tsfm-study，见 research_study_entry.md 的机制探针配置。
 HF_HUB_OFFLINE=1 .venv-native/bin/python scripts/run_chronos2_native_study.py \
   --dataset /path/to/ETTh1.csv --output .artifacts/my-native-study \
   --threads 2 --clean-environment \

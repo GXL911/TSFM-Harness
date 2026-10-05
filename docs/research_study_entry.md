@@ -14,12 +14,21 @@
 | models | 注册模型名称、实际模型 ID、adapter 参数和参与的 cases。不同案例自动复用同一路由的 session。 |
 | metrics | 现有 MetricSpec 名称或 `{name, version, params}`。optional_metrics 明确允许缺席的指标；未计算结果继续保存。 |
 | comparisons | 两个 case/model 端点；必须预测相同来源、目标、series/origin、horizon 和真值。require_same_history 额外核对历史、mask 和静态值。 |
-| max_cells | 推理前检查的最大预测案例数；包含计划中的不兼容请求。 |
+| max_cells | 窗口物化前检查的最大精度案例数；包含不兼容请求。隐式 panel 的精确系列数需先解码来源。 |
+| probes / max_probe_cells | 可选独立机制套件及显式预算；每套七个推理请求，不进入精度评分分母。 |
 | step_group_size | 按预测步分组 MAE、RMSE、偏差；多目标分别报告。 |
 
 未知字段、重复 ID/模型路由、错误摘要、错序或不连续时间网格、越界窗口、角色或 availability 不一致、错误配对会在编译阶段拒绝。编译不创建模型。原始 CSV 不静默排序或填补；当前 window materializer 要求窗口内原始动态值有限，再应用发布滞后 mask。面板 ID 按 CSV 字符串保留，例如 `001` 不会变成 `1`；每个系列独立生成请求，不代表联合多系列模型能力。
 
 日历派生只依赖时间戳：`calendar` 可包含 `hour`、`weekday`（sin/cos）和 `hour_one_hot`、`weekday_one_hot`（24/7 列）。派生过程不拟合真值，列名冲突会拒绝；所用组件列表进入数据修订身份。
+
+转换配方 `source.conversion` 可声明 `encoding`、`rename_columns`、`timestamp_format`、`hour_column`、`timezone`。例如日期列加独立小时列：
+
+```json
+{"encoding":"latin-1", "rename_columns":{"Date":"date"}, "timestamp_format":"%d/%m/%Y", "hour_column":"Hour", "timezone":"Asia/Seoul"}
+```
+
+小时必须是 0–23 整数，日期必须在午夜；时区转换要求原始时间无时区，DST 歧义/不存在时间拒绝。不会自动补值或丢弃零需求。配方进入数据修订身份；未声明 conversion 的历史配置保持原数据身份。当前只验证了显式配方的人工回归数据，这不是首尔真实数据研究接纳。
 
 ## 一个仅需核心依赖的例子
 
@@ -74,6 +83,7 @@ python scripts/run_forecast_study.py --execute-prepared .artifacts/my-ett-study 
 | benchmark/ / experiments/ | 原有计划、完整实验分母、执行与必需指标完整性检查 |
 | cells/ | 每个计划案例的 evaluated、execution_failed 或 score_failed 结果与错误 |
 | report.json / report.md | 两种汇总口径、逐窗口配对、按预测步和目标分组误差、概率输出说明、冷/热调用成本、失败清单 |
+| probes/<probe_id>/ | 独立冻结计划、请求/事件/预测、七项结果和重放机制报告；不保存精度真值或指标。 |
 | manifest.json | 整个结果目录的文件成员和 SHA256；修改、删除或新增文件都会被发现 |
 
 冷调用成本包括 adapter/checkpoint 加载；热调用成本是 provider 执行时间。评分和持久化不计入这些调用成本，completion.json 单独记录整个执行阶段 wall time。评分失败时已提交的预测和推理成本继续保留；执行失败没有成功预测耗时，报告中保留其失败分母。时间值绑定真实 durable events。
@@ -94,6 +104,21 @@ python scripts/verify_forecast_study_bundle.py study.tar.gz --verify-source
 
 `--verify-source` 要求当前执行源码集合与记录完全一致；版本或安装布局变化后，应恢复记录的执行版本和布局再核验。默认核验仍检查数据、事件、预测、评分和报告，但不把当前源码和过去源码宣称为同一版本。archive 使用固定元数据，拒绝链接、重复路径和路径穿越。未来数据也包含在可移交数据包里，因此数据包需遵循源数据自身的分享权限。
 
+## 通过统一入口运行机制探针
+
+使用 [ett_mechanism_probes_v1.json](../examples/studies/ett_mechanism_probes_v1.json)，保持已有固定 ETTh1 快照和 Chronos2 revision：
+
+```bash
+tsfm-study --config examples/studies/ett_mechanism_probes_v1.json \
+  --data-root /path/to/ett --output .artifacts/my-mechanism-study --prepare-only
+tsfm-study --execute-prepared .artifacts/my-mechanism-study --threads 2
+tsfm-study --verify .artifacts/my-mechanism-study
+```
+
+该配置只有 1 个真实精度案例与 7 个独立机制案例，作用是迁移验收。探针检验未来输入敏感性、隐藏值不变性、空分位轴及两个目标的列顺序；不证明更多信息改善误差、静态特征消费或联合多系列能力。失败探针和失败检验保留完整分母，CLI 返回非零状态。
+
+旧 ETT 专用 writer 已退役；历史 v1 audit 仍通过 `scripts/run_chronos2_native_study.py --verify <audit.json>` 或完整 bundle verifier 重放。复现旧 writer 必须使用归档记录的历史提交。
+
 ## 官方 FEV Task 对照的限定范围
 
 可选 [compare_fev_study.py](../scripts/compare_fev_study.py) 会将保留的 CSV 转为本地 Parquet，通过真实 `fev.Task` 的窗口 materialization、`get_input_data`、`get_ground_truth` 和 `evaluation_summary`，与保存的请求和预测逐项对照。
@@ -105,7 +130,7 @@ python scripts/compare_fev_study.py .artifacts/my-ett-study --output .artifacts/
 python scripts/verify_forecast_study_bundle.py study.tar.gz --official-fev
 ```
 
-官方依赖可使用已有 [CPU 锁定环境](../constraints/chronos2_native_cpu.txt)。FEV 0.10.0 要求正数 num_proc；datasets 4.4.1 即使 1 也启动多进程。对照器仅在加载预处理期间，用局部 Dataset.map 包装将 num_proc 改为 None，串行执行相同上游 callback。窗口构造和评分代码保持原样；证据明确记录这个执行设置。检查输入时读取 Arrow 原始值，避免 Hugging Face numpy 展示格式引入 float32 转换；官方 scorer 本身也直接读取 Arrow 表。
+官方依赖可使用已有 [CPU 锁定环境](../constraints/chronos2_native_cpu.txt)。FEV 0.10.0 要求正数 num_proc；datasets 4.4.1 即使 1 也启动多进程。`study/fev_compat.py` 在任何数据预处理前要求上述两个精确版本，未知版本给出明确拒绝。对照器限于同步执行，仅在加载预处理期间，用局部 Dataset.map 包装将 num_proc 改为 None，串行执行相同上游 callback。窗口构造和评分代码保持原样；证据明确记录这个执行设置。检查输入时读取 Arrow 原始值，避免 Hugging Face numpy 展示格式引入 float32 转换；官方 scorer 本身也直接读取 Arrow 表。
 
 这是一项使用官方软件的协议差分，仍不是官方 FEV benchmark 子集验收，也不关闭 G4/A7。
 
