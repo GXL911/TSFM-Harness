@@ -42,3 +42,29 @@ def test_initial_failed_attempt_keeps_its_complete_denominator():
     assert result["status_counts"] == {"evaluated": 32, "execution_failed": 112}
     assert result["run_statuses"]["study-chronos2"] == "running"
     assert result["run_statuses"]["study-last_value"] == "completed"
+
+
+def test_committed_unified_mechanisms_replay_without_backend_imports():
+    evidence = EVIDENCE.parent / "unified_mechanism_v1"
+    code = """
+import json, sys
+from tsfm_lab.study.bundle import verify_bundle
+result = verify_bundle(sys.argv[1])
+assert not any(name in sys.modules for name in ('torch', 'chronos', 'transformers', 'fev'))
+print(json.dumps(result))
+"""
+    process = subprocess.run(
+        [sys.executable, "-c", code, str(evidence / "study.tar.gz")],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    result = json.loads(process.stdout)
+    assert result["expected_cells"] == 1 and result["status_counts"] == {"evaluated": 1}
+    probe = result["mechanism_probes"][0]
+    assert probe["expected_cells"] == 7 and probe["status_counts"] == {"forecasted": 7}
+    assert probe["checks"]["status"] == "passed"
+    assert len(probe["outcomes"]) == 7
+    with tarfile.open(evidence / "study.tar.gz", "r:gz") as archive:
+        for name in ("report.json", "report.md"):
+            assert archive.extractfile(name).read() == (evidence / name).read_bytes()
