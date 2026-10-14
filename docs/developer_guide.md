@@ -1,31 +1,95 @@
 # Developer Guide
 
-This guide compresses the project architecture, forecast contract, and backend-addition workflow into one maintenance document.
+This guide is for maintainers changing TSFM-Harness after V0.13. It intentionally starts from the canonical runtime, not the historical raw-array quickstart.
 
-## 1. Public Contract
-
-Every backend receives the same public input shape:
+## 1. Learn the architecture in this order
 
 ```text
-X: [T, F]
+Dataset
+→ Task + Protocol
+→ Request
+→ Job
+→ Provider
+→ Run / Commit
+→ Forecast
+→ Evaluation
+→ Experiment
 ```
 
-Every backend returns `ForecastResult`:
+Source owners:
+
+| Concern | Owner |
+|---|---|
+| Dataset/task semantics | `tasks/`, `data/` |
+| Model-visible legality | `protocol/` |
+| Job identity + durable truth | `runtime/` |
+| Physical execution | `execution/` |
+| Forecast normalization | `core/result.py`, `core/forecast_artifact.py` |
+| Evaluation | `evaluation/` |
+| Experiment/acceptance/comparison | `benchmark/` |
+| Synthetic diagnostics | `diagnostics/` |
+| Backend verification | `verification/` |
+| Shared technical mechanics | `_internal/` |
+
+Do not treat every dataclass as a first-level architecture concept. Internal objects such as `ExperimentCell`, `CellResolution`, `MetricRecord`, and provider metadata exist to enforce invariants inside the larger concepts above.
+
+## 2. Truth ownership rules
+
+Before changing code, identify the truth owner.
 
 ```text
-ForecastResult.point:     [H, F]
-ForecastResult.quantiles: [Q, H, F]
-ForecastResult.point_kind: semantic source of point
-ForecastResult.semantics: input layout, cross-feature semantics, uncertainty source, future-covariate usage
+ForecastTaskSpec     = forecasting problem
+ForecastRequest      = exact model-visible information
+ForecastJob.job_id   = semantic computation identity
+RunEvent[]           = execution truth
+ForecastResult bytes = forecast artifact truth
+EvaluationEvidence   = evaluation closure
+ExperimentPlan       = intended experiment matrix
+ExperimentEvidence   = observed experiment closure
+AcceptanceReport     = acceptance decision
+ComparisonSet        = legal comparison membership
 ```
 
-Backend-specific objects must not leak into the public API. Adapter authors must set `ForecastResult.point_kind` and `ForecastResult.semantics` because point forecasts, input layout, cross-feature behavior, and uncertainty sources differ across routes.
+A report, dataframe, provider return, filesystem file without matching events, synthetic reference JSON, or backend smoke manifest must not silently replace one of these truths.
 
-## 2. Forecast Semantics
+## 3. Dependency rules
 
-`ForecastSemantics` is the single runtime taxonomy for adapter behavior.
+The important boundary constraints are executable tests, not just diagrams.
 
-Required fields:
+Forbidden:
+
+```text
+execution → benchmark
+execution → evaluation
+runtime   → benchmark
+runtime   → evaluation
+protocol  → runtime/evaluation/benchmark
+```
+
+Allowed orchestration:
+
+```text
+benchmark.dispatch → execution
+benchmark          → evaluation/runtime/protocol/data/tasks
+evaluation         → runtime/protocol/core
+execution          → runtime/protocol/core/adapters
+```
+
+If a proposed change requires a lower mechanism layer to import a higher control-plane layer, stop and move orchestration upward instead.
+
+## 4. Forecast and adapter contract
+
+Backends still normalize to `ForecastResult`:
+
+```text
+point:      [H,F]
+quantiles:  [Q,H,F]
+point_kind
+semantics
+metadata
+```
+
+`ForecastSemantics` records:
 
 ```text
 input_layout
@@ -34,129 +98,177 @@ uncertainty_source
 uses_future_covariates
 ```
 
-Allowed `input_layout` values:
+Adapter metadata is provenance; semantic behavior belongs in `ForecastSemantics`.
+
+The historical `X[T,F]` API remains a compatibility route. Canonical execution receives a `ForecastRequest`. The legacy projection is only legal when it can represent the request without dropping covariates, static features, or availability semantics. Otherwise it fails closed.
+
+## 5. Adding or changing a backend
+
+A backend change should normally remain local to `adapters/` plus verification/docs.
+
+1. Define the route's `ForecastSemantics`.
+2. Reuse `adapters/_common.py` validation/result helpers when possible.
+3. Add converter/guard tests that do not download checkpoints.
+4. Implement the adapter and register it in `core/registry.py`.
+5. Keep heavy dependencies lazy.
+6. Add/update the environment checker and backend quickstart when needed.
+7. Run the synthetic diagnostic as a regression check.
+8. Run a real backend smoke in an isolated environment for actual package/checkpoint claims.
+
+Do **not** modify Task/Protocol/Runtime layers merely to accommodate one backend unless the existing semantic contract truly cannot express the requirement.
+
+## 6. Adding or changing a protocol
+
+Protocol changes belong above adapters.
+
+A protocol owns:
 
 ```text
-joint_matrix
-feature_as_item
-target_with_covariates
-api_multiseries
+origin enumeration
+context/window materialization
+information availability
+horizon/target semantics
 ```
 
-Allowed `cross_feature_semantics` values:
+Adapters may transform a legal `ForecastRequest` into model-native tensors/dataframes, but they may not choose a different cutoff, silently extend context, use future targets, or reinterpret covariate availability.
+
+The leakage boundary is:
 
 ```text
-learned_joint
-shared_model_independent
-rule_independent
-unknown
+ForecastWindow  # may contain evaluation_target
+      ↓
+ForecastRequest # cannot contain evaluation_target
 ```
 
-Allowed `uncertainty_source` values:
+## 7. Changing execution
+
+`ExecutionProvider` answers only:
+
+> How do I execute this already-defined ForecastJob?
+
+`ExecutionCoordinator` translates provider effects into V0.10 durable truth.
+
+Provider success is not durable success. The canonical sequence remains:
 
 ```text
-native_quantiles
-native_distribution
-empirical_residual_quantiles
-point_only
+JobStarted
+→ provider effect
+→ ForecastCompleted
+→ forecast artifact
+→ ArtifactCommitted
+→ JobCommitted
 ```
 
-Current mapping:
+If execution fails and `JobFailed` itself cannot be persisted, raise an execution-persistence error rather than silently leaving misleading state.
 
-| Route | Input layout | Cross-feature semantics | Uncertainty source |
-|---|---|---|---|
-| `last_value` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `seasonal_naive` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `moving_average` | `joint_matrix` | `rule_independent` | `empirical_residual_quantiles` |
-| `chronos2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `chronos2_direct` | `joint_matrix` | `learned_joint` | `native_quantiles` |
-| `timesfm` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `moirai2` | `feature_as_item` | `shared_model_independent` | `native_quantiles` |
-| `toto2` | `joint_matrix` | `learned_joint` | `native_quantiles` |
+## 8. Changing evaluation
 
-Baseline controls use `joint_matrix` because they consume the whole public matrix shape, but their cross-feature semantics are `rule_independent`; do not describe them as learned joint routes.
-
-## 3. Runtime Metadata Contract
-
-Every adapter result should include these provenance metadata fields:
+Canonical evaluation starts from a committed forecast artifact plus an explicit target/plan.
 
 ```text
-backend
-model_id
-input_contract
-model_family
-current_adapter_variant
+EvaluationRequest
+→ MetricRecord
+→ AggregateRecord projections
+→ EvaluationEvidence
 ```
 
-Device, dtype, version, context, and backend-specific runtime details may also be recorded in metadata. Semantic fields belong in `ForecastResult.semantics`, not metadata.
+A metric is not just a float. Preserve provenance, status, sufficient statistics, reduction semantics, and metric-spec identity.
 
-Use `tsfm_lab.adapters._common.build_adapter_result(...)` to build this consistently.
+`evaluation.metrics` and `evaluation.split` remain simple compatibility/diagnostic utilities; do not use them as canonical V0.11 evidence in new runtime work.
 
-## 4. Project Layers
+## 9. Changing benchmark/experiment logic
+
+Benchmark identity is model-independent.
 
 ```text
-Public API layer       -> forecast_zero_shot(...)
-Adapter layer          -> src/tsfm_lab/adapters/ + adapters/_common.py
-Synthetic diagnostics  -> src/tsfm_lab/benchmark/reference.py + results/fake_holdout_reference.json
-Evidence layer         -> runtime manifests, env notes, validators, release checklist
+BenchmarkSpec
+→ ExperimentSpec
+→ ExperimentPlan
 ```
 
-## 5. Adding a Backend
+`ExperimentPlan` must materialize the expected matrix before execution. Missing results remain explicit. `ExperimentEvidence` is observed truth; `AcceptanceReport` is a separate policy decision.
 
-Follow this sequence:
+Plan-cell dispatch belongs in `benchmark.dispatch`, not `execution`.
 
-1. Choose `ForecastSemantics`.
-2. Document route-specific assumptions in the adapter module and relevant docs.
-3. Add a real-package checker to `scripts/check_backend_env.py`; use a focused
-   `scripts/backend_diagnostics/` probe only when the public package check cannot
-   establish a required API or output invariant.
-4. Reuse `tsfm_lab.adapters._common.prepare_forecast_input(...)` and
-   `build_adapter_result(...)` unless the backend truly needs a different contract.
-5. Write converter tests first; unit tests must not download real models.
-6. Implement `src/tsfm_lab/adapters/<backend>.py` and return `ForecastResult`.
-7. Register the backend in `src/tsfm_lab/core/registry.py`.
-8. Add `examples/<N>_quickstart_<backend>.py`.
-9. Run fake holdout:
+## 10. Diagnostics and verification
+
+Synthetic fake-holdout logic is canonical only for its own diagnostic artifact and lives under:
+
+```text
+tsfm_lab.diagnostics
+```
+
+Backend package/checkpoint/environment verification lives under:
+
+```text
+tsfm_lab.verification
+```
+
+Compatibility shims at older `benchmark.reference` and `evidence` import paths remain temporarily, but new code should use the canonical owners.
+
+Neither diagnostics nor verification may be promoted into `EvaluationEvidence`/`ExperimentEvidence` without going through the canonical runtime contracts.
+
+## 11. Shared mechanisms
+
+`_internal/` may contain reusable **technical mechanisms**, never domain truth.
+
+Current examples:
+
+```text
+_internal/canonical.py  # canonical JSON / SHA mechanics
+_internal/durable_io.py # immutable filesystem durability mechanics
+```
+
+Do not introduce `BaseStore`, `UniversalIdentity`, or other generic frameworks merely to remove a few repeated lines. Share mechanisms; keep domain stores and semantic validation with their owners.
+
+## 12. Public-surface policy
+
+`benchmark`, `evaluation`, and `execution` package `__all__` lists are deliberately small first-read facades. Advanced implementation details remain available from owning submodules and some temporary compatibility attributes.
+
+`tests/test_public_surface.py` guards against accidental namespace growth.
+
+If you need to expose a new package-level symbol, justify why a maintainer should encounter it in the first 30 minutes of reading the project.
+
+## 13. Local checks
+
+Run:
 
 ```bash
-python scripts/run_fake_holdout.py --model <backend> --T 600 --F 6 --H 48 --seed 42
-```
-
-10. Update `results/fake_holdout_reference.json`.
-11. Regenerate and validate:
-
-```bash
-python scripts/collect_results.py
+pytest -q
 python scripts/validate_reference_results.py
+python scripts/validate_evidence.py
+ruff check .
 ```
 
-12. Run a real package/checkpoint smoke in an isolated environment and review the generated evidence manifest.
-13. Update `docs/envs.md`, docs, and README when needed.
+CI runs the core gate on Python 3.10, 3.11, and 3.12.
 
-## 6. Synthetic Reference Policy
+Important architecture regression tests include:
 
-`results/fake_holdout_reference.json` is the only source of truth for frozen
-synthetic diagnostic values. Each row contains route identity, point semantics,
-forecast semantics, metrics, and an environment label. It does not contain a
-broad `validated` status, duplicated per-model Markdown path, or package-version
-claim.
+```text
+test_task_contract.py
+test_protocol_runtime.py
+test_runtime_identity.py
+test_durable_runtime.py
+test_evaluation_os.py
+test_benchmark_*.py
+test_execution_runtime.py
+test_execution_fail_closed.py
+test_architecture_dependencies.py
+test_identity_compatibility.py
+test_public_surface.py
+```
 
-`results/summary_fake_holdout.md` is generated deterministically from the JSON.
-The validator checks JSON schema, metric ranges, enum values, and summary
-freshness. It does not parse prose or prove checkpoint reproducibility.
+## 14. Change review checklist
 
-Real package imports, checkpoint execution, and clean-environment reproduction
-are recorded separately through evidence manifests; see
-`docs/REAL_BACKEND_VERIFICATION.md`.
+Before merging a core change, answer:
 
+1. Which canonical truth does this touch?
+2. Does it change semantic identity bytes/fingerprints?
+3. Does it introduce another owner for an existing truth?
+4. Does it duplicate an existing technical mechanism?
+5. Does it invert the dependency graph?
+6. Can the change remain local to one semantic layer?
+7. Is there a fail-closed regression test?
+8. Does the first-read public surface stay small?
 
-## 7. Runtime Evidence Policy
-
-Unit tests may use fake backend objects to verify converters and guards. They
-may not be used to claim package import, checkpoint execution, or clean
-environment reproduction.
-
-Use `scripts/run_backend_smoke.py` for real runs. Transient output belongs in
-`evidence/runs/`; reviewed passing artifacts may be copied to
-`evidence/accepted/`. Run `scripts/validate_evidence.py` in CI and before a
-release. See `REAL_BACKEND_VERIFICATION.md` for backend-specific commands.
+If the answer to 3, 4, or 5 is “yes,” the design needs another pass before more code is added.

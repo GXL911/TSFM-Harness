@@ -1,6 +1,10 @@
-"""Machine-readable runtime evidence utilities."""
+"""Compatibility package for legacy backend verification imports.
 
-from tsfm_lab.evidence.schema import (
+Canonical backend smoke verification lives in :mod:`tsfm_lab.verification`.
+This package is retained temporarily for compatibility only.
+"""
+
+from tsfm_lab.verification.backend_smoke import (
     EVIDENCE_SCHEMA_VERSION,
     load_evidence_manifest,
     validate_evidence_manifest,

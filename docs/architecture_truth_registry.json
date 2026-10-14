@@ -1,0 +1,236 @@
+{
+  "schema_version": 2,
+  "baseline": {
+    "branch": "architecture/v0.13-backend-runtime",
+    "commit": "5948bda64b7603064e061fb892ce9eb36f118e0c",
+    "phase": "architecture_compression_sprint"
+  },
+  "principles": {
+    "semantic_truth_rule": "one semantic truth -> one owner",
+    "mechanism_rule": "one technical mechanism -> one implementation",
+    "compression_default": "preserve semantics and identities unless a separately reviewed bug fix requires migration"
+  },
+  "truths": [
+    {
+      "id": "dataset_schema_truth",
+      "question": "What data fields and immutable dataset revision define the forecasting source?",
+      "owner": "tsfm_lab.tasks.dataset.DatasetSpec",
+      "supporting_runtime_object": "tsfm_lab.data.dataset.ForecastDataset"
+    },
+    {
+      "id": "task_semantic_truth",
+      "question": "What forecasting problem is being asked independent of model and executor?",
+      "owner": "tsfm_lab.tasks.spec.ForecastTaskSpec",
+      "supporting_objects": [
+        "DatasetSpec",
+        "InformationAvailabilityContract",
+        "ForecastOrigin"
+      ]
+    },
+    {
+      "id": "visibility_truth",
+      "question": "What exact model-legal information may the system under test see for one origin?",
+      "owner": "tsfm_lab.protocol.request.ForecastRequest",
+      "source_control_object": "tsfm_lab.protocol.window.ForecastWindow",
+      "critical_invariant": "evaluation target is structurally absent from ForecastRequest"
+    },
+    {
+      "id": "job_semantic_truth",
+      "question": "What exact semantic computation is intended before choosing a concrete execution provider?",
+      "owner": "tsfm_lab.runtime.job.ForecastJob",
+      "canonical_artifact": "ForecastJob.job_id",
+      "identity_components": [
+        "task fingerprint",
+        "request fingerprint",
+        "series key",
+        "origin",
+        "model route fingerprint",
+        "runtime policy fingerprint"
+      ],
+      "must_not_include": [
+        "run_id",
+        "execution provider identity",
+        "attempt number",
+        "process id"
+      ]
+    },
+    {
+      "id": "execution_truth",
+      "question": "What computation actually happened and what durable state transitions committed?",
+      "owner": "tsfm_lab.runtime.events.RunEvent",
+      "canonical_artifact": "ordered RunEvent stream",
+      "projection": "tsfm_lab.runtime.state.RunState",
+      "persistence_owner": "tsfm_lab.runtime.store.FileRunStore",
+      "critical_invariants": [
+        "RunState is rebuilt from events",
+        "ProviderSuccess != JobCommitted",
+        "ForecastCompleted != JobCommitted",
+        "job commit requires durable artifact evidence",
+        "interrupted nonterminal attempts remain recoverable"
+      ]
+    },
+    {
+      "id": "forecast_artifact_truth",
+      "question": "What canonical bytes represent one normalized forecast result?",
+      "owner": "tsfm_lab.core.forecast_artifact",
+      "semantic_object": "tsfm_lab.core.result.ForecastResult",
+      "canonical_artifact": "deterministic serialized ForecastResult bytes",
+      "compatibility_reexport": "tsfm_lab.evaluation.artifacts"
+    },
+    {
+      "id": "evaluation_atomic_truth",
+      "question": "What is the identity-rich result of applying one metric specification to one committed forecast/target pair?",
+      "owner": "tsfm_lab.evaluation.records.MetricRecord",
+      "supporting_objects": [
+        "EvaluationRequest",
+        "MetricSpec",
+        "EvaluationPlan"
+      ],
+      "critical_invariants": [
+        "metric result includes provenance",
+        "NOT_APPLICABLE is explicit evidence",
+        "sufficient statistics are retained for valid aggregation"
+      ]
+    },
+    {
+      "id": "evaluation_closure_truth",
+      "question": "What complete evaluation evidence exists for one explicit evaluation plan?",
+      "owner": "tsfm_lab.evaluation.evidence.EvaluationEvidence",
+      "contains": [
+        "MetricRecord facts",
+        "AggregateRecord projections",
+        "EvaluationPlan identity"
+      ]
+    },
+    {
+      "id": "benchmark_definition_truth",
+      "question": "What model-independent benchmark semantics define comparability?",
+      "owner": "tsfm_lab.benchmark.control.BenchmarkSpec",
+      "case_owner": "tsfm_lab.benchmark.control.BenchmarkCaseSpec",
+      "critical_invariant": "model/SUT changes must not change benchmark identity"
+    },
+    {
+      "id": "experiment_intent_truth",
+      "question": "What complete experiment matrix was intended before execution?",
+      "owner": "tsfm_lab.benchmark.control.ExperimentPlan",
+      "supporting_objects": [
+        "ExperimentSpec",
+        "SystemUnderTestSpec",
+        "ExperimentCell"
+      ],
+      "critical_invariant": "expected cells are materialized before execution"
+    },
+    {
+      "id": "experiment_observation_truth",
+      "question": "How completely did observed committed/evaluated facts resolve the planned experiment matrix?",
+      "owner": "tsfm_lab.benchmark.governance.ExperimentEvidence",
+      "supporting_objects": [
+        "CellObservation",
+        "CellResolution"
+      ],
+      "critical_invariants": [
+        "missing cells remain explicit",
+        "one execution instance cannot resolve multiple planned cells"
+      ]
+    },
+    {
+      "id": "acceptance_truth",
+      "question": "Does immutable experiment evidence satisfy one explicit versioned acceptance policy?",
+      "owner": "tsfm_lab.benchmark.governance.AcceptanceReport",
+      "policy_owner": "tsfm_lab.benchmark.governance.AcceptancePolicy",
+      "critical_invariant": "evidence is not mutated by acceptance"
+    },
+    {
+      "id": "comparison_membership_truth",
+      "question": "Which accepted experiments are legally comparable under one benchmark identity?",
+      "owner": "tsfm_lab.benchmark.governance.ComparisonSet",
+      "critical_invariant": "all members share one benchmark fingerprint and explicit acceptance provenance"
+    }
+  ],
+  "noncanonical_systems": [
+    {
+      "category": "compatibility_api",
+      "paths": [
+        "src/tsfm_lab/api.py",
+        "src/tsfm_lab/core/registry.py::forecast_zero_shot",
+        "src/tsfm_lab/protocol/request.py::ForecastRequest.legacy_target_matrix"
+      ]
+    },
+    {
+      "category": "legacy_simple_evaluation",
+      "paths": [
+        "src/tsfm_lab/evaluation/metrics.py",
+        "src/tsfm_lab/evaluation/split.py"
+      ]
+    },
+    {
+      "category": "synthetic_diagnostics",
+      "canonical_owner": "src/tsfm_lab/diagnostics/fake_holdout.py",
+      "compatibility_shim": "src/tsfm_lab/benchmark/reference.py",
+      "artifacts": [
+        "results/fake_holdout_reference.json",
+        "results/summary_fake_holdout.md"
+      ]
+    },
+    {
+      "category": "backend_verification",
+      "canonical_owner": "src/tsfm_lab/verification/backend_smoke.py",
+      "compatibility_shims": [
+        "src/tsfm_lab/evidence/schema.py",
+        "src/tsfm_lab/evidence/__init__.py"
+      ]
+    },
+    {
+      "category": "external_benchmark_bridges",
+      "owner": "src/tsfm_lab/bridges/",
+      "role": "noncanonical translation and provenance boundary",
+      "canonical_outputs": [
+        "ForecastTaskSpec",
+        "RollingOriginProtocol",
+        "EvaluationPlan",
+        "BenchmarkCaseSpec"
+      ],
+      "critical_invariants": [
+        "bridge provenance never replaces canonical internal identity",
+        "unsupported external semantics fail closed",
+        "validated external result rows never become internal evidence"
+      ]
+    }
+  ],
+  "shared_mechanisms": {
+    "canonical_identity_mechanics": "src/tsfm_lab/_internal/canonical.py",
+    "immutable_durable_io_mechanics": "src/tsfm_lab/_internal/durable_io.py"
+  },
+  "dependency_constraints_after_c2": {
+    "forbidden": [
+      "execution -> benchmark",
+      "execution -> evaluation",
+      "runtime -> benchmark",
+      "runtime -> evaluation",
+      "protocol -> runtime",
+      "protocol -> evaluation",
+      "protocol -> benchmark",
+      "bridges -> execution",
+      "bridges -> runtime",
+      "bridges -> external benchmark runtime packages"
+    ],
+    "allowed_directional_examples": [
+      "data -> tasks",
+      "protocol -> data/tasks",
+      "runtime -> protocol/core",
+      "execution -> runtime/protocol/core/adapters",
+      "evaluation -> runtime/protocol/core",
+      "benchmark -> evaluation/runtime/protocol/data/tasks",
+      "benchmark.dispatch -> execution",
+      "bridges -> benchmark/evaluation/protocol/tasks",
+      "diagnostics/verification -> canonical layers"
+    ]
+  },
+  "public_surface_policy": {
+    "benchmark": "small first-read facade; lower-level cells/statuses stay in submodules",
+    "evaluation": "request/plan/evidence workflow facade; records/aggregation/legacy helpers stay in submodules",
+    "execution": "provider/coordinator/result/context facade; detailed errors/metadata stay in submodules",
+    "bridges": "small translator/provenance facade; no external runtime dependency or truth ownership",
+    "compatibility_rule": "temporary compatibility attributes may remain without membership in package __all__"
+  }
+}

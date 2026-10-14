@@ -1,0 +1,34 @@
+{
+  "files_verified": 898,
+  "runs": {
+    "primary": {
+      "verified_jobs": 48,
+      "failed_jobs": 0,
+      "official_fev": true,
+      "official_fev_version": "0.10.0",
+      "official_fev_max_abs_difference": 2.220446049250313e-16,
+      "official_fev_scope": "univariate per-window and pooled N=8 MAE/RMSE/WQL",
+      "multitarget_rmse_boundary": {
+        "fev_mean_target_rmse": 5.0,
+        "internal_pooled_rmse": 6.4031242374328485,
+        "definitions_match_for_multiple_targets": false
+      },
+      "durable_events_verified": 244
+    },
+    "repeat": {
+      "verified_jobs": 48,
+      "failed_jobs": 0,
+      "official_fev": true,
+      "official_fev_version": "0.10.0",
+      "official_fev_max_abs_difference": 2.220446049250313e-16,
+      "official_fev_scope": "univariate per-window and pooled N=8 MAE/RMSE/WQL",
+      "multitarget_rmse_boundary": {
+        "fev_mean_target_rmse": 5.0,
+        "internal_pooled_rmse": 6.4031242374328485,
+        "definitions_match_for_multiple_targets": false
+      },
+      "durable_events_verified": 244
+    }
+  },
+  "repeat_byte_identical_forecasts": 48
+}

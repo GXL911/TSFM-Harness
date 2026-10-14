@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "contracts": [
+    {
+      "feature_id": "calendar_market_structure",
+      "source_asset_id": null,
+      "bidding_zone": "DE-LU",
+      "temporal_role": "static",
+      "availability_evidence": "deterministic",
+      "relation_to_origin": "not_applicable",
+      "vintage_mode": "not_applicable",
+      "model_visibility": "static",
+      "availability_note": "Calendar, weekday, DST state, market regime, and MTU structure are deterministic from the frozen market calendar at the forecast origin.",
+      "claim_boundary": "Strict T0 input; deterministic and not a historical-vintage claim.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t1_benchmark_contract": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t3_point_in_time_vintage": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "entsoe_day_ahead_load_forecast_final_state",
+      "source_asset_id": "entsoe_de_lu_day_ahead_load_forecast_candidate",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "future_forecast",
+      "availability_evidence": "publication_rule",
+      "relation_to_origin": "proven_pre_origin",
+      "vintage_mode": "final_state",
+      "model_visibility": "forecast_horizon",
+      "availability_note": "The forecast product class is required to be published before the day-ahead gate, but REST/FMS materializes a later/final state and does not prove the exact numeric revision visible at D-1 12:00.",
+      "claim_boundary": "May support T2 publication-rule-audited experiments only with an explicit vintage-unresolved claim; not T3 point-in-time deployment evidence.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "strict_historical_only", "reason": "T0 excludes stochastic future-forecast covariates."},
+        "t1_benchmark_contract": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "not_admitted_by_benchmark_contract", "reason": "Feature lacks the exact benchmark-contract evidence/materialization required."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": false, "claim_boundary": "publication_rule_audited_vintage_unresolved", "reason": "Product class is proven pre-origin by publication rules; the final-state numeric value is not claimed to equal the historical cutoff value."},
+        "t3_point_in_time_vintage": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "exact_historical_vintage_required", "reason": "T3 requires point-in-time historical revision evidence."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": false, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "entsoe_wind_solar_current_final_state",
+      "source_asset_id": "entsoe_de_lu_wind_solar_forecast_candidate",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "future_forecast",
+      "availability_evidence": "final_state_materialization",
+      "relation_to_origin": "unresolved",
+      "vintage_mode": "final_state",
+      "model_visibility": "forecast_horizon",
+      "availability_note": "CurrentGenerationForecast is continuously updated. The present FMS/REST materialization does not establish which numeric revision was visible at D-1 12:00.",
+      "claim_boundary": "Not T2/T3 admissible until historical point-in-time evidence is recovered; Oracle only.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "strict_historical_only", "reason": "T0 excludes stochastic future-forecast covariates."},
+        "t1_benchmark_contract": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "not_admitted_by_benchmark_contract", "reason": "Feature lacks the exact benchmark-contract evidence/materialization required."},
+        "t2_publication_rule_audited": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "not_admitted_by_publication_rule", "reason": "Feature is post-origin, unresolved, or lacks publication-rule evidence."},
+        "t3_point_in_time_vintage": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "exact_historical_vintage_required", "reason": "T3 requires point-in-time historical revision evidence."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": false, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "entsoe_wind_solar_day_ahead_18_final_state",
+      "source_asset_id": "entsoe_de_lu_wind_solar_forecast_candidate",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "future_forecast",
+      "availability_evidence": "publication_rule",
+      "relation_to_origin": "post_origin",
+      "vintage_mode": "final_state",
+      "model_visibility": "forecast_horizon",
+      "availability_note": "ENTSO-E fixed DayAheadGenerationForecast is the D-1 18:00 snapshot, which is after the frozen D-1 12:00 DE-LU information cutoff.",
+      "claim_boundary": "Rejected from T0-T3 at a 12:00 origin; Oracle/final-state sensitivity only.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "strict_historical_only", "reason": "T0 excludes stochastic future-forecast covariates."},
+        "t1_benchmark_contract": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "not_admitted_by_benchmark_contract", "reason": "Feature lacks the exact benchmark-contract evidence/materialization required."},
+        "t2_publication_rule_audited": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "not_admitted_by_publication_rule", "reason": "Feature is post-origin, unresolved, or lacks publication-rule evidence."},
+        "t3_point_in_time_vintage": {"allowed": false, "cutoff_value_verified": false, "claim_boundary": "exact_historical_vintage_required", "reason": "T3 requires point-in-time historical revision evidence."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": false, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "lagged_actual_load",
+      "source_asset_id": "smard_de_lu_actual_load",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "historical_actual",
+      "availability_evidence": "historical_observation",
+      "relation_to_origin": "proven_pre_origin",
+      "vintage_mode": "historical_materialized",
+      "model_visibility": "historical_context",
+      "availability_note": "Realized load is historical-only; task-level publication-lag clipping must prove each selected observation was visible before the origin.",
+      "claim_boundary": "Strict T0 only after publication-lag clipping; never use future realized load.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t1_benchmark_contract": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t3_point_in_time_vintage": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "lagged_actual_solar",
+      "source_asset_id": "smard_de_lu_actual_solar",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "historical_actual",
+      "availability_evidence": "historical_observation",
+      "relation_to_origin": "proven_pre_origin",
+      "vintage_mode": "historical_materialized",
+      "model_visibility": "historical_context",
+      "availability_note": "Realized solar generation is historical-only; task-level publication-lag clipping applies.",
+      "claim_boundary": "Strict T0 only after publication-lag clipping.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t1_benchmark_contract": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t3_point_in_time_vintage": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "lagged_actual_wind_onshore",
+      "source_asset_id": "smard_de_lu_actual_wind_onshore",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "historical_actual",
+      "availability_evidence": "historical_observation",
+      "relation_to_origin": "proven_pre_origin",
+      "vintage_mode": "historical_materialized",
+      "model_visibility": "historical_context",
+      "availability_note": "Realized onshore wind generation is historical-only; task-level publication-lag clipping applies.",
+      "claim_boundary": "Strict T0 only after publication-lag clipping.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t1_benchmark_contract": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t3_point_in_time_vintage": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    },
+    {
+      "feature_id": "lagged_day_ahead_price",
+      "source_asset_id": "smard_de_lu_day_ahead_price",
+      "bidding_zone": "DE-LU",
+      "temporal_role": "historical_actual",
+      "availability_evidence": "historical_observation",
+      "relation_to_origin": "proven_pre_origin",
+      "vintage_mode": "historical_materialized",
+      "model_visibility": "historical_context",
+      "availability_note": "Only already-cleared historical day-ahead prices may enter context. Same-horizon target truth remains hidden.",
+      "claim_boundary": "Strict T0 input when the request window ends no later than the information cutoff.",
+      "notes": "",
+      "protocol_admission": {
+        "t0_strict_historical": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t1_benchmark_contract": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t2_publication_rule_audited": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "t3_point_in_time_vintage": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "strict_historical", "reason": "Feature is deterministic/static or historical context proven pre-origin. Task-level publication-lag clipping still applies to realized observations."},
+        "omega_final_state_oracle": {"allowed": true, "cutoff_value_verified": true, "claim_boundary": "oracle_only", "reason": "Oracle protocol may expose final/post-origin materializations, but cannot support a deployment-time information-set claim."}
+      }
+    }
+  ]
+}

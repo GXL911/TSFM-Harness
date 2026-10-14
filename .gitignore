@@ -22,6 +22,7 @@ venv/
 # Local outputs
 .test_tmp/
 .tsfm_lab_tmp/
+.artifacts/
 results/runs/
 *.zip
 

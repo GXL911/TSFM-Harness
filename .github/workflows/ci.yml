@@ -1,7 +1,7 @@
 name: CI
 
 # Cost policy: feature-branch pushes do not run hosted CI.
-# PRs run the full Python compatibility matrix; main gets one Python 3.11 safety gate.
+# PRs to main run the full Python compatibility matrix; main gets one Python 3.11 safety gate.
 on:
   pull_request:
     branches:
@@ -53,6 +53,47 @@ jobs:
         if: matrix.python-version == '3.11'
         run: python scripts/validate_evidence.py
 
+      - name: Validate electricity research-data evidence
+        if: matrix.python-version == '3.11'
+        run: python scripts/validate_electricity_evidence.py
+
       - name: Run lint
         if: matrix.python-version == '3.11'
         run: ruff check .
+
+      - name: Build and verify installed wheel outside checkout
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir "$RUNNER_TEMP/tsfm-dist"
+          python -m venv "$RUNNER_TEMP/tsfm-wheel-env"
+          "$RUNNER_TEMP/tsfm-wheel-env/bin/python" -m pip install "$RUNNER_TEMP"/tsfm-dist/*.whl
+          python scripts/check_installed_study.py --python "$RUNNER_TEMP/tsfm-wheel-env/bin/python"
+
+  windows-portability:
+    # One focused Windows job on PR/manual runs; main pushes keep the small safety gate.
+    if: github.event_name != 'push'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install core and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Verify portable manifests and historical archives
+        run: >-
+          python -m pytest -q
+          tests/test_archived_research_study.py
+          tests/test_study_artifact_io.py
+          tests/test_study_workflow.py
+          tests/test_persistent_subprocess_provider.py
+      - name: Verify Windows wheel console outside checkout
+        shell: pwsh
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir "$env:RUNNER_TEMP/tsfm-dist"
+          python -m venv "$env:RUNNER_TEMP/tsfm-wheel-env"
+          $wheel = (Get-ChildItem "$env:RUNNER_TEMP/tsfm-dist/*.whl").FullName
+          & "$env:RUNNER_TEMP/tsfm-wheel-env/Scripts/python.exe" -m pip install $wheel
+          python scripts/check_installed_study.py --python "$env:RUNNER_TEMP/tsfm-wheel-env/Scripts/python.exe"

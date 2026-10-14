@@ -1,13 +1,16 @@
 from pathlib import Path
 
-from tsfm_lab.benchmark.reference import build_backend_mode_rows, load_reference_results
+from tsfm_lab.diagnostics.fake_holdout import (
+    build_backend_mode_rows,
+    load_reference_results,
+)
 
 
 REFERENCE_PATH = Path("results/fake_holdout_reference.json")
 
 
 def main() -> None:
-    """Print a compact table of registered backend forecast semantics."""
+    """Print a compact table of synthetic diagnostic backend semantics."""
 
     payload = load_reference_results(REFERENCE_PATH)
     rows = build_backend_mode_rows(payload)

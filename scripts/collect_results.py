@@ -1,14 +1,14 @@
 import argparse
 from pathlib import Path
 
-from tsfm_lab.benchmark.reference import generate_summary, load_reference_results
+from tsfm_lab.diagnostics.fake_holdout import generate_summary, load_reference_results
 
 
 def main() -> None:
     """Generate the committed fake-holdout Markdown summary."""
 
     parser = argparse.ArgumentParser(
-        description="Generate fake-holdout benchmark summary from reference JSON."
+        description="Generate fake-holdout diagnostic summary from reference JSON."
     )
     parser.add_argument(
         "--input",

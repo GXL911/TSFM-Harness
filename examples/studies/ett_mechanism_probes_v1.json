@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "name": "ett-mechanism-migration-v1",
+  "description": "Bounded real-checkpoint validation of the unified mechanism workflow; not an accuracy-benefit study or official benchmark.",
+  "sources": [
+    {
+      "source_id": "ETTh1",
+      "path": "ETTh1.csv",
+      "url": "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv",
+      "revision": "1d16c8f4f943005d613b5bc962e9eeb06058cf07",
+      "sha256": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+      "time_column": "date",
+      "frequency": "h",
+      "calendar": [
+        "hour",
+        "weekday"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "ETTh1.cyclic_future",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos"
+      ],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_key": "chronos2",
+      "model_name": "chronos2_direct",
+      "model_id": "amazon/chronos-2",
+      "adapter_kwargs": {
+        "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+        "device_map": "cpu"
+      }
+    }
+  ],
+  "metrics": [
+    "mae",
+    "rmse",
+    "mean_pinball_loss",
+    "mean_weighted_quantile_loss"
+  ],
+  "optional_metrics": [
+    "mean_pinball_loss",
+    "mean_weighted_quantile_loss"
+  ],
+  "comparisons": [],
+  "step_group_size": 6,
+  "max_cells": 1,
+  "hypotheses": [],
+  "limitations": [
+    "One fixed ETTh1 window validates migration and replay, not cross-domain generalization or accuracy gain.",
+    "Counterfactual futures and promoted targets are mechanism jobs with no evaluation truth or accuracy scoring.",
+    "Static features and joint multi-series inference remain outside this suite."
+  ],
+  "max_probe_cells": 7,
+  "probes": [
+    {
+      "probe_id": "information-contract",
+      "case_id": "ETTh1.cyclic_future",
+      "model_key": "chronos2",
+      "origin": 12000,
+      "feature": "HUFL",
+      "mask_last_steps": 24,
+      "future_shift_steps": 12
+    }
+  ]
+}

@@ -1,0 +1,824 @@
+{
+  "schema_version": 1,
+  "name": "ett-information-encoding-v1",
+  "description": "Fixed-checkpoint replication and calendar-encoding pilot using the general CSV study entry. This is not an official ETT, FEV or GIFT benchmark.",
+  "sources": [
+    {
+      "source_id": "ETTh1",
+      "path": "ETTh1.csv",
+      "url": "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv",
+      "revision": "1d16c8f4f943005d613b5bc962e9eeb06058cf07",
+      "sha256": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+      "time_column": "date",
+      "frequency": "h",
+      "calendar": [
+        "hour",
+        "weekday",
+        "hour_one_hot",
+        "weekday_one_hot"
+      ]
+    },
+    {
+      "source_id": "ETTh2",
+      "path": "ETTh2.csv",
+      "url": "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh2.csv",
+      "revision": "1d16c8f4f943005d613b5bc962e9eeb06058cf07",
+      "sha256": "a3dc2c597b9218c7ce1cd55eb77b283fd459a1d09d753063f944967dd6b9218b",
+      "time_column": "date",
+      "frequency": "h",
+      "calendar": [
+        "hour",
+        "weekday",
+        "hour_one_hot",
+        "weekday_one_hot"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "ETTh1.target_only",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.past_measurements",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.cyclic_history",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.cyclic_future",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos"
+      ],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.onehot_history",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "hour_0",
+        "hour_1",
+        "hour_2",
+        "hour_3",
+        "hour_4",
+        "hour_5",
+        "hour_6",
+        "hour_7",
+        "hour_8",
+        "hour_9",
+        "hour_10",
+        "hour_11",
+        "hour_12",
+        "hour_13",
+        "hour_14",
+        "hour_15",
+        "hour_16",
+        "hour_17",
+        "hour_18",
+        "hour_19",
+        "hour_20",
+        "hour_21",
+        "hour_22",
+        "hour_23",
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.onehot_future",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [
+        "hour_0",
+        "hour_1",
+        "hour_2",
+        "hour_3",
+        "hour_4",
+        "hour_5",
+        "hour_6",
+        "hour_7",
+        "hour_8",
+        "hour_9",
+        "hour_10",
+        "hour_11",
+        "hour_12",
+        "hour_13",
+        "hour_14",
+        "hour_15",
+        "hour_16",
+        "hour_17",
+        "hour_18",
+        "hour_19",
+        "hour_20",
+        "hour_21",
+        "hour_22",
+        "hour_23",
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6"
+      ],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh1.point_only",
+      "source_id": "ETTh1",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.target_only",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.past_measurements",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.cyclic_history",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.cyclic_future",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos"
+      ],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.onehot_history",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "hour_0",
+        "hour_1",
+        "hour_2",
+        "hour_3",
+        "hour_4",
+        "hour_5",
+        "hour_6",
+        "hour_7",
+        "hour_8",
+        "hour_9",
+        "hour_10",
+        "hour_11",
+        "hour_12",
+        "hour_13",
+        "hour_14",
+        "hour_15",
+        "hour_16",
+        "hour_17",
+        "hour_18",
+        "hour_19",
+        "hour_20",
+        "hour_21",
+        "hour_22",
+        "hour_23",
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6"
+      ],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.onehot_future",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
+      "future_covariates": [
+        "hour_0",
+        "hour_1",
+        "hour_2",
+        "hour_3",
+        "hour_4",
+        "hour_5",
+        "hour_6",
+        "hour_7",
+        "hour_8",
+        "hour_9",
+        "hour_10",
+        "hour_11",
+        "hour_12",
+        "hour_13",
+        "hour_14",
+        "hour_15",
+        "hour_16",
+        "hour_17",
+        "hour_18",
+        "hour_19",
+        "hour_20",
+        "hour_21",
+        "hour_22",
+        "hour_23",
+        "weekday_0",
+        "weekday_1",
+        "weekday_2",
+        "weekday_3",
+        "weekday_4",
+        "weekday_5",
+        "weekday_6"
+      ],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    },
+    {
+      "case_id": "ETTh2.point_only",
+      "source_id": "ETTh2",
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [],
+      "future_covariates": [],
+      "context_length": 168,
+      "horizon": 24,
+      "quantiles": [],
+      "origins": [
+        12000,
+        12600,
+        13200,
+        13800,
+        14400,
+        15000,
+        15600,
+        16200
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_key": "chronos2",
+      "model_name": "chronos2_direct",
+      "model_id": "amazon/chronos-2",
+      "adapter_kwargs": {
+        "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+        "device_map": "cpu"
+      }
+    },
+    {
+      "model_key": "last_value",
+      "model_name": "last_value",
+      "cases": [
+        "ETTh1.target_only",
+        "ETTh2.target_only"
+      ]
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "seasonal_naive",
+      "adapter_kwargs": {
+        "seasonal_period": 24
+      },
+      "cases": [
+        "ETTh1.target_only",
+        "ETTh2.target_only"
+      ]
+    }
+  ],
+  "metrics": [
+    "mae",
+    "rmse",
+    "mean_pinball_loss",
+    "mean_weighted_quantile_loss"
+  ],
+  "optional_metrics": [
+    "mean_pinball_loss",
+    "mean_weighted_quantile_loss"
+  ],
+  "comparisons": [
+    {
+      "name": "ETTh1.target_only-to-past_measurements",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh1.past_measurements",
+        "model_key": "chronos2"
+      },
+      "require_same_history": false
+    },
+    {
+      "name": "ETTh1.cyclic_history-to-cyclic_future",
+      "left": {
+        "case_id": "ETTh1.cyclic_history",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh1.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh1.onehot_history-to-onehot_future",
+      "left": {
+        "case_id": "ETTh1.onehot_history",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh1.onehot_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh1.cyclic_future-to-onehot_future",
+      "left": {
+        "case_id": "ETTh1.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh1.onehot_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": false
+    },
+    {
+      "name": "ETTh1.last_value-to-chronos2",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "last_value"
+      },
+      "right": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh1.seasonal_naive-to-chronos2",
+      "left": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "seasonal_naive"
+      },
+      "right": {
+        "case_id": "ETTh1.target_only",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh2.target_only-to-past_measurements",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh2.past_measurements",
+        "model_key": "chronos2"
+      },
+      "require_same_history": false
+    },
+    {
+      "name": "ETTh2.cyclic_history-to-cyclic_future",
+      "left": {
+        "case_id": "ETTh2.cyclic_history",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh2.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh2.onehot_history-to-onehot_future",
+      "left": {
+        "case_id": "ETTh2.onehot_history",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh2.onehot_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh2.cyclic_future-to-onehot_future",
+      "left": {
+        "case_id": "ETTh2.cyclic_future",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "ETTh2.onehot_future",
+        "model_key": "chronos2"
+      },
+      "require_same_history": false
+    },
+    {
+      "name": "ETTh2.last_value-to-chronos2",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "last_value"
+      },
+      "right": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    },
+    {
+      "name": "ETTh2.seasonal_naive-to-chronos2",
+      "left": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "seasonal_naive"
+      },
+      "right": {
+        "case_id": "ETTh2.target_only",
+        "model_key": "chronos2"
+      },
+      "require_same_history": true
+    }
+  ],
+  "step_group_size": 6,
+  "max_cells": 144,
+  "hypotheses": [
+    {
+      "id": "information",
+      "question": "Does revealing future calendar values change error when history, masks and target windows are identical?",
+      "comparisons": [
+        "cyclic_history -> cyclic_future",
+        "onehot_history -> onehot_future"
+      ],
+      "decision": "Report every window delta and source-specific means/wins; neither unchanged error nor benefit is assumed."
+    },
+    {
+      "id": "representation",
+      "question": "Is the calendar effect sensitive to cyclic versus one-hot representation?",
+      "comparisons": [
+        "cyclic_future -> onehot_future"
+      ],
+      "decision": "Compare descriptive paired errors; both historical and future representation change, so this is not a future-only causal contrast."
+    }
+  ],
+  "limitations": [
+    "ETTh1 outcomes and origins were inspected in the earlier pilot; these windows are a replication, not untouched confirmatory data.",
+    "ETTh2 shares the same original data repository and application domain; this is not cross-domain generalization.",
+    "Checkpoint pretraining overlap is unknown. No fitting, tuning or checkpoint selection uses these windows.",
+    "Eight origins per source. Temporal dependence is possible despite nonoverlapping forecast windows; no significance test or independent-step confidence interval.",
+    "One-hot increases covariate count from 4 to 31; representation and group size change together, so encoding alone is not isolated.",
+    "Static features, joint multi-series inference, genuine baseline training and an official benchmark population remain outside this study."
+  ]
+}

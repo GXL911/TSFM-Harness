@@ -1,6 +1,11 @@
 from importlib import import_module
 from typing import Any
 
+from tsfm_lab.adapters.capabilities import (
+    AdapterCapabilities,
+    capabilities_for_model_name,
+)
+
 
 FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
     "last_value": (
@@ -36,6 +41,17 @@ FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
         "Toto2Forecaster",
     ),
 }
+
+
+def get_forecaster_capabilities(model_name: str) -> AdapterCapabilities:
+    """Return the audited capability contract for one registered model route."""
+
+    if model_name not in FORECASTER_REGISTRY:
+        available = ", ".join(sorted(FORECASTER_REGISTRY))
+        raise ValueError(
+            f"Unknown model_name={model_name!r}. Available models: {available}."
+        )
+    return capabilities_for_model_name(model_name)
 
 
 def get_forecaster(model_name: str, **kwargs: Any):

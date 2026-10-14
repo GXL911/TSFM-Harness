@@ -1,0 +1,18 @@
+{
+  "frozen_fingerprint": "163d741f5ccffbaa13a1ac7c2bbc3feb8733ba7b2783b791c46689fc5127fbdd",
+  "expected_cells": 144,
+  "status_counts": {
+    "evaluated": 32,
+    "execution_failed": 112
+  },
+  "run_statuses": {
+    "study-chronos2": "running",
+    "study-last_value": "completed",
+    "study-seasonal_naive": "completed"
+  },
+  "error_types": [
+    "ExecutionBackendError"
+  ],
+  "reason": "Pinned checkpoint files were absent in the current offline cache; no Chronos2 prediction was produced. The complete failed attempt is retained separately.",
+  "source_commit": "8bede71559374676b69d161b72103c689f2d13c0"
+}

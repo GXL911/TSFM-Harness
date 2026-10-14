@@ -1,3 +1,11 @@
+"""Simple functional metrics retained for diagnostics and compatibility.
+
+These helpers operate directly on arrays/``ForecastResult`` and return plain
+floats or ``dict[str, float]``. They are useful for synthetic smoke workflows,
+but they are not canonical V0.11 evaluation truth. Durable evaluation must flow
+through ``EvaluationRequest -> MetricRecord -> EvaluationEvidence``.
+"""
+
 import numpy as np
 
 from tsfm_lab.core.result import ForecastResult
@@ -121,7 +129,7 @@ def evaluate_forecast(
     y_true: np.ndarray,
     result: ForecastResult,
 ) -> dict[str, float]:
-    """Compute the standard fake-holdout score set for a forecast result."""
+    """Compute the legacy fake-holdout score set for a forecast result."""
 
     result.validate()
     point = result.point

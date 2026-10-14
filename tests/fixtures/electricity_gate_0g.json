@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "bidding_zone": "DE-LU",
+  "market_timezone": "Europe/Berlin",
+  "frequency": "15min",
+  "cases": {
+    "normal": {
+      "start": "2026-01-01 00:00",
+      "end": "2026-01-03 00:00",
+      "delivery_day": "2026-01-02",
+      "cutoff": "2026-01-01T12:00:00+01:00",
+      "expected_horizon": 96
+    },
+    "dst_short": {
+      "start": "2026-03-28 00:00",
+      "end": "2026-03-30 00:00",
+      "delivery_day": "2026-03-29",
+      "cutoff": "2026-03-28T12:00:00+01:00",
+      "expected_horizon": 92
+    },
+    "dst_long": {
+      "start": "2026-10-24 00:00",
+      "end": "2026-10-26 00:00",
+      "delivery_day": "2026-10-25",
+      "cutoff": "2026-10-24T12:00:00+02:00",
+      "expected_horizon": 100
+    }
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "published_source_commit": "5ab5982491d575e7b8a9d21da43e82f3a2c4fd4a",
+  "archive_sha256": "7c22d797b48a62061fdf99b73dfdfd27f4e8511817a06e93800a91195a6d1c34",
+  "checkpoint_weights_sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42",
+  "verified_dependency_count": 67,
+  "locked_packages": {
+    "accelerate": "1.15.0",
+    "aiohappyeyeballs": "2.7.1",
+    "aiohttp": "3.14.3",
+    "aiosignal": "1.4.0",
+    "annotated-types": "0.8.0",
+    "anyio": "4.15.1",
+    "attrs": "26.1.0",
+    "certifi": "2026.7.22",
+    "charset-normalizer": "3.5.2",
+    "chronos-forecasting": "2.2.2",
+    "cloudpickle": "3.1.2",
+    "datasets": "4.4.1",
+    "dill": "0.4.0",
+    "einops": "0.8.2",
+    "fev": "0.10.0",
+    "filelock": "3.32.3",
+    "frozenlist": "1.8.0",
+    "fsspec": "2025.10.0",
+    "h11": "0.16.0",
+    "hf-xet": "1.6.0",
+    "httpcore": "1.0.9",
+    "httpx": "0.28.1",
+    "huggingface-hub": "0.36.0",
+    "idna": "3.20",
+    "iniconfig": "2.3.0",
+    "jinja2": "3.1.6",
+    "joblib": "1.6.0",
+    "markupsafe": "3.0.3",
+    "mpmath": "1.3.0",
+    "multidict": "6.9.1",
+    "multiprocess": "0.70.18",
+    "narwhals": "2.26.0",
+    "networkx": "3.6.1",
+    "numpy": "2.3.5",
+    "packaging": "26.3",
+    "pandas": "2.2.3",
+    "pluggy": "1.6.0",
+    "propcache": "0.5.4",
+    "psutil": "7.2.2",
+    "pyarrow": "25.0.1",
+    "pydantic": "2.12.3",
+    "pydantic-core": "2.41.4",
+    "pygments": "2.21.0",
+    "pytest": "9.1.1",
+    "python-dateutil": "2.9.0.post0",
+    "pytz": "2026.5",
+    "pyyaml": "6.0.3",
+    "regex": "2026.9.29",
+    "requests": "2.34.2",
+    "ruff": "0.15.21",
+    "safetensors": "0.8.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "setuptools": "78.1.0",
+    "six": "1.17.0",
+    "sympy": "1.14.0",
+    "threadpoolctl": "3.7.0",
+    "tokenizers": "0.22.2",
+    "torch": "2.12.0+cpu",
+    "tqdm": "4.70.1",
+    "transformers": "4.57.6",
+    "typing-extensions": "4.16.0",
+    "typing-inspection": "0.4.4",
+    "tzdata": "2026.5",
+    "urllib3": "2.8.0",
+    "xxhash": "4.0.1",
+    "yarl": "1.25.1"
+  },
+  "replay": {
+    "files_verified": 87,
+    "frozen_fingerprint": "9e56107ba7f2864d71d82af67c3e4940e650a0af2b2fc303f7dfdd6e5a1fc3fe",
+    "expected_cells": 1,
+    "status_counts": {
+      "evaluated": 1
+    },
+    "run_statuses": {
+      "study-chronos2": "completed"
+    },
+    "mechanism_probes": [
+      {
+        "probe_id": "information-contract",
+        "probe_fingerprint": "93e327ede92b2e37acb0ca8f0aa8fc73675761a1c6fda93b47babf554fe07b54",
+        "scope": "mechanism only; no accuracy scoring or multi-series claim",
+        "expected_cells": 7,
+        "status_counts": {
+          "forecasted": 7
+        },
+        "run_status": "completed",
+        "outcomes": [
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.39600598600009107,
+            "job_id": "cc8de6963a70e99f7c39426bc946a3a82b6fbc7d75dbe946b776a26665fd07fc",
+            "label": "original_future",
+            "request_fingerprint": "856e5b6782b6928fc10d10f931f5a2db9945dee6726d1d0fc529de5feb1ad55a",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.41883170399978553,
+            "job_id": "137c76ded2e9a110253cec39dfe7dafb6e893c0157ebbbde8d72796fbe3b6647",
+            "label": "counterfactual_future",
+            "request_fingerprint": "f3d5d43aa12f56fa2cc57ffa1577cd7d0e0819ee76deefad6c65085a22faf33f",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.3367068829998061,
+            "job_id": "07a122980d056655e7f331a141bf837e04aed3116a3b4038bbdd0106d88055b9",
+            "label": "masked_nan",
+            "request_fingerprint": "e8d3af911c27e44b9f12082b0ef0295b2195114d03d29ef7868ed816b486e302",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.4280103340001915,
+            "job_id": "f19ae63ab85b83a117d385ffcb537336ef07d7ffcbe11b1e7b733d45d6122c19",
+            "label": "masked_hidden_finite",
+            "request_fingerprint": "40099d2d1a40049d407933188751e78b9b69f900ebabd6eedf7e7b175467b042",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.3928332450000198,
+            "job_id": "324c3f5ad04b83174dd006640084b7439364801d59ac2a47a2df7b0346026862",
+            "label": "point_only",
+            "request_fingerprint": "5ee2eb5c87e8c32c5f8d751fca07bcdbb0fd53fc61d1194c9eb70eb57a6c0a56",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.3496740939999654,
+            "job_id": "4f1b339ed02165e58f5fbbc732fd371ba6ce83841751d04b9c150456a747e800",
+            "label": "target_original",
+            "request_fingerprint": "9071c148187c23e72bc09a56727d0ea986e9f0e0b982d698ab5f109d16402ad9",
+            "status": "forecasted"
+          },
+          {
+            "cache_hit": true,
+            "elapsed_seconds": 0.32095187400000214,
+            "job_id": "22025fce06e272a75b3359b3840e067d818bf62e85f688f5de7a05a838d018c3",
+            "label": "target_permuted",
+            "request_fingerprint": "fa82ca222faaf65a79458b97c49928fe750494ba14892b4b4790dc881952ecc9",
+            "status": "forecasted"
+          }
+        ],
+        "checks": {
+          "status": "passed",
+          "future_counterfactual_max_abs_point_change": 0.39909839630126953,
+          "mask_hidden_values_invariant": true,
+          "point_only_passed": true,
+          "target_permutation_max_abs_difference": 2.86102294921875e-06
+        }
+      }
+    ]
+  },
+  "historical_window_comparison": {
+    "source": "evidence/research_study_ett/study.tar.gz",
+    "case_id": "ETTh1.cyclic_future",
+    "origin": 12000,
+    "point_arrays_equal": false,
+    "quantile_arrays_equal": false,
+    "point_max_abs_difference": 9.5367431640625e-07,
+    "quantile_max_abs_difference": 3.814697265625e-06,
+    "backend_input_sha256_equal": true,
+    "metric_value_differences": {
+      "mae": 1.1920928955078125e-07,
+      "rmse": 3.2084866985471194e-08,
+      "mean_pinball_loss": 3.112687002593262e-08,
+      "mean_weighted_quantile_loss": 6.3323914792356994e-09
+    },
+    "scope": "one identical model-visible window; fresh inference is not byte-identical; no cause attributed; historical artifacts remain unchanged",
+    "within_mechanism_suite_tolerances": {
+      "rtol": 1e-05,
+      "atol": 1e-05
+    }
+  },
+  "official_fev": {
+    "schema_version": 1,
+    "frozen_fingerprint": "9e56107ba7f2864d71d82af67c3e4940e650a0af2b2fc303f7dfdd6e5a1fc3fe",
+    "fev_version": "0.10.0",
+    "compatibility_profile": {
+      "fev": "0.10.0",
+      "datasets": "4.4.1"
+    },
+    "official_source_sha256": {
+      "fev.task": "13f0cabeb5fd77ab7de0bc77dfee7f69eda3e043227040d4c55dda01d7b9bc10",
+      "fev.metrics": "680e1924974573ad929241a98cf1e5c622405cbc434d96abb4c08143158b3af9",
+      "fev.utils": "5c78da95378c265b78d09fc064ae8422a921249e34c091594077b6675b7fe61d"
+    },
+    "scope": "official FEV Task -> window -> lawful inputs/truth -> evaluation_summary, on retained single-target CSV study data",
+    "official_benchmark_population": false,
+    "preprocessing_execution": "scoped Dataset.map wrapper passes num_proc=None during official Task loading; upstream callbacks, windows and scorers are unchanged",
+    "aggregation": "official Task averages per-window scores; compared with internal macro",
+    "checked_groups": 1,
+    "checked_forecasts": 1,
+    "max_absolute_difference": 0.0,
+    "comparisons": [
+      {
+        "case_id": "ETTh1.cyclic_future",
+        "model_key": "chronos2",
+        "checked_windows": [
+          {
+            "origin_index": 12000,
+            "request_fingerprint": "c58012be27d9fec3a755749f69275697dcf0be0b2fba57a703863b61f7b3bef9",
+            "forecast_artifact_sha256": "3d8659d6868ff1e103faed3d7d39759713b68b14dcc9c43745f23db51a05c21e",
+            "target_fingerprint": "e397a3343f13c2d4d11441b15f02a65140e635d5a6684da21940f6626b358ebe"
+          }
+        ],
+        "metrics": [
+          {
+            "metric": "mae",
+            "official": 0.9353269139925641,
+            "internal_window_macro": 0.9353269139925641,
+            "internal_micro": 0.9353269139925641,
+            "absolute_difference": 0.0
+          },
+          {
+            "metric": "rmse",
+            "official": 1.0923861770382248,
+            "internal_window_macro": 1.0923861770382248,
+            "internal_micro": 1.0923861770382248,
+            "absolute_difference": 0.0
+          },
+          {
+            "metric": "mean_weighted_quantile_loss",
+            "official": 0.058282332033395085,
+            "internal_window_macro": 0.058282332033395085,
+            "internal_micro": 0.058282332033395085,
+            "absolute_difference": 0.0
+          }
+        ],
+        "official_task": {
+          "dataset_path": "retained CSV ETTh1 converted to local parquet",
+          "dataset_config": null,
+          "horizon": 24,
+          "num_windows": 1,
+          "initial_cutoff": 12000,
+          "window_step_size": 24,
+          "min_context_length": 168,
+          "max_context_length": 168,
+          "seasonality": 24,
+          "eval_metric": "MAE",
+          "extra_metrics": [
+            "RMSE",
+            "WQL"
+          ],
+          "quantile_levels": [
+            0.1,
+            0.5,
+            0.9
+          ],
+          "id_column": "__study_id",
+          "timestamp_column": "date",
+          "target": "OT",
+          "generate_univariate_targets_from": null,
+          "known_dynamic_columns": [
+            "hour_cos",
+            "hour_sin",
+            "weekday_cos",
+            "weekday_sin"
+          ],
+          "past_dynamic_columns": [
+            "HUFL",
+            "HULL",
+            "LUFL",
+            "LULL",
+            "MUFL",
+            "MULL"
+          ],
+          "static_columns": [],
+          "task_name": "ETTh1.cyclic_future"
+        },
+        "official_num_forecasts": 1
+      }
+    ]
+  },
+  "project_acceptance_changed": false
+}

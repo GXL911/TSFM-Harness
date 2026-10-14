@@ -1,341 +1,250 @@
 # TSFM-Harness
 
-Small benchmark wrapper for zero-shot time-series foundation model routes.
+TSFM-Harness is a **protocol-aware forecasting research harness** for comparing heterogeneous time-series systems under one explicit forecasting contract.
 
-The minimal user-facing interface is:
+Its core question is not merely whether a model can produce numbers. It is whether a forecasting question can be compiled into a model-legal request and then traced into reproducible evidence without changing the task, information set, origin, target, or evaluation semantics along the way.
+
+## Current repository truth
+
+The authoritative delivery status is maintained in [`docs/current_status.md`](docs/current_status.md).
+
+At the current station:
+
+```text
+V0.8–V0.14                         FROZEN
+Architecture Compression Sprint    FROZEN
+V1.0 Electricity A0–A6             CLOSED / GREEN
+V1.0 Electricity A7                OPEN
+```
+
+A7 is the rolling-origin benchmark-protocol closure. Its design boundary is documented in [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md), but A7 is not closed until its source, evidence, reproduction checks, and CI closure are committed.
+
+The first real request-native route, `chronos2_direct`, provides a path
+for numeric past/future covariates and history visibility masks. A pinned
+Chronos2 checkpoint completed 48 ETTh1 cases and a repeated run with identical
+forecast artifacts. The [report and reproduction commands](docs/chronos2_native_closure.md)
+include the negative calendar-covariate result and the
+[replayable evidence package](evidence/native_chronos2_etth1/).
+Static features and joint multi-series requests remain unsupported; this
+candidate evidence does not close A7 or the broader G4 acceptance scope.
+
+The [main convergence record](docs/main_convergence_2026-10-14.md) maps the complete
+research chain, portable archive fixes and remaining acceptance gates. Historical
+candidate evidence is retained byte-for-byte. A7 staging is kept separate: its
+baseline runner references an uncommitted diagnostic module, and the raw data and
+full cell ledger have not been recovered for independent reproduction.
+
+## Choose one of three paths
+
+### 1. Researcher path — default
+
+Use this for ordinary forecasting research, model comparison, and electricity-market experiments.
+
+```text
+Dataset
+→ Task / Availability
+→ Protocol / ForecastRequest
+→ Model Adapter
+→ ForecastResult
+→ Metrics
+```
+
+The protocol layer builds the exact model-legal `ForecastRequest`: future ground truth is structurally absent, feature roles are explicit, and availability masks encode what the model may legally see.
+
+For a complete CSV research study, use the [configuration-driven study entry](docs/research_study_entry.md): data, tasks, models and comparisons produce saved predictions, metrics, failure lists and a replayable report. This report workflow composes the durable mechanisms below and automatically reuses model sessions across windows:
+
+The same entry supports separately frozen [mechanism probes](examples/studies/ett_mechanism_probes_v1.json). Their forecasts, failures and checks are replayable and excluded from accuracy scoring. The historical ETT workflow is now a read-only archive verifier.
+
+```bash
+tsfm-study --config examples/studies/minimal.json \
+  --data-root /path/to/data --output .artifacts/my-study
+tsfm-study --verify .artifacts/my-study
+```
+
+The single-request API remains available:
 
 ```python
-point_forecast, quantile_forecasts = forecast_values(
+from tsfm_lab import forecast_request
+
+result = forecast_request(
+    request,
+    model_name="last_value",
+)
+```
+
+This path deliberately does **not** require a `ForecastJob`, disk-backed run store, `RunEvent` stream, `EvaluationEvidence`, `AcceptancePolicy`, or `ComparisonSet`.
+
+### 2. Advanced reproducibility path — opt in when the workload needs it
+
+Use this when at least one of the following is true:
+
+- a run is expensive enough that crash recovery matters;
+- models live in different Python/Conda environments;
+- a long rolling-origin experiment must resume safely;
+- incomplete cells must remain explicit;
+- results are intended for a formal benchmark, paper table, or externally reviewed evidence package.
+
+```text
+ForecastRequest
+→ ForecastJob
+→ ExecutionProvider
+→ RunEvent / JobCommitted
+→ canonical ForecastResult artifact
+→ EvaluationEvidence
+→ ExperimentEvidence
+→ Acceptance / Comparison
+```
+
+The advanced path does not define a different forecasting problem. It adds recovery, provenance, completeness, and comparability around the same request/result semantics.
+
+### 3. Legacy compatibility path — narrow and intentionally noncanonical
+
+The original target-only matrix API remains available for smoke tests and simple target-only studies:
+
+```python
+from tsfm_lab import forecast_values
+
+point, quantiles = forecast_values(
     X,
-    quantiles,
-    pred_len,
-    model_name="last_value",
-)
-```
-
-where `X` is a matrix-shaped time series:
-
-```text
-X[T, F]
-```
-
-and the returned arrays have shapes:
-
-```text
-point_forecast[H, F]
-quantile_forecasts[Q, H, F]
-```
-
-This matches the original benchmark requirement: generate a fake `Timestep x
-Feature` matrix, pass it through a clean forecasting wrapper, and return the
-forecast values. The current package keeps a richer internal result object for
-adapter debugging and backend metadata, but the minimal path starts with the
-plain array-returning wrapper above.
-
-## Current Scope
-
-This is a v0.7.0 discussion/review version, not a real-data leaderboard.
-
-It currently includes:
-
-- one minimal wrapper: `forecast_values(X, quantiles, pred_len, model_name=...)`
-- one adapter wrapper: `forecast_zero_shot(X, quantiles, pred_len, model_name=...)`
-- synthetic `X[T, F]` generation for smoke/reference checks
-- three non-trained baseline controls: `last_value`, `seasonal_naive`, `moving_average`
-- five zero-shot TSFM adapter routes: `chronos2`, `chronos2_direct`, `timesfm`, `moirai2`, `toto2`
-- one machine-readable synthetic reference plus a generated summary
-- backend-specific environment notes and quickstart examples
-
-It does not yet include:
-
-- real battery/SOH datasets
-- rolling-origin real-data evaluation
-- learned baselines such as MLP, DLinear, NLinear, or TiDE-like models
-- one combined Python environment for all TSFM backends
-
-Those are protocol decisions for later stages.
-
-## Minimal Path
-
-Start here if you only want to check the requested wrapper shape and output
-arrays. This path does not install any heavy TSFM backend.
-
-```bash
-python -m pip install -e .
-python examples/00_minimal_battery_like_forecast.py
-```
-
-Expected shapes:
-
-```text
-X shape: (512, 6)
-point forecast shape: (24, 6)
-quantile forecasts shape: (3, 24, 6)
-```
-
-The example calls the package-level minimal wrapper:
-
-```python
-from tsfm_lab import forecast_values, make_fake_X
-
-X = make_fake_X(T=512, F=6, seed=42)
-
-point_forecast, quantile_forecasts = forecast_values(
-    X=X,
     quantiles=[0.1, 0.5, 0.9],
     pred_len=24,
     model_name="last_value",
 )
 ```
 
-This example chooses the lightweight `last_value` baseline route so it can run
-in the core environment. To try a foundation-model route, install that backend
-environment and use the adapter-level API:
-
-```python
-from tsfm_lab import forecast_zero_shot
-
-result = forecast_zero_shot(
-    X=X,
-    quantiles=[0.1, 0.5, 0.9],
-    pred_len=24,
-    model_name="chronos2_direct",
-)
-
-point_forecast = result.point
-quantile_forecasts = result.quantiles
+```text
+X[T,F] → point[H,F] + quantiles[Q,H,F]
 ```
 
-## Interfaces
+This path is allowed only when the richer protocol semantics can be represented exactly. `ForecastRequest.legacy_target_matrix()` fails closed if projection would silently discard covariates, static features, or availability masks.
 
-### Minimal value interface
+**Legacy compatibility is an API convenience, not a second source of semantic truth.**
 
-Use this when you only need forecast arrays:
+## The small semantic core
 
-```python
-forecast_values(X, quantiles, pred_len, model_name=...)
+A maintainer should first understand these concepts:
+
+```text
+Dataset
+Task
+Availability
+Origin
+ForecastWindow
+ForecastRequest
+ForecastResult
+Evaluation
 ```
 
-Inputs:
+For advanced reproducibility, then add:
 
-| Argument | Meaning |
-|---|---|
-| `X` | numeric time-series matrix with shape `[T, F]` |
-| `quantiles` | requested quantile levels, e.g. `[0.1, 0.5, 0.9]` |
-| `pred_len` | forecast horizon `H` |
-| `model_name` | explicit backend or baseline route, e.g. `"last_value"` |
-
-Outputs:
-
-| Returned value | Shape | Meaning |
-|---|---|---|
-| `point_forecast` | `[H, F]` | point forecast values |
-| `quantile_forecasts` | `[Q, H, F]` | quantile forecast values in the same feature order as `X` |
-
-### Adapter/debug interface
-
-Use this when you want to choose a backend route and inspect adapter metadata:
-
-```python
-forecast_zero_shot(X, quantiles, pred_len, model_name, **forecaster_kwargs)
+```text
+ForecastJob
+Run / Commit
+Experiment
 ```
 
-It returns a `ForecastResult`:
+For the electricity domain, then add:
 
-| Field | Shape | Meaning |
-|---|---|---|
-| `result.point` | `[H, F]` | canonical point forecast |
-| `result.quantiles` | `[Q, H, F]` | quantile forecasts in the same feature order as `X` |
-| `result.point_kind` | enum | semantic source of the point forecast |
-| `result.semantics` | object | input layout, cross-feature behavior, uncertainty source |
-| `result.metadata` | `dict` | backend route and runtime provenance |
-
-Inspect `result.point_kind` before interpreting the point forecast as a
-statistical mean or median.
-
-### Explicit runtime assumptions
-
-Routes that construct a regular calendar index (`chronos2` and `moirai2`)
-require an explicit pandas-compatible `freq` adapter argument. The harness does
-not silently reinterpret every row as hourly data.
-
-```python
-result = forecast_zero_shot(
-    X=X,
-    quantiles=[0.1, 0.5, 0.9],
-    pred_len=24,
-    model_name="moirai2",
-    freq="h",
-)
+```text
+ElectricityMarketScope
+DayAheadDecision
+Information Contract
+Dataset Freeze
 ```
 
-Toto2 uses strict patch alignment by default. A non-aligned context fails unless
-the caller explicitly chooses `context_alignment_policy="trim_left"`. Only
-`dtype="float32"` is currently claimed; low-precision modes require a real
-checkpoint verification before they are enabled. Missing-value mode is not
-exposed because the public `X[L,F]` contract currently rejects NaN/Inf.
+The model is a **system under test**. It does not own task semantics, origin selection, leakage policy, market calendar, or evaluation definitions.
 
-## Backend Environments
+Important invariants include:
 
-The core package and baseline controls can run in one lightweight environment.
-TSFM backends should be installed in separate environments because their package
-versions conflict. Do not install all backend extras into one environment unless
-that combined environment has been separately reproduced and recorded.
+- `ForecastWindow != ForecastRequest`: evaluation truth may exist in the control plane but future targets are structurally absent from the model-visible request.
+- `Dataset != InformationSet`: a retrospective column existing in a dataframe does not prove it was available at the forecast origin.
+- `ProviderSuccess != JobCommitted` and `ForecastCompleted != JobCommitted`: durable event-backed commit defines execution truth.
+- `Evidence != Acceptance`: evidence records what happened; a separate versioned policy decides whether it is admissible for comparison.
+- `Claim <= Evidence`: electricity information-set claims may not exceed the source/vintage evidence supporting them.
 
-General backend workflow:
+## Source map
 
-```bash
-python -m pip install -e .
-python -m pip install -r constraints/<backend>.txt
-python scripts/check_backend_env.py --backend <backend>
-python examples/<backend_quickstart>.py
+### Research core
+
+```text
+src/tsfm_lab/
+├── tasks/          # dataset/task/availability semantics
+├── data/           # canonical ForecastDataset
+├── protocol/       # origins, windows, model-visible requests
+├── core/           # ForecastResult, semantics, artifact codec
+├── adapters/       # backend-specific model projections
+├── evaluation/     # metrics + canonical evaluation workflow
+└── domains/
+    └── electricity/ # market/data/information/compiler semantics
 ```
 
-Backend-specific commands:
+### Advanced reproducibility infrastructure
 
-The commands below are quick-start anchors. See `docs/envs.md` for recorded compatibility profiles and backend-specific notes.
-
-| Adapter route | Install in a dedicated environment | Environment check | Quickstart |
-|---|---|---|---|
-| `chronos2` | `python -m pip install -e .` then `python -m pip install -r constraints/chronos2.txt` | `python scripts/check_backend_env.py --backend chronos2` | `python examples/00_quickstart_chronos2.py` |
-| `chronos2_direct` | `python -m pip install -e .` then `python -m pip install -r constraints/chronos2_direct.txt` | `python scripts/check_backend_env.py --backend chronos2_direct` | `python examples/05_quickstart_chronos2_direct.py` |
-| `timesfm` | `python -m pip install -e .` then `python -m pip install -r constraints/timesfm25.txt` | `python scripts/check_backend_env.py --backend timesfm` | `python examples/02_quickstart_timesfm.py` |
-| `moirai2` | `python -m pip install -e .` then `python -m pip install -r constraints/moirai2.txt` | `python scripts/check_backend_env.py --backend moirai2` | `python examples/03_quickstart_moirai2.py` |
-| `toto2` | `python -m pip install -e .` then `python -m pip install -r constraints/toto2.txt` | `python scripts/check_backend_env.py --backend toto2` | `python examples/04_quickstart_toto2.py` |
-
-More environment details, recorded compatibility profiles, and backend notes are in
-[`docs/envs.md`](docs/envs.md). Constraint files are install anchors for the
-recorded backend environments, not a promise that all backends can coexist.
-
-## Supported Adapter Routes
-
-Current entries are adapter routes, not necessarily distinct model families. For
-example, `chronos2` and `chronos2_direct` are two Chronos-2 family routes:
-AutoGluon panel adaptation versus direct tensor adaptation.
-
-| Adapter route | Family / control | Current contract role | Current status |
-|---|---|---|---|
-| `last_value` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
-| `seasonal_naive` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
-| `moving_average` | Classical baseline | `joint_matrix` + `rule_independent` | synthetic reference recorded |
-| `chronos2` | Chronos-2 AutoGluon route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
-| `chronos2_direct` | Chronos-2 direct route | `joint_matrix` + `learned_joint` | synthetic reference recorded |
-| `timesfm` | TimesFM 2.5 HF route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
-| `moirai2` | Moirai2-small Uni2TS/GluonTS route | `feature_as_item` + `shared_model_independent` | synthetic reference recorded |
-| `toto2` | Toto2-4m route | `joint_matrix` + `learned_joint` | synthetic reference recorded |
-
-Feature-as-item adapters treat each feature column as one independent
-univariate series and then reconstruct `[H, F]`. Learned joint adapters preserve
-the whole `X[T, F]` matrix as one model input. Baseline controls also preserve
-the full shape, but their cross-feature semantics are `rule_independent`.
-
-Detailed capability notes live in
-[`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) and
-[`docs/forecast_semantics.md`](docs/forecast_semantics.md).
-
-## Baseline Controls
-
-These baselines are included to keep the metric pipeline grounded in simple
-controls. They are not learned baselines.
-
-| Baseline | Point forecast | Quantile policy | Purpose |
-|---|---|---|---|
-| `last_value` | repeat the latest row | one-step residual quantiles | persistence floor |
-| `seasonal_naive` | repeat the latest seasonal cycle, default period `24` | seasonal-lag residual quantiles | seasonality floor |
-| `moving_average` | repeat the latest rolling-window mean, default window `24` | rolling-mean residual quantiles | smoothing / mean-reversion floor |
-
-MLP, DLinear, NLinear, TiDE-like models, and battery/SOH-specific baselines need
-a real-data training/evaluation protocol and are intentionally not part of
-v0.7.0.
-
-## Fake-Holdout Reference Artifacts
-
-The fake-holdout JSON is a regression/sanity record for adapter wiring, metric
-computation, and route semantics. The Markdown summary is generated from that
-JSON. Neither artifact is runtime-reproducibility evidence or evidence of
-real-world model superiority.
-
-Generate and validate the frozen summary:
-
-```bash
-python scripts/collect_results.py
-python scripts/validate_reference_results.py
+```text
+src/tsfm_lab/
+├── runtime/        # ForecastJob, RunEvent, RunState, FileRunStore
+├── execution/      # provider-neutral physical execution and isolation
+└── benchmark/      # experiment intent, completeness, acceptance, comparison
 ```
 
-Read:
+### Optional integration and diagnostics
 
-- [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md)
-- [`results/fake_holdout_reference.json`](results/fake_holdout_reference.json)
-
-## Real Backend Evidence
-
-Real package/checkpoint claims are separate from the synthetic registry. Run a
-backend smoke in its dedicated environment:
-
-```bash
-python scripts/check_backend_env.py --backend chronos2_direct
-python scripts/run_backend_smoke.py \
-  --model chronos2_direct --device cpu \
-  --context-length 64 --features 2 --horizon 4 \
-  --clean-environment
+```text
+src/tsfm_lab/
+├── study/          # configurable research orchestration/report/replay; no new semantic truth
+├── bridges/        # external benchmark translators; noncanonical
+├── diagnostics/    # synthetic and bounded real-data workflows/probes; noncanonical
+├── verification/   # backend/checkpoint checks; noncanonical
+└── _internal/      # shared technical mechanisms, never domain truth
 ```
 
-The command writes a machine-readable manifest under `evidence/runs/`. Only
-reviewed manifests should be copied to `evidence/accepted/`. See
-[`docs/REAL_BACKEND_VERIFICATION.md`](docs/REAL_BACKEND_VERIFICATION.md).
+## Electricity direction
 
-## Development Checks
+The current real-data chain is:
 
-Install dev dependencies and run the core checks:
-
-```bash
-python -m pip install -e ".[dev]"
-pytest -q
-python scripts/validate_reference_results.py
-python scripts/validate_evidence.py
-ruff check .
+```text
+Official source bytes
+→ Source contract / raw capture
+→ Physical market calendar
+→ Information-set evidence contract
+→ Source-specific normalization
+→ Immutable dataset freeze
+→ Day-ahead decision
+→ ForecastRequest
+→ Real-data runtime/evaluation smoke
 ```
 
-For local source-tree execution without editable install, use:
+A0–A6 are closed. A7 must turn the representative smoke cases into one frozen rolling-origin benchmark contract while preserving physical 23/24/25-hour and 92/96/100-quarter-hour market days.
 
-```bash
-PYTHONPATH=src python -m pytest -q
-PYTHONPATH=src python scripts/validate_reference_results.py
+The generic fixed-horizon `RollingOriginProtocol` must remain generic. Electricity-specific daily-origin enumeration belongs under `domains/electricity/` and must compile back into the same canonical `ForecastRequest` contract rather than teaching the generic protocol about SDAC, bidding zones, or DST topology.
+
+## Complexity budget
+
+From V1.0 onward:
+
+```text
+No concrete workload pain
+        ↓
+No new infrastructure
 ```
 
-Build a clean release zip:
+Concretely:
 
-```bash
-python scripts/make_release_zip.py --output ../TSFM-Harness_release.zip
-```
+- no new abstraction without a second real implementation or semantic invariant;
+- no storage-backend rewrite without measured filesystem/throughput pain;
+- no new event without a demonstrated recovery or correctness requirement;
+- no new governance rule without a real benchmark acceptance need;
+- no new model capability taxonomy before real adapters require it.
 
-The release packager excludes caches, bytecode, temporary outputs, and
-`results/runs/`.
+The goal is not to make the repository look like a production platform. The goal is to keep **research correctness high while operational machinery stays optional and hidden until needed**.
 
-## Repository Map
+## Reading paths
 
-| Path | Role |
-|---|---|
-| `src/tsfm_lab/core/` | public contract, validation, metadata keys, registry |
-| `src/tsfm_lab/adapters/` | baseline controls and TSFM backend adapters |
-| `src/tsfm_lab/data/fake.py` | synthetic `X[T, F]` generator for reference checks |
-| `src/tsfm_lab/evaluation/` | MAE/RMSE/pinball/coverage diagnostics |
-| `src/tsfm_lab/benchmark/` | synthetic reference loading, summary generation, validation |
-| `examples/` | minimal wrapper and backend quickstarts |
-| `constraints/` | backend-specific install anchors |
-| `scripts/` | thin command-line wrappers for checks and reference generation |
-| `results/` | synthetic JSON source of truth and generated summary |
-| `evidence/` | reviewed real-backend runtime manifests |
-| `docs/` | environment matrix, capability notes, developer guide |
-| `tests/` | unit and reference tests |
-
-## Where To Start
-
-| Goal | Read/run this |
-|---|---|
-| Verify the minimal wrapper | `python examples/00_minimal_battery_like_forecast.py` |
-| 10-15 minute code review | [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) |
-| Understand backend environments | [`docs/envs.md`](docs/envs.md) |
-| Understand adapter capability differences | [`docs/model_capability_matrix.md`](docs/model_capability_matrix.md) |
-| Understand forecast semantics | [`docs/forecast_semantics.md`](docs/forecast_semantics.md) |
-| Inspect frozen reference output | [`results/summary_fake_holdout.md`](results/summary_fake_holdout.md) |
+- Current delivery truth: [`docs/current_status.md`](docs/current_status.md)
+- Researcher first read: this README, then [`docs/forecast_semantics.md`](docs/forecast_semantics.md)
+- Electricity A7 boundary: [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md)
+- Documentation index: [`docs/index.md`](docs/index.md)
+- Durable runtime / benchmark path: [`docs/runtime_architecture.md`](docs/runtime_architecture.md) and [`docs/developer_guide.md`](docs/developer_guide.md)
+- Architecture review: [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md)
+- Project direction, refactor priorities and dataset coverage: [`docs/project_review_2026-10-05.md`](docs/project_review_2026-10-05.md) — review recommendations, not acceptance of future work.
+- Historical V0.x and freeze documents are retained as design provenance; use `docs/current_status.md` rather than a historical phase label to determine current delivery status.

@@ -36,15 +36,7 @@ def _residual_quantile_array(
     residuals: np.ndarray,
     quantiles: list[float],
 ) -> np.ndarray:
-    """Build baseline quantile forecasts from empirical historical residuals.
-
-    The baseline point rules are deterministic. To keep baselines inside the
-    same probabilistic ``ForecastResult`` contract as TSFM adapters, each
-    baseline estimates per-feature residual quantiles from its own historical
-    one-step/seasonal/window errors and adds those residual quantiles to the
-    point forecast. This is a sanity-control interval policy, not a calibrated
-    uncertainty model for real-data claims.
-    """
+    """Build optional baseline quantiles from empirical historical residuals."""
     if residuals.ndim != 2:
         raise ValueError(f"residuals must have shape [N, F], got {residuals.shape}.")
     if residuals.shape[0] == 0:
@@ -54,6 +46,8 @@ def _residual_quantile_array(
             "residual feature dimension must match point feature dimension: "
             f"residuals={residuals.shape}, point={point.shape}."
         )
+    if not quantiles:
+        return np.empty((0, point.shape[0], point.shape[1]), dtype=np.float32)
 
     residual_q = np.quantile(residuals, quantiles, axis=0).astype(np.float32)
     return np.stack([point + residual_q[i] for i in range(len(quantiles))], axis=0)

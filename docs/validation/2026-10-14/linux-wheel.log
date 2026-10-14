@@ -1,0 +1,5 @@
+target / last origin=32: evaluated
+target / last origin=20: evaluated
+{"frozen_fingerprint": "9ef3ea261b78650825bc31293e691e7e701ddc38fa98e04d7b1198d4ebb41d2b", "expected_cells": 2, "status_counts": {"evaluated": 2}, "run_statuses": {"study-last": "completed"}}
+{"frozen_fingerprint": "9ef3ea261b78650825bc31293e691e7e701ddc38fa98e04d7b1198d4ebb41d2b", "expected_cells": 2, "status_counts": {"evaluated": 2}, "run_statuses": {"study-last": "completed"}}
+{"installed_package": "/mnt/c/Users/gugu/Documents/Codex/2026-10-14/https-github-com-gxl911-tsfm-harness/work/integration-linux-env/lib/python3.12/site-packages/tsfm_lab/__init__.py", "replay": {"files_verified": 37, "frozen_fingerprint": "9ef3ea261b78650825bc31293e691e7e701ddc38fa98e04d7b1198d4ebb41d2b", "expected_cells": 2, "status_counts": {"evaluated": 2}, "run_statuses": {"study-last": "completed"}}}

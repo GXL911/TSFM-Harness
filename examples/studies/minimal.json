@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "name": "my-first-study",
+  "sources": [
+    {
+      "source_id": "my-data",
+      "path": "data.csv",
+      "time_column": "date",
+      "frequency": "h"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "target-only",
+      "source_id": "my-data",
+      "target_columns": [
+        "target"
+      ],
+      "horizon": 4,
+      "context_length": 12,
+      "quantiles": [],
+      "origins": [
+        20,
+        36
+      ]
+    }
+  ],
+  "models": [
+    {
+      "model_key": "last-value",
+      "model_name": "last_value"
+    },
+    {
+      "model_key": "seasonal",
+      "model_name": "seasonal_naive",
+      "adapter_kwargs": {
+        "seasonal_period": 4
+      }
+    }
+  ],
+  "metrics": [
+    "mae",
+    "rmse",
+    "mean_weighted_quantile_loss"
+  ],
+  "optional_metrics": [
+    "mean_weighted_quantile_loss"
+  ],
+  "max_cells": 4,
+  "step_group_size": 2,
+  "comparisons": [
+    {
+      "name": "baseline-comparison",
+      "left": {
+        "case_id": "target-only",
+        "model_key": "last-value"
+      },
+      "right": {
+        "case_id": "target-only",
+        "model_key": "seasonal"
+      },
+      "require_same_history": true
+    }
+  ]
+}
