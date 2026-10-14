@@ -348,6 +348,23 @@ def _not_applicable_rmse_record() -> MetricRecord:
     )
 
 
+def test_float_aggregation_keeps_small_terms_on_all_supported_python_versions():
+    records = [
+        _rmse_record(
+            job_id=f"job-{index}",
+            origin_index=index + 1,
+            squared_numerator=numerator,
+            normalizer=1.0,
+            sample_count=1,
+        )
+        for index, numerator in enumerate((1e16, 1.0, 1.0))
+    ]
+    aggregate = aggregate_metric_records(records)[0]
+    assert aggregate.numerator == 10000000000000002.0
+    assert aggregate.normalizer == 3.0
+    assert aggregate_metric_records(list(reversed(records)))[0] == aggregate
+
+
 def test_micro_rmse_uses_sufficient_statistics_not_mean_of_rmse():
     first = _rmse_record(
         job_id="job-a",

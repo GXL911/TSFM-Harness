@@ -6,12 +6,12 @@
   "checks": {
     "windows-full": {
       "log": "windows-full.log",
-      "sha256": "afb65eaca5f8b91b333e519b09494f37c16d792a5c4b3c633ba81aa5b73155c5",
+      "sha256": "8665cad7185866a0a415cacfac0a4ad39ea2789543f5d5a275e88bc765113ad5",
       "status": "passed"
     },
     "linux-full": {
       "log": "linux-full.log",
-      "sha256": "3058a674cfb6ae65e58af03c207459fcd8fded94cbcd6a53889ebc04f608789b",
+      "sha256": "9f059b5758f42fb9b974c13d8dc6aca907ebbb11b5f2b3133cd24120b14aba88",
       "status": "passed"
     },
     "windows-wheel": {
@@ -66,7 +66,7 @@
     "src/tsfm_lab/data/dataset.py": "8e704142854ba19fca7d82c399c49eb16e7be82ac9aac98684b8bf34e2399aa6",
     "src/tsfm_lab/data/fake.py": "5fb5b25ea4b30725d3debd356861aebfeb02f09e0d5fcc7e52c935ba92caf48b",
     "src/tsfm_lab/diagnostics/__init__.py": "1b338a9a68ad7482e2afeef8efb17d2bc90f47b1100453197ab8dcb3c9123a38",
-    "src/tsfm_lab/diagnostics/chronos2_native_ett.py": "178ca49ea1b20b885c5fa877af05f05057c695e2d37ad417ff64f09ab5be1227",
+    "src/tsfm_lab/diagnostics/chronos2_native_ett.py": "73b45caea4e380155cdbd568abd947788f26ef2e74c5f9420e7a95bc5aa3b300",
     "src/tsfm_lab/diagnostics/electricity_real_smoke.py": "35a45ba512ac54baa43da73a024a5c74d8c534c634ccd0e30ab48ed612ca5569",
     "src/tsfm_lab/diagnostics/fake_holdout.py": "72307aef341fb519aaf406072ecaf690defb51546d7c57bf073f0f1f9ffce62c",
     "src/tsfm_lab/domains/__init__.py": "6dc4a9e202fd4827ba897e9cea93cf0143e1fc2be633a62c46ba869ff0738ee8",
@@ -81,7 +81,7 @@
     "src/tsfm_lab/domains/electricity/smard.py": "8e23b0eb0fcc613cb0394a680ac7181b246016501838627f171bc7d19f7f44c2",
     "src/tsfm_lab/domains/electricity/source.py": "11777fdbf797955f53cdeb67974586470eeffe5744f1889ac84545afdb25090d",
     "src/tsfm_lab/evaluation/__init__.py": "b0c7c1f52b319758ddfa24328c16c9effd8b24db02f8981328e34b3c66e974e1",
-    "src/tsfm_lab/evaluation/aggregation.py": "68d6e619b5da1249757e33223254571b468fa6d8a706b6b9ddac8e7daf4c4ff6",
+    "src/tsfm_lab/evaluation/aggregation.py": "b51fa082c33c7efbf5f628caac41446286768be8eb14b61fba92007acd7a84de",
     "src/tsfm_lab/evaluation/artifacts.py": "bce1cd8ca4bf1f4e7d271a5a173d13b9f7ab1570cf37347b8c3416b08ccac0a9",
     "src/tsfm_lab/evaluation/contracts.py": "68d4a23cc73778ccfdeb9d4afa1ea5618cd1d2fcc048fdba72ec58a05d5aa535",
     "src/tsfm_lab/evaluation/engine.py": "572ade1f902d0b1a3220813c5c659f6f32d1ee3faed4204aef59e0598a3338ae",
@@ -114,7 +114,7 @@
     "src/tsfm_lab/runtime/state.py": "1ea0045706f717c67552073dad44d4277291b8ff495dd08398b27504a6fc1442",
     "src/tsfm_lab/runtime/store.py": "87778cbf628ea7c20dd2860b0152e0a63eaa7bc44876f8c28dab96f93d072108",
     "src/tsfm_lab/study/__init__.py": "2a6315ed69a83781fa0b23b492def305bab30c35d680bb37196e43c55485570f",
-    "src/tsfm_lab/study/analysis.py": "1f81eae95cd353e9990dd5845c03ef2680ffcf4197b4a2f36c102e04f95e7274",
+    "src/tsfm_lab/study/analysis.py": "9e4fd806b4f21e46ae687465ba148e3b8d5201c2aaf173833ae093951028ae64",
     "src/tsfm_lab/study/artifacts.py": "4cb07cebec0153c6f7e74a4ae66d31e2ee76d9b056717a1bfc7d8e197620a8a7",
     "src/tsfm_lab/study/bundle.py": "53ea78c79410445c2500d6e62b2eed09c92bc445e6aba7c69b62ec4fa204adf8",
     "src/tsfm_lab/study/calendar.py": "362330cec7b5d2693a4f271fa634fcf9f5487ca8cd0e12ce1f9aef7e2cda7fa5",
@@ -170,7 +170,7 @@
     "numpy": "2.4.4",
     "pandas": "2.2.3",
     "pytest": "existing environment",
-    "full_tests": "500 passed, 1 optional FEV skipped",
+    "full_tests": "501 passed, 1 optional FEV skipped",
     "wheel_environment": "new venv reusing existing core site packages; project installed from actual wheel"
   },
   "linux": {
@@ -180,7 +180,7 @@
     "pandas": "2.2.3",
     "pytest": "9.1.1",
     "ruff": "0.15.21",
-    "full_tests": "500 passed, 1 optional FEV skipped",
+    "full_tests": "501 passed, 1 optional FEV skipped",
     "wheel_environment": "isolated core/test venv; same universal wheel installed; no ML backends"
   },
   "validators": {
@@ -194,7 +194,7 @@
   "protected_historical_bytes": "identical to Git blobs at 867ef75",
   "wheel": {
     "name": "tsfm_harness-0.7.0-py3-none-any.whl",
-    "sha256": "c8dd8288e6e596357ab818bba1d9dce4f14d0f76237ad4279383527ce410e447",
+    "sha256": "34193ee2df17aec9216e945f2e3c803cb147b61ede0a7df1edcaf62a59b86448",
     "all_package_source_files_match": 116,
     "console_archive_verify_source": "passed on Windows and Linux",
     "backend_imports": "Torch/Chronos/Transformers/FEV not imported by smoke"

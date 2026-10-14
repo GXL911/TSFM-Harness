@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from math import fsum
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Iterable
@@ -190,15 +191,15 @@ def _aggregate_group(
 
     sample_count = int(sum(record.sample_count for record in records))
     if mode is AggregationMode.MICRO:
-        numerator = float(sum(float(item) for item in numerators if item is not None))
-        normalizer = float(sum(float(item) for item in normalizers if item is not None))
+        numerator = fsum(float(item) for item in numerators if item is not None)
+        normalizer = fsum(float(item) for item in normalizers if item is not None)
         value = finalize_reduction(
             first.reduction,
             numerator=numerator,
             normalizer=normalizer,
         )
     else:
-        numerator = float(sum(float(item) for item in values if item is not None))
+        numerator = fsum(float(item) for item in values if item is not None)
         normalizer = float(len(records))
         value = numerator / normalizer
 

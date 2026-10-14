@@ -38,6 +38,10 @@ superseded by that integration, rather than rebased or force-pushed.
   the recorded old source version; semantic replay runs against maintained code.
 - Persistent-worker deadlines and elapsed time use the high-resolution monotonic
   performance counter, avoiding the coarse Windows GetTickCount64 clock.
+- Floating metric aggregates and recorded cost totals use explicit `math.fsum`.
+  Python 3.10/3.11 built-in float summation differs from Python 3.12; hosted CI
+  exposed last-bit report changes. Stable summation preserves the original
+  archive metrics, aggregates and reports without relaxing exact equality.
 - The installed-wheel smoke selects `tsfm-study.exe` on Windows. A focused
   Windows PR/manual CI job covers historical replay, portability and a real
   wheel console run; main pushes retain the existing small Linux safety gate.
@@ -82,7 +86,7 @@ does not label them completed.
 ## Validation record
 
 The [committed validation record](validation/2026-10-14/checks.json) contains source
-hashes and inspectable logs. Windows and Linux each passed 500 tests with one
+hashes and inspectable logs. Windows and Linux each passed 501 tests with one
 optional FEV test skipped. The same actual wheel completed an outside-checkout
 console run, strict current-source replay and archive verification on both OSes.
 All 116 packaged Python files match the candidate source bytes; 38 protected

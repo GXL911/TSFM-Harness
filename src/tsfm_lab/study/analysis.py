@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import asdict
+from math import fsum
 
 import numpy as np
 
@@ -25,7 +26,7 @@ def summarize_costs(plan, model_rows):
         "cold_seconds": cold,
         "warm_calls": len(warm),
         "warm_median_seconds": float(np.median(warm)) if warm else None,
-        "warm_total_seconds": float(sum(warm)),
+        "warm_total_seconds": fsum(warm),
         "scope": "provider execution; cold includes adapter/checkpoint loading; excludes scoring and persistence",
     }
 

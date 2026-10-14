@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from math import fsum
 from collections import defaultdict
 from importlib import metadata
 from pathlib import Path
@@ -115,7 +116,7 @@ def _summarize(records):
         result[arm] = {
             "windows": len(rows),
             "values": values,
-            "elapsed_seconds": sum(row["elapsed_seconds"] for row in rows),
+            "elapsed_seconds": fsum(row["elapsed_seconds"] for row in rows),
             "point_kind": rows[0]["point_kind"],
             "warm_median_seconds": float(
                 np.median([row["elapsed_seconds"] for row in rows if row["cache_hit"]])
