@@ -26,7 +26,7 @@ def cell_path(output, cell):
 
 def write_manifest(output):
     manifest = {
-        str(p.relative_to(output)): sha256_bytes(p.read_bytes())
+        p.relative_to(output).as_posix(): sha256_bytes(p.read_bytes())
         for p in sorted(output.rglob("*"))
         if p.is_file() and p != output / "manifest.json"
     }
@@ -38,7 +38,7 @@ def verify_manifest(output):
     if not path.exists():
         return
     manifest = read_json(path)
-    files = {str(p.relative_to(output)) for p in output.rglob("*") if p.is_file()} - {
+    files = {p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()} - {
         "manifest.json"
     }
     if files != set(manifest):

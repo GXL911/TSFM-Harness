@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--python", type=Path, required=True)
     args = parser.parse_args()
     python = args.python.absolute()
-    console = python.parent / "tsfm-study"
+    console = python.parent / ("tsfm-study.exe" if os.name == "nt" else "tsfm-study")
     checkout = Path(__file__).resolve().parents[1]
     environment = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
     environment["PYTHONNOUSERSITE"] = "1"

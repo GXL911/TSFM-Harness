@@ -5,7 +5,7 @@ from __future__ import annotations
 import gzip
 import io
 import tarfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from tempfile import TemporaryDirectory
 
 from tsfm_lab.study.replay import verify_study
@@ -28,7 +28,7 @@ def archive_study(study, destination):
                             raise ValueError("study archive cannot contain symbolic links.")
                         continue
                     data = path.read_bytes()
-                    entry = tarfile.TarInfo(str(path.relative_to(study)))
+                    entry = tarfile.TarInfo(path.relative_to(study).as_posix())
                     entry.size, entry.mode = len(data), 0o644
                     archive.addfile(entry, io.BytesIO(data))
     return destination
@@ -44,6 +44,8 @@ def verify_bundle(bundle, *, verify_source=False, official_fev=False):
                 if (
                     not entry.isfile()
                     or name.is_absolute()
+                    or PureWindowsPath(entry.name).drive
+                    or "\\" in entry.name
                     or ".." in name.parts
                     or str(name) != entry.name
                     or entry.name in names

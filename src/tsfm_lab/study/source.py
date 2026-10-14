@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from tsfm_lab._internal.canonical import sha256_bytes
+from tsfm_lab.study.calendar import cyclic_calendar_v1
 from tsfm_lab.study.schema import _fields
 from tsfm_lab.study.schema import SOURCE_FIELDS, validate_conversion
 
@@ -74,6 +75,7 @@ def load_source(source, root):
             value, period = frame[time_column].dt.dayofweek, 7
         else:
             raise ValueError(f"unsupported calendar component: {component}.")
+        cyclic = None if categorical else cyclic_calendar_v1(base_component, value.to_numpy())
         derived = (
             [
                 (f"{base_component}_{index}", (value == index).astype(float))
@@ -81,8 +83,8 @@ def load_source(source, root):
             ]
             if categorical
             else [
-                (f"{base_component}_{suffix}", function(2 * np.pi * value / period))
-                for function, suffix in ((np.sin, "sin"), (np.cos, "cos"))
+                (f"{base_component}_{suffix}", cyclic[:, index])
+                for index, suffix in enumerate(("sin", "cos"))
             ]
         )
         for name, values in derived:

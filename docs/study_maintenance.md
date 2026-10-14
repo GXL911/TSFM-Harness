@@ -77,3 +77,7 @@
 新增 CI wheel 步骤仅在 Python 3.11 运行，保持现有 PR-to-main 成本策略；堆叠 PR 的本地结果不等于托管 CI 已运行。本地已使用全新 Python 3.12 venv，在仓库外执行实际 wheel：2 个经典基线预测、控制台重放、严格源码与 archive/verify 均通过，不加载模型后端。
 
 最终仅核心依赖全套测试 **493 通过、1 个可选 FEV 测试跳过**；锁定 CPU / FEV 环境全套测试 **494 通过**。Ruff、`git diff --check`、synthetic reference、A5/A6 evidence 验证通过；accepted backend manifest 仍为空。新增真实归档回归测试只要求语义重放，以便后续合法源码维护无需重写历史证据；严格源码核验单独在本执行版本实际完成。
+
+## 2026-10-14 主线收敛与跨平台维护
+
+参见 [main convergence](main_convergence_2026-10-14.md)。manifest/tar 相对名固定 POSIX 表示；日历 v1 的有限 sin/cos 值固定为原历史研究的 float64 值，避免平台三角函数末位差异改变请求摘要。源码配置固定 LF，历史证据保持原字节；严格源码核验仍需原执行版本。当前维护版对旧归档进行精确语义重放，不采用浮点容差放松身份校验。Windows wheel console 与高分辨率执行时钟也已修正。A7 缺失诊断实现、原始数据和完整 ledger，继续保留为独立候选。

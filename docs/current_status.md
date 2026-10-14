@@ -6,7 +6,7 @@ Historical V0.x design/freeze documents preserve the architecture boundary that 
 
 ## Configurable research workflow increment
 
-The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment is stacked on the native Chronos2 closure PR; it does not imply main-branch convergence, A7/G4 acceptance, trained-baseline closure or an official benchmark population.
+The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 
 ## Canonical architecture status
 
@@ -47,7 +47,7 @@ Claimed capability
 
 Development work, local materialization, staging payloads, or a previously successful ad-hoc run do not by themselves change this status.
 
-## Native-model evidence on this research branch
+## Native-model candidate evidence
 
 `chronos2_direct` now has a request-native numeric covariate and visibility-mask
 path. A pinned real checkpoint completed 48 ETTh1 cases with zero failures,
@@ -56,7 +56,7 @@ The [report](chronos2_native_closure.md) and
 [committed evidence candidate](../evidence/native_chronos2_etth1/) document the
 scope and the negative calendar-covariate result.
 
-This is a candidate for review against the G4 branch. It does not close the
+This remains candidate evidence after source integration. It does not close the
 broader G4 acceptance scope or electricity A7; static features, joint
 multi-series input, and full external-benchmark protocol parity remain open.
 

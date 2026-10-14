@@ -19,7 +19,7 @@ V1.0 Electricity A7                OPEN
 
 A7 is the rolling-origin benchmark-protocol closure. Its design boundary is documented in [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md), but A7 is not closed until its source, evidence, reproduction checks, and CI closure are committed.
 
-This research branch adds the first real request-native route, `chronos2_direct`,
+The first real request-native route, `chronos2_direct`, provides a path
 for numeric past/future covariates and history visibility masks. A pinned
 Chronos2 checkpoint completed 48 ETTh1 cases and a repeated run with identical
 forecast artifacts. The [report and reproduction commands](docs/chronos2_native_closure.md)
@@ -27,6 +27,12 @@ include the negative calendar-covariate result and the
 [replayable evidence package](evidence/native_chronos2_etth1/).
 Static features and joint multi-series requests remain unsupported; this
 candidate evidence does not close A7 or the broader G4 acceptance scope.
+
+The [main convergence record](docs/main_convergence_2026-10-14.md) maps the complete
+research chain, portable archive fixes and remaining acceptance gates. Historical
+candidate evidence is retained byte-for-byte. A7 staging is kept separate: its
+baseline runner references an uncommitted diagnostic module, and the raw data and
+full cell ledger have not been recovered for independent reproduction.
 
 ## Choose one of three paths
 

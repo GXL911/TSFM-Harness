@@ -2,6 +2,8 @@
 
 Use [`current_status.md`](current_status.md) for **current repository truth**. Historical V0.x design/freeze documents preserve the boundary that was true when each phase closed; they are not the source of current delivery status.
 
+Current source integration and remaining gates: [main convergence, 2026-10-14](main_convergence_2026-10-14.md).
+
 ## Choose a path
 
 | Need | Start here |

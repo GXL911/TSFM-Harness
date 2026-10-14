@@ -265,6 +265,12 @@ def test_portable_bundle_replays_without_original_csv(study_config, tmp_path):
     prepare_study(study_config, output, data_root=tmp_path)
     run_study(output)
     bundle = archive_study(output, tmp_path / "study.tar.gz")
+    import tarfile
+
+    with tarfile.open(bundle, "r:gz") as archive:
+        names = archive.getnames()
+        assert "runtime/study-last/events/000000000001.json" in names
+        assert all("\\" not in name for name in names)
     (tmp_path / "data.csv").unlink()
     result = verify_bundle(bundle, verify_source=True)
     assert result["expected_cells"] == 8

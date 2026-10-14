@@ -183,14 +183,14 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
         self._process = process
 
         ready_path = root / "ready.json"
-        startup_deadline = time.monotonic() + self.startup_timeout_seconds
+        startup_deadline = time.perf_counter() + self.startup_timeout_seconds
         while not ready_path.exists():
             if context.cancellation_token.is_cancelled:
                 self._stop_worker(graceful=False)
                 raise ExecutionCancelledError(
                     "persistent subprocess worker startup was cancelled."
                 )
-            now = time.monotonic()
+            now = time.perf_counter()
             if job_deadline is not None and now >= job_deadline:
                 self._stop_worker(graceful=False)
                 raise ExecutionTimeoutError(
@@ -291,11 +291,11 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
         context.cancellation_token.raise_if_cancelled()
 
         started_at = _utc_now()
-        started_monotonic = time.monotonic()
+        started_counter = time.perf_counter()
         deadline = (
             None
             if context.timeout_seconds is None
-            else started_monotonic + context.timeout_seconds
+            else started_counter + context.timeout_seconds
         )
         self._start_worker(context, job_deadline=deadline)
         process = self._process
@@ -306,7 +306,7 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
         if context.cancellation_token.is_cancelled:
             self._stop_worker(graceful=False)
             raise ExecutionCancelledError("persistent subprocess execution was cancelled.")
-        if deadline is not None and time.monotonic() >= deadline:
+        if deadline is not None and time.perf_counter() >= deadline:
             self._stop_worker(graceful=False)
             raise ExecutionTimeoutError(
                 f"persistent subprocess execution exceeded timeout={context.timeout_seconds}s."
@@ -336,7 +336,7 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
                 raise ExecutionCancelledError(
                     "persistent subprocess execution was cancelled."
                 )
-            if deadline is not None and time.monotonic() >= deadline:
+            if deadline is not None and time.perf_counter() >= deadline:
                 self._stop_worker(graceful=False)
                 raise ExecutionTimeoutError(
                     f"persistent subprocess execution exceeded timeout={context.timeout_seconds}s."
@@ -350,7 +350,7 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
                 )
             time.sleep(self.poll_interval_seconds)
 
-        if deadline is not None and time.monotonic() >= deadline:
+        if deadline is not None and time.perf_counter() >= deadline:
             self._stop_worker(graceful=False)
             raise ExecutionTimeoutError(
                 f"persistent subprocess execution exceeded timeout={context.timeout_seconds}s."
@@ -413,7 +413,7 @@ class PersistentPythonSubprocessProvider(PythonSubprocessProvider):
                 except OSError:
                     pass
 
-        elapsed = time.monotonic() - started_monotonic
+        elapsed = time.perf_counter() - started_counter
         return ExecutionResult.build(
             forecast=forecast,
             provider=actual_descriptor,
