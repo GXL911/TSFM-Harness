@@ -1,6 +1,8 @@
 from importlib import import_module
 from typing import Any
 
+from tsfm_lab.adapters.routes import ROUTE_DEFINITIONS
+
 from tsfm_lab.adapters.capabilities import (
     AdapterCapabilities,
     capabilities_for_model_name,
@@ -8,38 +10,7 @@ from tsfm_lab.adapters.capabilities import (
 
 
 FORECASTER_REGISTRY: dict[str, tuple[str, str]] = {
-    "last_value": (
-        "tsfm_lab.adapters.baselines",
-        "LastValueForecaster",
-    ),
-    "seasonal_naive": (
-        "tsfm_lab.adapters.baselines",
-        "SeasonalNaiveForecaster",
-    ),
-    "moving_average": (
-        "tsfm_lab.adapters.baselines",
-        "MovingAverageForecaster",
-    ),
-    "chronos2": (
-        "tsfm_lab.adapters.chronos2_autogluon",
-        "Chronos2AutoGluonForecaster",
-    ),
-    "chronos2_direct": (
-        "tsfm_lab.adapters.chronos2_direct",
-        "Chronos2DirectForecaster",
-    ),
-    "timesfm": (
-        "tsfm_lab.adapters.timesfm_transformers",
-        "TimesFMTransformersForecaster",
-    ),
-    "moirai2": (
-        "tsfm_lab.adapters.moirai2_uni2ts",
-        "Moirai2Uni2TSForecaster",
-    ),
-    "toto2": (
-        "tsfm_lab.adapters.toto2",
-        "Toto2Forecaster",
-    ),
+    name: (route.module, route.class_name) for name, route in ROUTE_DEFINITIONS.items()
 }
 
 

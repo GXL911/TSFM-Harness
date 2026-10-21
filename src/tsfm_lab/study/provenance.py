@@ -9,6 +9,7 @@ from importlib import metadata
 from pathlib import Path
 
 from tsfm_lab._internal.canonical import sha256_bytes
+from tsfm_lab.adapters.routes import ROUTE_DEFINITIONS
 
 
 def _source_layout():
@@ -33,7 +34,7 @@ def source_hashes():
         paths = [
             *(root / "scripts").glob("*.py"),
             root / "pyproject.toml",
-            root / "constraints/chronos2_native_cpu.txt",
+            *(root / "constraints").glob("*.txt"),
         ]
         hashes.update(
             (p.relative_to(root).as_posix(), sha256_bytes(p.read_bytes()))
@@ -43,7 +44,38 @@ def source_hashes():
     return hashes
 
 
-def repository_provenance(source_commit=None):
+def _version(name):
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def route_environment(route, root):
+    """Record observed distributions and available reference profiles per route.
+
+    A profile being present does not establish it was used to install packages.
+    Missing distributions/profiles are explicit, including installed-wheel layout.
+    """
+    definition = ROUTE_DEFINITIONS.get(route.model_name)
+    if definition is None:
+        return {"route": route.to_dict(), "registered": False}
+    profiles = {}
+    for name in definition.constraint_profiles:
+        path = root / name if root is not None else None
+        profiles[name] = sha256_bytes(path.read_bytes()) if path and path.is_file() else None
+    return {
+        "route": route.to_dict(),
+        "registered": True,
+        "adapter": definition.module + "." + definition.class_name,
+        "capability_profile": definition.capability_profile,
+        "packages": {name: _version(name) for name in definition.packages},
+        "reference_profiles": profiles,
+        "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified",
+    }
+
+
+def repository_provenance(source_commit=None, *, model_routes=()):
     _, root = _source_layout()
     commit, dirty = None, None
     if root is not None:
@@ -59,7 +91,7 @@ def repository_provenance(source_commit=None):
         except (OSError, subprocess.CalledProcessError):
             commit, dirty = None, None
     packages = {}
-    for name in (
+    names = {
         "tsfm-harness",
         "numpy",
         "pandas",
@@ -68,11 +100,16 @@ def repository_provenance(source_commit=None):
         "transformers",
         "huggingface-hub",
         "fev",
-    ):
-        try:
-            packages[name] = metadata.version(name)
-        except metadata.PackageNotFoundError:
-            pass
+    }
+    model_routes = tuple(model_routes)
+    for route in model_routes:
+        definition = ROUTE_DEFINITIONS.get(route.model_name)
+        if definition is not None:
+            names.update(definition.packages)
+    for name in sorted(names):
+        version = _version(name)
+        if version is not None:
+            packages[name] = version
     return {
         "published_source_commit": source_commit,
         "local_commit": commit,
@@ -82,4 +119,5 @@ def repository_provenance(source_commit=None):
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "packages": packages,
+        "model_routes": [route_environment(route, root) for route in model_routes],
     }

@@ -252,7 +252,12 @@ def validate_probe_config(config, cases, routes):
             "mask_last_steps",
             "future_shift_steps",
         )
-        _fields(probe, fields, fields, "probe")
+        _fields(probe, (*fields, "check_policy"), fields, "probe")
+        # Import only the pure rule catalog, never a backend.
+        from tsfm_lab.study.probe_plan import PROBE_CHECK_POLICIES
+
+        if probe.get("check_policy", "strict_v1") not in PROBE_CHECK_POLICIES:
+            raise ValueError("unknown probe check_policy.")
         name = _identifier(probe["probe_id"])
         if name in names:
             raise ValueError("probe IDs must be unique.")

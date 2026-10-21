@@ -94,6 +94,20 @@ def test_explain_frequency_rejection_and_invalid_data(tmp_path):
         explain_config(raw, data_root=path.parent)
 
 
+def test_plan_preserves_daily_wall_clock_across_dst(tmp_path):
+    path, _ = create_demo(tmp_path / "demo")
+    raw = json.loads(path.read_text())
+    raw["sources"][0].update(frequency="D", conversion={"timezone": "Europe/Berlin"})
+    frame = pd.read_csv(path.parent / "data.csv")
+    frame["date"] = pd.date_range("2025-03-11", periods=48, freq="D")
+    frame.to_csv(path.parent / "data.csv", index=False)
+    window = explain_config(raw, data_root=path.parent)["cases"][0]["windows"][0]
+    assert window["history_timestamps"] == [
+        "2025-03-19 00:00:00+01:00", "2025-03-30 00:00:00+01:00"
+    ]
+    assert window["forecast_timestamps"][0] == "2025-03-31 00:00:00+02:00"
+
+
 def test_cli_demo_explain_inspect_and_tamper_rejection(tmp_path):
     def cli(*args, check=True):
         return subprocess.run(

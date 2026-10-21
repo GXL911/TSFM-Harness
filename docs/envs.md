@@ -17,6 +17,12 @@ themselves, evidence that the current commit can install and run a checkpoint.
 
 A combined install is not supported. Create one environment per row.
 
+Route metadata is centralized in [adapters/routes.py](../src/tsfm_lab/adapters/routes.py).
+New study runs record each selected route's observed distributions and available
+reference-profile hashes in `run.json.repository.model_routes`. Missing packages
+or installed-wheel profile files are explicit nulls. This record does not assert
+the reference profile was used or a checkpoint was verified; see [model extension](model_extension.md).
+
 ## Standard environment procedure
 
 ```bash
@@ -72,13 +78,16 @@ versions and loading-integrity fields before the environment is accepted.
 
 ### Chronos2 direct
 
-The current route calls:
+For target-only matrix compatibility the route can call:
 
 ```text
 Chronos2Pipeline.predict_quantiles(inputs=[X.T.copy()])
 ```
 
-It does not claim the dataframe/covariate routes of the broader model family.
+The canonical `forecast_request` path builds native target/past/future inputs and
+visibility masks. Its bounded real Chronos2 evidence is documented in
+[native closure](chronos2_native_closure.md). Static features and joint multi-series
+inference remain unsupported; other routes are not covered by that validation.
 
 ## What belongs in Git
 

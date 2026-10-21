@@ -192,6 +192,75 @@ def test_mechanisms_have_separate_denominator_and_reuse_session(config, tmp_path
     assert verify_bundle(bundle)["mechanism_probes"] == [probe]
 
 
+def test_probe_policy_version_is_frozen_and_legacy_identity_is_preserved(config, tmp_path):
+    legacy = compile_config(config, tmp_path).probe_suites[0]
+    assert legacy.identity_payload()["schema_version"] == 1
+    assert "check_policy" not in legacy.identity_payload()
+    config["probes"][0]["check_policy"] = "strict_v1"
+    assert (
+        compile_config(config, tmp_path).probe_suites[0].identity_payload()
+        == legacy.identity_payload()
+    )
+    config["probes"][0]["check_policy"] = "contract_v2"
+    current = compile_config(config, tmp_path).probe_suites[0]
+    assert current.fingerprint() != legacy.fingerprint()
+    assert current.identity_payload()["schema_version"] == 2
+    assert current.identity_payload()["rules"]["future_counterfactual"] == "observe"
+    assert [c.request for c in current.cases][0].task_fingerprint == legacy.cases[
+        0
+    ].request.task_fingerprint
+    config["probes"][0]["check_policy"] = "unreviewed"
+    with pytest.raises(ValueError, match="check_policy"):
+        compile_config(config, tmp_path)
+
+
+def test_v2_records_absent_sensitivity_and_permutation_difference_but_requires_masks(
+    config, tmp_path
+):
+    from dataclasses import replace
+    from tsfm_lab.adapters.baselines import LastValueForecaster
+    from tsfm_lab.study.probe_plan import probe_checks
+
+    config["probes"][0]["check_policy"] = "contract_v2"
+    suite = compile_config(config, tmp_path).probe_suites[0]
+    # Controlled outputs test rule semantics, not any real model capability.
+    forecasts = {}
+    for case in suite.cases:
+        request = case.request
+        matrix = np.ones((4, len(request.target_columns)), dtype=np.float32)
+        forecasts[case.label] = LastValueForecaster().forecast(
+            matrix, list(request.quantiles), request.horizon
+        )
+    forecasts["target_permuted"].point += 3
+    result = probe_checks(suite, forecasts)
+    assert result["observations"] == {
+        "future_sensitive_at_declared_threshold": False,
+        "target_permutation_equivariant_at_declared_tolerance": False,
+    }
+    with pytest.raises(ValueError, match="did not change"):
+        probe_checks(replace(suite, check_policy="strict_v1"), forecasts)
+    forecasts["masked_hidden_finite"].point += 1
+    with pytest.raises(AssertionError):
+        probe_checks(suite, forecasts)
+
+
+def test_v2_replays_and_rejects_policy_or_observation_tampering(config, tmp_path, unit_pipeline):
+    config["probes"][0]["check_policy"] = "contract_v2"
+    output = tmp_path / "output"
+    prepare_study(config, output, data_root=tmp_path)
+    summary = run_study(output)
+    checks = summary["mechanism_probes"][0]["checks"]
+    assert checks["check_policy"] == "contract_v2" and checks["status"] == "passed"
+    assert verify_study(output) == summary
+    path = output / "probes/information-contract/report.json"
+    raw = json.loads(path.read_text())
+    raw["checks"]["observations"]["future_sensitive_at_declared_threshold"] = False
+    path.write_text(json.dumps(raw))
+    write_manifest(output)
+    with pytest.raises(ValueError, match="mechanism report"):
+        verify_study(output)
+
+
 def test_failed_mechanisms_keep_all_seven_jobs(config, tmp_path):
     config["models"] = [{"model_key": "chronos2", "model_name": "last_value"}]
     output = tmp_path / "output"

@@ -58,8 +58,8 @@ candidate evidence does not close A7 or the broader G4 acceptance scope.
 The [main convergence record](docs/main_convergence_2026-10-14.md) maps the complete
 research chain, portable archive fixes and remaining acceptance gates. Historical
 candidate evidence is retained byte-for-byte. A7 staging is kept separate: its
-baseline runner references an uncommitted diagnostic module, and the raw data and
-full cell ledger have not been recovered for independent reproduction.
+baseline runner references an uncommitted diagnostic module, the complete cell
+ledger remains missing, and the staged benchmark still needs independent reproduction.
 
 ## Choose one of three paths
 

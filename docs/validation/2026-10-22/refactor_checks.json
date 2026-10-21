@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-10-22",
+  "base_commit": "da038a9d0c2089d73eb4b3cfa1b94e1d1ddb8653",
+  "scope": "Study usability and route/probe maintenance; synthetic execution and saved-evidence replay, no new real-checkpoint inference",
+  "windows_full_suite": {
+    "python": "3.12.3",
+    "numpy": "2.4.4",
+    "pandas": "2.2.3",
+    "pytest": "9.0.2",
+    "passed": 512,
+    "skipped": 1,
+    "skip": "optional FEV dependency is absent",
+    "command": "python -m pytest -q --basetemp ../refactor-final-windows-tests --tb=short",
+    "elapsed_seconds": 138.5
+  },
+  "installed_wheel": {
+    "status": "passed",
+    "python": "3.12.3",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "wheel_sha256": "03b163bb8d2df99d1d638d03992f7b54af2acc8940297383dc225e4e32e24144",
+    "command": "python scripts/check_installed_study.py --python ../refactor-wheel-env/Scripts/python.exe",
+    "checks": [
+      "fresh venv, real wheel and console outside checkout",
+      "2-cell configured study and strict source replay",
+      "4-cell self-contained demo, explain and inspect JSON",
+      "archive and strict bundle verification",
+      "no torch/chronos/transformers/fev imports",
+      "pip check"
+    ]
+  },
+  "lint": {"tool": "ruff", "version": "0.15.21", "status": "passed"},
+  "documentation_local_links": {"checked": 79, "missing": 0},
+  "validators": {
+    "synthetic_reference": "passed",
+    "electricity_A5_A6_saved_evidence": "passed",
+    "accepted_backend_manifests": "empty; no new acceptance claim"
+  },
+  "preserved": [
+    "request/truth separation, forecast and job identities, scoring and failure denominators",
+    "historical strict_v1 probe identity and report reconstruction",
+    "tracked evidence/, data_manifests/, results/ and tests/fixtures/ unchanged"
+  ],
+  "not_closed": [
+    "second native model and request-driven adapter redesign",
+    "non-energy real study and ENTSO-E integration",
+    "A7 acceptance",
+    "study-level interrupted-run resume"
+  ]
+}

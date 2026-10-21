@@ -5,6 +5,7 @@ from enum import Enum
 
 import pandas as pd
 
+from tsfm_lab.adapters.routes import ROUTE_DEFINITIONS
 from tsfm_lab.protocol.request import ForecastRequest
 
 
@@ -284,15 +285,18 @@ TOTO2_CAPABILITIES = _legacy_profile(
 )
 
 
-REGISTERED_ADAPTER_CAPABILITIES: dict[str, AdapterCapabilities] = {
-    "last_value": BASELINE_CAPABILITIES,
-    "seasonal_naive": BASELINE_CAPABILITIES,
-    "moving_average": BASELINE_CAPABILITIES,
-    "chronos2": CHRONOS2_AUTOGLUON_CAPABILITIES,
+_CAPABILITY_PROFILES = {
+    "baseline": BASELINE_CAPABILITIES,
+    "chronos2_autogluon": CHRONOS2_AUTOGLUON_CAPABILITIES,
     "chronos2_direct": CHRONOS2_DIRECT_CAPABILITIES,
     "timesfm": TIMESFM_CAPABILITIES,
     "moirai2": MOIRAI2_CAPABILITIES,
     "toto2": TOTO2_CAPABILITIES,
+}
+
+REGISTERED_ADAPTER_CAPABILITIES: dict[str, AdapterCapabilities] = {
+    name: _CAPABILITY_PROFILES[route.capability_profile]
+    for name, route in ROUTE_DEFINITIONS.items()
 }
 
 

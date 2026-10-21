@@ -14,6 +14,14 @@ from tsfm_lab.runtime.job import ForecastJob, ModelRoute
 from tsfm_lab.tasks.availability import InformationAvailabilityContract
 from tsfm_lab.tasks.spec import ForecastTaskSpec
 
+PROBE_CHECK_POLICIES = ("strict_v1", "contract_v2")
+_V2_RULES = {
+    "hidden_masked_values": "require_equal",
+    "point_only": "require_empty_quantile_axis",
+    "future_counterfactual": "observe",
+    "target_permutation": "observe",
+}
+
 
 @dataclass(frozen=True)
 class ProbeCase:
@@ -28,13 +36,18 @@ class ProbeSuite:
     route: ModelRoute
     seed_fingerprint: str
     cases: tuple[ProbeCase, ...]
+    check_policy: str = "strict_v1"
+
+    def __post_init__(self):
+        if self.check_policy not in PROBE_CHECK_POLICIES:
+            raise ValueError(f"unknown probe check_policy: {self.check_policy!r}.")
 
     @property
     def run_id(self):
         return "probe-" + self.probe_id
 
     def identity_payload(self):
-        return {
+        payload = {
             "schema_version": 1,
             "probe_id": self.probe_id,
             "route": self.route.to_dict(),
@@ -51,6 +64,9 @@ class ProbeSuite:
                 for c in self.cases
             ],
         }
+        if self.check_policy != "strict_v1":
+            payload.update(schema_version=2, check_policy=self.check_policy, rules=dict(_V2_RULES))
+        return payload
 
     def fingerprint(self):
         return fingerprint_json(self.identity_payload())
@@ -138,13 +154,19 @@ def build_probe_suite(compiled, raw):
         request.task_fingerprint = task.fingerprint()
         request.__post_init__()
         cases.append(ProbeCase(label, task, request))
-    return ProbeSuite(raw["probe_id"], route, forecast_request_fingerprint(seed), tuple(cases))
+    return ProbeSuite(
+        raw["probe_id"],
+        route,
+        forecast_request_fingerprint(seed),
+        tuple(cases),
+        check_policy=raw.get("check_policy", "strict_v1"),
+    )
 
 
 def probe_checks(suite, forecasts):
     original, changed = forecasts["original_future"], forecasts["counterfactual_future"]
     delta = float(np.max(np.abs(original.point - changed.point)))
-    if delta <= 1e-6:
+    if suite.check_policy == "strict_v1" and delta <= 1e-6:
         raise ValueError("counterfactual future inputs did not change real predictions.")
     a, b = forecasts["masked_nan"], forecasts["masked_hidden_finite"]
     np.testing.assert_array_equal(a.point, b.point)
@@ -154,14 +176,28 @@ def probe_checks(suite, forecasts):
     ] != b.metadata.get("backend_input_sha256"):
         raise ValueError("hidden masked values altered backend input.")
     a, b = forecasts["target_original"], forecasts["target_permuted"]
-    np.testing.assert_allclose(a.point, b.point[:, ::-1], rtol=1e-5, atol=1e-5)
-    np.testing.assert_allclose(a.quantiles, b.quantiles[:, :, ::-1], rtol=1e-5, atol=1e-5)
+    if suite.check_policy == "strict_v1":
+        np.testing.assert_allclose(a.point, b.point[:, ::-1], rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(a.quantiles, b.quantiles[:, :, ::-1], rtol=1e-5, atol=1e-5)
     point_request = next(c.request for c in suite.cases if c.label == "point_only")
     if forecasts["point_only"].quantiles.shape != (0, point_request.horizon, 1):
         raise ValueError("point-only probe has an invalid quantile axis.")
-    return {
+    result = {
         "future_counterfactual_max_abs_point_change": delta,
         "mask_hidden_values_invariant": True,
         "point_only_passed": True,
         "target_permutation_max_abs_difference": float(np.max(np.abs(a.point - b.point[:, ::-1]))),
     }
+    if suite.check_policy == "contract_v2":
+        result.update(
+            check_policy=suite.check_policy,
+            rules=dict(_V2_RULES),
+            observations={
+                "future_sensitive_at_declared_threshold": delta > 1e-6,
+                "target_permutation_equivariant_at_declared_tolerance": bool(
+                    np.allclose(a.point, b.point[:, ::-1], rtol=1e-5, atol=1e-5)
+                    and np.allclose(a.quantiles, b.quantiles[:, :, ::-1], rtol=1e-5, atol=1e-5)
+                ),
+            },
+        )
+    return result

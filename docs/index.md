@@ -15,6 +15,7 @@ Current source integration and remaining gates: [main convergence, 2026-10-14](m
 | Need | Start here |
 |---|---|
 | Understand the whole project through one runnable experiment | [中文主线导读](understand_project.md) and `tsfm-study --demo --output .artifacts/demo` |
+| Extend a route, record its environment, choose probe rules | [模型扩展与证据边界](model_extension.md) |
 | Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
 | Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |
 | Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |

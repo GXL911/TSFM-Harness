@@ -24,12 +24,15 @@ from tsfm_lab.study.frozen import load_frozen
 from tsfm_lab.study.replay import verify_study
 
 
-def _times(request):
+def _times(request, source):
     # Request frame indexes are source row labels, not necessarily timestamps.
     # The compiler has already checked the declared continuous time grid.
     start = pd.Timestamp(request.origin.timestamp)
+    timezone = source.get("conversion", {}).get("timezone")
+    if timezone is not None:
+        start = start.tz_convert(timezone)
     offset = pd.tseries.frequencies.to_offset(request.frequency)
-    history = pd.date_range(end=start - offset, periods=len(request.history), freq=offset)
+    history = pd.date_range(end=start, periods=len(request.history) + 1, freq=offset)[:-1]
     future = pd.date_range(start=start, periods=request.horizon, freq=offset)
     return history, future
 
@@ -45,7 +48,7 @@ def describe_plan(compiled):
         windows = []
         for request in compiled.requests[key]:
             index = request.origin.target_start_index
-            history_times, future_times = _times(request)
+            history_times, future_times = _times(request, compiled.sources[task.dataset.dataset_id])
             windows.append(
                 {
                     "series_key": list(request.series_key),
@@ -68,7 +71,9 @@ def describe_plan(compiled):
                 "past_covariates": list(task.dataset.past_covariates),
                 "future_covariates": list(task.dataset.future_covariates),
                 "static_features": list(task.dataset.static_features),
-                "availability": [asdict(rule) for rule in task.availability.rules],
+                "availability": [
+                    {**asdict(rule), "kind": rule.kind.value} for rule in task.availability.rules
+                ],
                 "frequency": task.dataset.frequency,
                 "quantiles": list(task.quantiles),
                 "context_length": task.context_length,
@@ -125,6 +130,16 @@ def describe_plan(compiled):
         "metrics": compiled.config["metrics"],
         "optional_metrics": compiled.config.get("optional_metrics", []),
         "comparisons": compiled.config.get("comparisons", []),
+        "probe_suites": [
+            {
+                "probe_id": suite.probe_id,
+                "check_policy": suite.check_policy,
+                "route": suite.route.to_dict(),
+                "expected_cells": len(suite.cases),
+                "rules": suite.identity_payload().get("rules", "historical strict_v1 rules"),
+            }
+            for suite in compiled.probe_suites
+        ],
         "scope": "declared request compatibility only; no checkpoint execution or environment validation",
         "rejections": "retained in the denominator; never silently dropped",
     }
@@ -161,7 +176,15 @@ def inspect_study(output, *, verify_source=False):
                 evaluation = build_evaluation_request(runtime, run_id, cell.expected_job_id, target)
                 forecast = evaluation.forecast
                 entry["forecast"] = {
-                    "timestamps": [str(t) for t in _times(request)[1]],
+                    "timestamps": [
+                        str(t)
+                        for t in _times(
+                            request,
+                            compiled.sources[
+                                compiled.tasks[cell.benchmark_case_id].dataset.dataset_id
+                            ],
+                        )[1]
+                    ],
                     "feature_names": forecast.feature_names,
                     "point": forecast.point.tolist(),
                     "point_kind": forecast.point_kind.value,
@@ -239,6 +262,11 @@ def render_plan(plan):
             plan["rejections"],
         ]
     )
+    for suite in plan["probe_suites"]:
+        lines.append(
+            f"Probe {suite['probe_id']}: {suite['expected_cells']} separate cells; "
+            f"policy={suite['check_policy']}; rules={suite['rules']}"
+        )
     return "\n".join(lines)
 
 

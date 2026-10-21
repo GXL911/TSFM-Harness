@@ -6,6 +6,14 @@ Historical V0.x design/freeze documents preserve the architecture boundary that 
 
 ## Configurable research workflow increment
 
+The current user entry includes a self-contained `tsfm-study --demo`, model-free
+`--explain` plans and replay-verified `--inspect` predictions/failures. See the
+[中文 project walkthrough](understand_project.md). Route descriptions are centralized,
+new runs record backend-specific package/profile provenance, and new mechanism
+studies can explicitly select `contract_v2`; historical strict v1 remains unchanged.
+These usability/maintenance changes do not add second-model or non-energy real
+research evidence, study-level resume, or A7 acceptance.
+
 The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 
 ## Canonical architecture status
