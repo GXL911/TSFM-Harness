@@ -57,8 +57,18 @@ def main():
         for command in (
             [str(console), "--config", "config.json", "--output", "study", "--data-root", "."],
             [str(console), "--verify", "study", "--verify-source"],
+            [str(console), "--demo", "--output", "demo"],
         ):
             subprocess.run(command, cwd=root, env=environment, check=True)
+        for flag, path in (("--explain", "demo/config.json"), ("--inspect", "demo/study")):
+            result = subprocess.run(
+                [str(console), flag, path, "--format", "json"], cwd=root, env=environment,
+                check=True, capture_output=True, text=True,
+            )
+            view = json.loads(result.stdout)
+            assert view["expected_cells"] == 4
+            if flag == "--inspect":
+                assert view["verified"] and len(view["cells"]) == 4
         code = """
 import json, pathlib, sys
 import tsfm_lab

@@ -6,8 +6,15 @@ Current source integration and remaining gates: [main convergence, 2026-10-14](m
 
 ## Choose a path
 
+| Document class | How to use it |
+|---|---|
+| Current user instructions | Start with [从一个实验理解整个项目](understand_project.md), then [study configuration](research_study_entry.md), [maintenance boundaries](study_maintenance.md), and [current status](current_status.md). |
+| Historical design and evidence | V0.x design/freeze, dated reviews/convergence and closure reports explain their own phase. Their open recommendations do not override current status. |
+| Compatibility interfaces | `forecast_values` / `forecast_zero_shot`, `study/runner.py` imports and `scripts/run_forecast_study.py` remain supported seams. The retired native ETT script verifies archives only; new studies use `tsfm-study`. |
+
 | Need | Start here |
 |---|---|
+| Understand the whole project through one runnable experiment | [中文主线导读](understand_project.md) and `tsfm-study --demo --output .artifacts/demo` |
 | Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
 | Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |
 | Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |

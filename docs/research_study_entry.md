@@ -1,5 +1,11 @@
 # 可配置研究入口：固定任务、执行、报告和重放
 
+第一次使用先读[完整主线导读](understand_project.md)。安装后可直接运行
+`tsfm-study --demo --output .artifacts/demo`，无需自备 CSV。用
+`tsfm-study --explain .artifacts/demo/config.json` 查看窗口、信息条件和 route 拒绝理由，
+用 `tsfm-study --inspect .artifacts/demo/study` 查看经过重放核验的逐例预测和失败。
+两个查看命令都支持 `--format json`，不会向 study 写入文件；prepare-only 也输出可读计划。
+
 本入口复用现有 DatasetSpec、ForecastTaskSpec、ForecastRequestPlan、模型 session、durable execution、MetricRecord 和 benchmark completeness。它将两个已有专用研究工作流中的常见操作组合为 CSV + JSON 配置；模型适配与评分语义仍由原有核心负责。
 
 维护者修改入口前可先阅读[维护边界与兼容性检查](study_maintenance.md)。
