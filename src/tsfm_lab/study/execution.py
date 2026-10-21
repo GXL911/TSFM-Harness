@@ -54,7 +54,10 @@ def run_study(output, *, threads=None, source_commit=None, progress=None):
         "frozen_fingerprint": frozen["fingerprint"],
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "threads_requested": threads,
-        "repository": repository_provenance(source_commit),
+        "repository": repository_provenance(
+            source_commit,
+            model_routes=tuple(p.experiment.suts[0].model_route for p in compiled.plans),
+        ),
     }
     write_json(output / "run.json", run_metadata)
     started = time.perf_counter()

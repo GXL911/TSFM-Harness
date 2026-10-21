@@ -14,7 +14,9 @@ identity. None of that implies that a current adapter route consumes those
 fields.
 
 Machine-readable truth lives in `tsfm_lab.adapters.capabilities`.
-This document is the reviewer-facing projection of that contract.
+Route-to-profile selection, adapter classes, packages and verifiers are registered
+once in `tsfm_lab.adapters.routes`; see [model extension](model_extension.md).
+This document is the reviewer-facing projection of the capability contract.
 
 ## Support states
 

@@ -1,5 +1,10 @@
 # 研究入口的维护边界
 
+2026-10-22 的入口整理新增[完整导读](understand_project.md)、内置 demo、
+只读 explain / inspect，以及[集中 route 描述、环境记录与版本化探针规则](model_extension.md)。
+这些查看功能位于 `study/inspection.py`，使用 canonical compiler / replay，不向封存目录添加文件。
+历史 report 格式和 v1 probe 身份继续保持；新研究可明确选择 contract_v2。
+
 本批重构处理重复技术实现、研究入口职责混杂和安装布局故障。任务、请求、执行事件、预测、评分、实验身份仍由原来的核心模块负责；公开 `prepare_study`、`run_study`、`verify_study` 和历史结果格式继续兼容。
 
 ## 修改应该放在哪里
@@ -7,6 +12,8 @@
 | 需求 | 维护位置 | 边界 |
 | --- | --- | --- |
 | 配置结构、转换配方、预算 | `study/schema.py` | 明确超预算时不读取数据；隐式 panel 在读取系列身份后、物化窗口前检查 |
+| 可读计划、逐例结果和文件导航 | `study/inspection.py` | 计划来自编译；结果先重放后展示；视图没有独立语义身份 |
+| route 类、能力选择、依赖与 verifier 描述 | `adapters/routes.py` | 集中描述；不加载后端；参考约束不冒充环境验收 |
 | CSV 解码、显式转换与日历派生 | `study/source.py` | 原始字节不改写；编码、列名、日期+小时、时区配方进入数据修订身份 |
 | 任务、窗口、请求和配对合法性 | `study/config.py` | 编译不加载模型，复用既有 materializer 和计划 |
 | 留存输入、冻结计划、从数据重建身份 | `study/frozen.py` | 使用原来的任务、请求和计划身份 |

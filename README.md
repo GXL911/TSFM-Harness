@@ -4,6 +4,33 @@ TSFM-Harness is a **protocol-aware forecasting research harness** for comparing 
 
 Its core question is not merely whether a model can produce numbers. It is whether a forecasting question can be compiled into a model-legal request and then traced into reproducible evidence without changing the task, information set, origin, target, or evaluation semantics along the way.
 
+## Start here: one complete example
+
+```bash
+python -m pip install .
+tsfm-study --demo --output .artifacts/first-demo
+tsfm-study --explain .artifacts/first-demo/config.json
+tsfm-study --inspect .artifacts/first-demo/study
+tsfm-study --verify .artifacts/first-demo/study
+```
+
+The demo generates an editable CSV and config, runs two baselines at two origins,
+and saves predictions, scores, failures and a report. It uses only core dependencies;
+it downloads no data or checkpoints. Open `.artifacts/first-demo/study/report.md`.
+Use `--format json` on the two view commands for exact windows, information roles,
+route rejections, per-cell predictions and truth. Inspection verifies the evidence
+before displaying it and adds no files to the study.
+
+**中文完整导读：[从一个实验理解整个项目](docs/understand_project.md)。**
+Read this first, then the [configuration reference](docs/research_study_entry.md).
+The [documentation index](docs/index.md) distinguishes current instructions,
+historical phase records and compatibility interfaces.
+
+The study command executes a prepared directory **once**; it does not resume an
+interrupted study. Lower-level durable recovery is an advanced API. A successful
+replay proves saved identities, scores and denominators; it does not rerun a
+checkpoint or establish scientific significance.
+
 ## Current repository truth
 
 The authoritative delivery status is maintained in [`docs/current_status.md`](docs/current_status.md).
@@ -31,8 +58,8 @@ candidate evidence does not close A7 or the broader G4 acceptance scope.
 The [main convergence record](docs/main_convergence_2026-10-14.md) maps the complete
 research chain, portable archive fixes and remaining acceptance gates. Historical
 candidate evidence is retained byte-for-byte. A7 staging is kept separate: its
-baseline runner references an uncommitted diagnostic module, and the raw data and
-full cell ledger have not been recovered for independent reproduction.
+baseline runner references an uncommitted diagnostic module, the complete cell
+ledger remains missing, and the staged benchmark still needs independent reproduction.
 
 ## Choose one of three paths
 

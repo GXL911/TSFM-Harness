@@ -17,6 +17,19 @@ def main():
     mode.add_argument(
         "--verify", type=Path, help="recompile inputs and re-score saved forecasts; no model"
     )
+    mode.add_argument(
+        "--explain", type=Path, help="explain a config and route rejections; no model"
+    )
+    mode.add_argument("--inspect", type=Path, help="verify and display saved predictions/failures")
+    mode.add_argument(
+        "--demo", action="store_true", help="create and run a complete synthetic example"
+    )
+    parser.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="view format for --explain/--inspect",
+    )
     parser.add_argument("--output", type=Path, help="empty destination for --config")
     parser.add_argument(
         "--data-root", type=Path, help="resolve configured CSV paths under this directory"
@@ -34,6 +47,37 @@ def main():
         help="require executing source hashes to match current source",
     )
     args = parser.parse_args()
+    if args.explain or args.inspect:
+        if args.output or args.prepare_only or args.threads or args.source_commit:
+            parser.error("view commands do not execute or prepare; omit execution/output options")
+        if args.inspect and args.data_root:
+            parser.error("--inspect uses retained inputs, not --data-root")
+        from tsfm_lab.study.inspection import (
+            explain_config,
+            inspect_study,
+            render_plan,
+            render_results,
+        )
+
+        view = (
+            explain_config(args.explain, data_root=args.data_root)
+            if args.explain
+            else inspect_study(args.inspect, verify_source=args.verify_source)
+        )
+        print(
+            json.dumps(view, indent=2)
+            if args.format == "json"
+            else (render_plan(view) if args.explain else render_results(view))
+        )
+        return
+    if args.demo:
+        if args.output is None:
+            parser.error("--demo requires --output for the editable example directory")
+        if args.data_root:
+            parser.error("--demo generates its own data; omit --data-root")
+        from tsfm_lab.study.demo import create_demo
+
+        args.config, args.output = create_demo(args.output)
     if args.verify:
         result = verify_study(args.verify, verify_source=args.verify_source)
     else:
@@ -42,6 +86,10 @@ def main():
                 parser.error("--config requires --output")
             result = prepare_study(args.config, args.output, data_root=args.data_root)
             if args.prepare_only:
+                from tsfm_lab.study.frozen import load_frozen
+                from tsfm_lab.study.inspection import describe_plan, render_plan
+
+                print(render_plan(describe_plan(load_frozen(args.output)[1])))
                 print(
                     json.dumps(
                         {

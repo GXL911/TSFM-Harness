@@ -2,6 +2,10 @@
 
 This guide is for maintainers changing TSFM-Harness after V0.13. It intentionally starts from the canonical runtime, not the historical raw-array quickstart.
 
+For a first pass through the project, start with the runnable [study walkthrough](understand_project.md).
+This guide describes the advanced infrastructure; route changes should also follow
+[model extension](model_extension.md).
+
 ## 1. Learn the architecture in this order
 
 ```text
