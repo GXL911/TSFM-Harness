@@ -1,0 +1,86 @@
+{
+  "dirty": false,
+  "local_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
+  "model_routes": [
+    {
+      "adapter": "tsfm_lab.adapters.baselines.LastValueForecaster",
+      "capability_profile": "baseline",
+      "packages": {},
+      "reference_profiles": {},
+      "registered": true,
+      "route": {
+        "adapter_kwargs": {},
+        "model_id": null,
+        "model_name": "last_value"
+      },
+      "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+    },
+    {
+      "adapter": "tsfm_lab.adapters.baselines.SeasonalNaiveForecaster",
+      "capability_profile": "baseline",
+      "packages": {},
+      "reference_profiles": {},
+      "registered": true,
+      "route": {
+        "adapter_kwargs": {
+          "seasonal_period": 24
+        },
+        "model_id": null,
+        "model_name": "seasonal_naive"
+      },
+      "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+    },
+    {
+      "adapter": "tsfm_lab.adapters.baselines.SeasonalNaiveForecaster",
+      "capability_profile": "baseline",
+      "packages": {},
+      "reference_profiles": {},
+      "registered": true,
+      "route": {
+        "adapter_kwargs": {
+          "seasonal_period": 168
+        },
+        "model_id": null,
+        "model_name": "seasonal_naive"
+      },
+      "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+    },
+    {
+      "adapter": "tsfm_lab.adapters.timesfm3_native.TimesFM3NativeForecaster",
+      "capability_profile": "timesfm3_native",
+      "packages": {
+        "huggingface-hub": "1.12.0",
+        "safetensors": "0.7.0",
+        "timesfm": "3.0.2",
+        "torch": "2.11.0"
+      },
+      "reference_profiles": {
+        "constraints/timesfm3_native_cpu.txt": "fff4b88bf45ca747a704621e88e973e9ef1883c13d5752d55c11f456bb0819cf"
+      },
+      "registered": true,
+      "route": {
+        "adapter_kwargs": {
+          "device": "cpu",
+          "revision": "43046b85ec22d584a13f8098c2ed39c889e129c2",
+          "weights_sha256": "a7592b0a8432baee54483254e5647856911ce69e09d09a9bb65904b2d98f17da"
+        },
+        "model_id": "google/timesfm-3.0-pytorch",
+        "model_name": "timesfm3_native"
+      },
+      "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+    }
+  ],
+  "packages": {
+    "huggingface-hub": "1.12.0",
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "safetensors": "0.7.0",
+    "timesfm": "3.0.2",
+    "torch": "2.11.0",
+    "transformers": "5.6.2"
+  },
+  "platform": "Windows-10-10.0.26200-SP0",
+  "published_source_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
+  "python": "3.11.15",
+  "source_layout": "checkout"
+}

@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "studies": {
+    "ett": {
+      "frozen_fingerprint": "6c4cc936e7ae4195d61537fbe3d8b8dcc4eaed4a9fcd6d6e6aeef06ab294cbac",
+      "expected_cells": 16,
+      "status_counts": {
+        "evaluated": 16
+      },
+      "groups": [
+        {
+          "case_id": "H",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 1.4122045179829001,
+              "macro": 1.4122045179829001
+            },
+            "rmse": {
+              "micro": 1.8542066169476379,
+              "macro": 1.7502489773459267
+            }
+          }
+        },
+        {
+          "case_id": "F",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 1.418003330938518,
+              "macro": 1.418003330938518
+            },
+            "rmse": {
+              "micro": 1.8558815637511408,
+              "macro": 1.7546081255979815
+            }
+          }
+        }
+      ],
+      "comparisons": [
+        {
+          "name": "future-given-same-history",
+          "left": {
+            "case_id": "H",
+            "model_key": "timesfm3"
+          },
+          "right": {
+            "case_id": "F",
+            "model_key": "timesfm3"
+          },
+          "differences": [
+            {
+              "expected_windows": 8,
+              "mean_window_difference": 0.005798812955617974,
+              "metric": "mae",
+              "paired_windows": 8,
+              "right_losses": 3,
+              "right_wins": 5,
+              "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+              "ties": 0
+            },
+            {
+              "expected_windows": 8,
+              "mean_window_difference": 0.004359148252054995,
+              "metric": "rmse",
+              "paired_windows": 8,
+              "right_losses": 3,
+              "right_wins": 5,
+              "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+              "ties": 0
+            }
+          ]
+        }
+      ],
+      "limitations": [
+        "Eight fixed ETT windows, not an official benchmark split or independent population.",
+        "ETT outcomes were inspected in past Chronos2 work; second-model outcomes were not used to choose this protocol.",
+        "Pretraining overlap unknown; no significance or universal-mechanism claim.",
+        "Mask means redaction before official NaN interpolation, not learned missingness treatment.",
+        "Static features and joint multi-series requests are unsupported; promoted targets are one joint multivariate group."
+      ],
+      "mechanism_probes": [
+        {
+          "checks": {
+            "check_policy": "contract_v2",
+            "future_counterfactual_max_abs_point_change": 0.18719863891601562,
+            "mask_hidden_values_invariant": true,
+            "observations": {
+              "future_sensitive_at_declared_threshold": true,
+              "target_permutation_equivariant_at_declared_tolerance": true
+            },
+            "point_only_passed": true,
+            "rules": {
+              "future_counterfactual": "observe",
+              "hidden_masked_values": "require_equal",
+              "point_only": "require_empty_quantile_axis",
+              "target_permutation": "observe"
+            },
+            "status": "passed",
+            "target_permutation_max_abs_difference": 5.7220458984375e-06
+          },
+          "expected_cells": 7,
+          "outcomes": [
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8130000000019209,
+              "job_id": "fee45a43360fdea6eeace83e3ee6e25df98327b60600e6f0391c89f37910bacc",
+              "label": "original_future",
+              "request_fingerprint": "856e5b6782b6928fc10d10f931f5a2db9945dee6726d1d0fc529de5feb1ad55a",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.75,
+              "job_id": "f00b7d87b6e2b1bac9fdf029b3c850557521af6b8f63f1d0616fa84f03496950",
+              "label": "counterfactual_future",
+              "request_fingerprint": "f3d5d43aa12f56fa2cc57ffa1577cd7d0e0819ee76deefad6c65085a22faf33f",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.75,
+              "job_id": "253a80228344e7f03a2d34bd625ef11dc1734723ff4c9109994578cbae68eefd",
+              "label": "masked_nan",
+              "request_fingerprint": "e8d3af911c27e44b9f12082b0ef0295b2195114d03d29ef7868ed816b486e302",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.7959999999984575,
+              "job_id": "f6a053a73e899a5151452416cb66e5cdb9da2b4c7d613c85c8a6214d9f5ad9bf",
+              "label": "masked_hidden_finite",
+              "request_fingerprint": "40099d2d1a40049d407933188751e78b9b69f900ebabd6eedf7e7b175467b042",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.7810000000026776,
+              "job_id": "f3f7624a24f4d1990a4e46d92d8756942923ad0867baae57a7a3b1c00f6e6e28",
+              "label": "point_only",
+              "request_fingerprint": "5ee2eb5c87e8c32c5f8d751fca07bcdbb0fd53fc61d1194c9eb70eb57a6c0a56",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8120000000017171,
+              "job_id": "24f34bb413ee5761e9df732d4840e40e9a8092ff49b7b9f57055a13d0dab020a",
+              "label": "target_original",
+              "request_fingerprint": "9071c148187c23e72bc09a56727d0ea986e9f0e0b982d698ab5f109d16402ad9",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8119999999980791,
+              "job_id": "975a239fec944fe2a6c816535ef4846faedfe81330076b1f35ff2a12481bca4a",
+              "label": "target_permuted",
+              "request_fingerprint": "fa82ca222faaf65a79458b97c49928fe750494ba14892b4b4790dc881952ecc9",
+              "status": "forecasted"
+            }
+          ],
+          "probe_fingerprint": "8953d43693ea08e13d56f32c4186a88bb530a89ebe7ab8acf5f91ff2ccdd77bb",
+          "probe_id": "information-contract",
+          "run_status": "completed",
+          "scope": "mechanism only; no accuracy scoring or multi-series claim",
+          "status_counts": {
+            "forecasted": 7
+          }
+        }
+      ]
+    },
+    "seoul": {
+      "frozen_fingerprint": "5564e6b54498e370efc0fbc327b49e0d34166bd49fe9f2ce9cecdebe5c2243ea",
+      "expected_cells": 196,
+      "status_counts": {
+        "evaluated": 196
+      },
+      "groups": [
+        {
+          "case_id": "T",
+          "model_key": "last",
+          "metrics": {
+            "mae": {
+              "micro": 422.6235119047619,
+              "macro": 422.6235119047619
+            },
+            "rmse": {
+              "micro": 550.0987587199576,
+              "macro": 502.04550696444664
+            }
+          }
+        },
+        {
+          "case_id": "T",
+          "model_key": "daily",
+          "metrics": {
+            "mae": {
+              "micro": 152.66071428571428,
+              "macro": 152.66071428571428
+            },
+            "rmse": {
+              "micro": 308.6091398362598,
+              "macro": 223.8992293872008
+            }
+          }
+        },
+        {
+          "case_id": "T",
+          "model_key": "weekly",
+          "metrics": {
+            "mae": {
+              "micro": 255.34375,
+              "macro": 255.34375
+            },
+            "rmse": {
+              "micro": 479.4222387788392,
+              "macro": 327.52875706850784
+            }
+          }
+        },
+        {
+          "case_id": "T",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 112.80083102271671,
+              "macro": 112.80083102271671
+            },
+            "rmse": {
+              "micro": 205.87451636121722,
+              "macro": 157.9934737375376
+            }
+          }
+        },
+        {
+          "case_id": "H",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 130.92682271911985,
+              "macro": 130.92682271911983
+            },
+            "rmse": {
+              "micro": 249.7998067241804,
+              "macro": 182.22002699089998
+            }
+          }
+        },
+        {
+          "case_id": "F",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 133.712035769508,
+              "macro": 133.712035769508
+            },
+            "rmse": {
+              "micro": 254.44140839984857,
+              "macro": 184.68716583281056
+            }
+          }
+        },
+        {
+          "case_id": "O",
+          "model_key": "timesfm3",
+          "metrics": {
+            "mae": {
+              "micro": 147.98542420069376,
+              "macro": 147.98542420069379
+            },
+            "rmse": {
+              "micro": 262.22056993741757,
+              "macro": 200.45214156111726
+            }
+          }
+        }
+      ],
+      "comparisons": [
+        {
+          "name": "future-given-same-history",
+          "left": {
+            "case_id": "H",
+            "model_key": "timesfm3"
+          },
+          "right": {
+            "case_id": "F",
+            "model_key": "timesfm3"
+          },
+          "differences": [
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 2.785213050388158,
+              "metric": "mae",
+              "paired_windows": 28,
+              "right_losses": 13,
+              "right_wins": 15,
+              "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+              "ties": 0
+            },
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 2.467138841910569,
+              "metric": "rmse",
+              "paired_windows": 28,
+              "right_losses": 14,
+              "right_wins": 14,
+              "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+              "ties": 0
+            }
+          ]
+        },
+        {
+          "name": "calendar-representation",
+          "left": {
+            "case_id": "F",
+            "model_key": "timesfm3"
+          },
+          "right": {
+            "case_id": "O",
+            "model_key": "timesfm3"
+          },
+          "differences": [
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 14.273388431185769,
+              "metric": "mae",
+              "paired_windows": 28,
+              "right_losses": 17,
+              "right_wins": 11,
+              "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+              "ties": 0
+            },
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 15.764975728306698,
+              "metric": "rmse",
+              "paired_windows": 28,
+              "right_losses": 20,
+              "right_wins": 8,
+              "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+              "ties": 0
+            }
+          ]
+        },
+        {
+          "name": "history-calendar",
+          "left": {
+            "case_id": "T",
+            "model_key": "timesfm3"
+          },
+          "right": {
+            "case_id": "H",
+            "model_key": "timesfm3"
+          },
+          "differences": [
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 18.125991696403137,
+              "metric": "mae",
+              "paired_windows": 28,
+              "right_losses": 19,
+              "right_wins": 9,
+              "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+              "ties": 0
+            },
+            {
+              "expected_windows": 28,
+              "mean_window_difference": 24.22655325336237,
+              "metric": "rmse",
+              "paired_windows": 28,
+              "right_losses": 18,
+              "right_wins": 10,
+              "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+              "ties": 0
+            }
+          ]
+        }
+      ],
+      "limitations": [
+        "Pilot and formal dates were fixed together before inference; pilot's eight dates are included in formal's 28, never count them as independent extra samples.",
+        "No performance gate, tuning or outcome-dependent selection; proceed to formal after checking execution correctness even if pilot changes are negative.",
+        "Pretraining overlap unknown; no significance or broad generalization claim from four seasonal blocks.",
+        "H/F share exact visible history; F/O changes representation as well as history and is not a pure future-information effect.",
+        "Timezone is an explicit interpretation; future weather/operating-state observations are not admitted.",
+        "Same 28 days and exact T/H/F/O cases as Chronos2 Seoul formal; this second-model plan is fixed before its ETT outcomes.",
+        "This is not a new independent dataset population or a duplicate 56-cell pilot."
+      ]
+    }
+  },
+  "seoul_same_window_descriptive_contrast": [
+    {
+      "case_id": "T",
+      "expected_windows": 28,
+      "chronos2": {
+        "mae": 85.40196565219334,
+        "rmse": 164.27250371068718
+      },
+      "timesfm3": {
+        "mae": 112.80083102271671,
+        "rmse": 205.87451636121722
+      }
+    },
+    {
+      "case_id": "H",
+      "expected_windows": 28,
+      "chronos2": {
+        "mae": 101.2287498428708,
+        "rmse": 196.34929463617695
+      },
+      "timesfm3": {
+        "mae": 130.92682271911985,
+        "rmse": 249.7998067241804
+      }
+    },
+    {
+      "case_id": "F",
+      "expected_windows": 28,
+      "chronos2": {
+        "mae": 110.72299567858379,
+        "rmse": 228.689660985406
+      },
+      "timesfm3": {
+        "mae": 133.712035769508,
+        "rmse": 254.44140839984857
+      }
+    },
+    {
+      "case_id": "O",
+      "expected_windows": 28,
+      "chronos2": {
+        "mae": 103.3294502780551,
+        "rmse": 194.77183258018462
+      },
+      "timesfm3": {
+        "mae": 147.98542420069376,
+        "rmse": 262.22056993741757
+      }
+    }
+  ],
+  "contrast_scope": "identical frozen source/case/origin population; different pretrained model families and observed environments; no significance or independent-population claim"
+}

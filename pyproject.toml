@@ -11,7 +11,8 @@ license = { file = "LICENSE" }
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "numpy>=1.24",
-    "pandas>=2.0",
+    # pandas 3.1 changes decimal CSV decoding and breaks persisted v1 identities.
+    "pandas>=2.0,<3.1",
     "typing-extensions>=4.8; python_version < '3.11'",
 ]
 
@@ -31,6 +32,12 @@ timesfm = [
     "torch",
     "transformers>=5.6.2",
     "accelerate",
+]
+timesfm3_native = [
+    "timesfm @ git+https://github.com/google-research/timesfm.git@e51928e27119cb17bebc005be2696b75e0a9e688",
+    "torch==2.11.0",
+    "huggingface-hub==1.12.0",
+    "safetensors==0.7.0",
 ]
 moirai2 = [
     "uni2ts==2.0.0",

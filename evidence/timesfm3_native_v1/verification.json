@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "executing_source_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
+  "studies": {
+    "ett": {
+      "strict_source_match_at_packaging": true,
+      "files_verified": 237,
+      "frozen_fingerprint": "6c4cc936e7ae4195d61537fbe3d8b8dcc4eaed4a9fcd6d6e6aeef06ab294cbac",
+      "expected_cells": 16,
+      "status_counts": {
+        "evaluated": 16
+      },
+      "run_statuses": {
+        "study-timesfm3": "completed"
+      },
+      "mechanism_probes": [
+        {
+          "probe_id": "information-contract",
+          "probe_fingerprint": "8953d43693ea08e13d56f32c4186a88bb530a89ebe7ab8acf5f91ff2ccdd77bb",
+          "scope": "mechanism only; no accuracy scoring or multi-series claim",
+          "expected_cells": 7,
+          "status_counts": {
+            "forecasted": 7
+          },
+          "run_status": "completed",
+          "outcomes": [
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8130000000019209,
+              "job_id": "fee45a43360fdea6eeace83e3ee6e25df98327b60600e6f0391c89f37910bacc",
+              "label": "original_future",
+              "request_fingerprint": "856e5b6782b6928fc10d10f931f5a2db9945dee6726d1d0fc529de5feb1ad55a",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.75,
+              "job_id": "f00b7d87b6e2b1bac9fdf029b3c850557521af6b8f63f1d0616fa84f03496950",
+              "label": "counterfactual_future",
+              "request_fingerprint": "f3d5d43aa12f56fa2cc57ffa1577cd7d0e0819ee76deefad6c65085a22faf33f",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.75,
+              "job_id": "253a80228344e7f03a2d34bd625ef11dc1734723ff4c9109994578cbae68eefd",
+              "label": "masked_nan",
+              "request_fingerprint": "e8d3af911c27e44b9f12082b0ef0295b2195114d03d29ef7868ed816b486e302",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.7959999999984575,
+              "job_id": "f6a053a73e899a5151452416cb66e5cdb9da2b4c7d613c85c8a6214d9f5ad9bf",
+              "label": "masked_hidden_finite",
+              "request_fingerprint": "40099d2d1a40049d407933188751e78b9b69f900ebabd6eedf7e7b175467b042",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.7810000000026776,
+              "job_id": "f3f7624a24f4d1990a4e46d92d8756942923ad0867baae57a7a3b1c00f6e6e28",
+              "label": "point_only",
+              "request_fingerprint": "5ee2eb5c87e8c32c5f8d751fca07bcdbb0fd53fc61d1194c9eb70eb57a6c0a56",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8120000000017171,
+              "job_id": "24f34bb413ee5761e9df732d4840e40e9a8092ff49b7b9f57055a13d0dab020a",
+              "label": "target_original",
+              "request_fingerprint": "9071c148187c23e72bc09a56727d0ea986e9f0e0b982d698ab5f109d16402ad9",
+              "status": "forecasted"
+            },
+            {
+              "cache_hit": true,
+              "elapsed_seconds": 0.8119999999980791,
+              "job_id": "975a239fec944fe2a6c816535ef4846faedfe81330076b1f35ff2a12481bca4a",
+              "label": "target_permuted",
+              "request_fingerprint": "fa82ca222faaf65a79458b97c49928fe750494ba14892b4b4790dc881952ecc9",
+              "status": "forecasted"
+            }
+          ],
+          "checks": {
+            "status": "passed",
+            "future_counterfactual_max_abs_point_change": 0.18719863891601562,
+            "mask_hidden_values_invariant": true,
+            "point_only_passed": true,
+            "target_permutation_max_abs_difference": 5.7220458984375e-06,
+            "check_policy": "contract_v2",
+            "rules": {
+              "hidden_masked_values": "require_equal",
+              "point_only": "require_empty_quantile_axis",
+              "future_counterfactual": "observe",
+              "target_permutation": "observe"
+            },
+            "observations": {
+              "future_sensitive_at_declared_threshold": true,
+              "target_permutation_equivariant_at_declared_tolerance": true
+            }
+          }
+        }
+      ]
+    },
+    "seoul": {
+      "strict_source_match_at_packaging": true,
+      "files_verified": 1999,
+      "frozen_fingerprint": "5564e6b54498e370efc0fbc327b49e0d34166bd49fe9f2ce9cecdebe5c2243ea",
+      "expected_cells": 196,
+      "status_counts": {
+        "evaluated": 196
+      },
+      "run_statuses": {
+        "study-last": "completed",
+        "study-daily": "completed",
+        "study-weekly": "completed",
+        "study-timesfm3": "completed"
+      }
+    }
+  },
+  "source_verification": "strict replay against executing checkout before adding the optional installation extra; retained hashes also compared to Git blobs",
+  "checkpoint_verification": "hf cache verify checked all 5 fixed-revision files; exact weight/config SHA256 rechecked by each adapter session",
+  "transfer": "full-file HF CLI attempts stalled; task-local pinned HTTP range transfer verified full official LFS SHA256; no weights redistributed",
+  "git_blob_source_files_verified": 159,
+  "source_blob_mismatches": [],
+  "no_backend_imports": true,
+  "delivery_followup": {
+    "source_hash_differences_from_execution": [
+      "pyproject.toml"
+    ],
+    "purpose": "add optional native installation extra and admit pandas 2.x/3.0.x only; no algorithm, decoder, window or probe-rule changes",
+    "strict_source_reproduction_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
+    "optional_extra_install_verified": true,
+    "installed_harness_distribution": "0.7.0",
+    "wheel_outside_checkout_verified": true
+  },
+  "csv_compatibility": {
+    "pandas_3_1_0": "reproduced frozen request identity drift; explicit high converter also differs",
+    "control": "same numpy 2.4.6 and python-dateutil 3.0.0 with pandas 3.0.6 reproduces the full historical ETT compiled identity exactly",
+    "selected_request_changed_values": 87,
+    "selected_request": "ETTh1.cyclic_future at origin 12000",
+    "example_float64": {
+      "reference": 3.41599988937378,
+      "pandas_3_1_0": 3.4159998893737797
+    },
+    "selected_request_float32_projection_equal": true,
+    "admitted_pandas": "pandas>=2.0,<3.1",
+    "policy": "strict identity checks and historical archive bytes preserved; new decoder semantics require explicit admission"
+  }
+}

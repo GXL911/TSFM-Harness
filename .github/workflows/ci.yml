@@ -92,6 +92,9 @@ jobs:
           tests/test_electricity_benchmark.py
           tests/test_seoul_bike_protocol.py
           tests/test_research_round_evidence.py
+          tests/test_timesfm3_native.py
+          tests/test_timesfm3_study_protocol.py
+          tests/test_archived_timesfm3.py
       - name: Verify Windows wheel console outside checkout
         shell: pwsh
         run: |

@@ -225,7 +225,9 @@ def require_adapter_compatible(
     errors = capabilities.incompatibilities(request) + tuple(extra_errors)
     if errors:
         detail = "\n- ".join(errors)
-        raise AdapterCapabilityError(f"ForecastRequest is incompatible with adapter route:\n- {detail}")
+        raise AdapterCapabilityError(
+            f"ForecastRequest is incompatible with adapter route:\n- {detail}"
+        )
 
 
 _SUPPORTED = CapabilitySupport.SUPPORTED
@@ -275,6 +277,18 @@ TIMESFM_CAPABILITIES = _legacy_profile(
     point_only=_SUPPORTED,
     quantile_levels=_FIXED_DECILES,
 )
+TIMESFM3_NATIVE_CAPABILITIES = AdapterCapabilities(
+    request_native=True,
+    multiple_targets=_SUPPORTED,
+    past_covariates=_SUPPORTED,
+    future_covariates=_SUPPORTED,
+    static_features=_UNSUPPORTED,
+    history_availability_mask=_SUPPORTED,
+    joint_multi_series=_UNSUPPORTED,
+    point_only=_SUPPORTED,
+    quantile_forecast=_SUPPORTED,
+    supported_quantile_levels=_FIXED_DECILES,
+)
 MOIRAI2_CAPABILITIES = _legacy_profile(
     point_only=_SUPPORTED,
     frequency_requirement=FrequencyRequirement.ADAPTER_CONFIG_REQUIRED,
@@ -290,6 +304,7 @@ _CAPABILITY_PROFILES = {
     "chronos2_autogluon": CHRONOS2_AUTOGLUON_CAPABILITIES,
     "chronos2_direct": CHRONOS2_DIRECT_CAPABILITIES,
     "timesfm": TIMESFM_CAPABILITIES,
+    "timesfm3_native": TIMESFM3_NATIVE_CAPABILITIES,
     "moirai2": MOIRAI2_CAPABILITIES,
     "toto2": TOTO2_CAPABILITIES,
 }

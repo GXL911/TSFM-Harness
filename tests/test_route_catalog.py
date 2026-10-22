@@ -53,10 +53,10 @@ assert set(FORECASTER_REGISTRY) == set(ROUTE_DEFINITIONS) == set(REGISTERED_ADAP
 for name, route in ROUTE_DEFINITIONS.items():
     assert FORECASTER_REGISTRY[name] == (route.module, route.class_name)
     get_forecaster_capabilities(name)
-assert not any(name in sys.modules for name in ('torch', 'chronos', 'transformers', 'uni2ts', 'toto2'))
+assert not any(name in sys.modules for name in ('torch', 'chronos', 'transformers', 'uni2ts', 'toto2', 'timesfm3'))
 print(json.dumps(list(ROUTE_DEFINITIONS)))
 """
     result = subprocess.run(
         [sys.executable, "-c", code], check=True, capture_output=True, text=True, env={**os.environ}
     )
-    assert len(json.loads(result.stdout)) == 8
+    assert set(json.loads(result.stdout)) == set(ROUTE_DEFINITIONS)

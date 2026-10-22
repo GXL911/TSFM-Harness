@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "case": "target_only",
+      "horizon": 24,
+      "max_abs_difference": 0.0,
+      "point_equal": true,
+      "quantiles_equal": true,
+      "target_count": 1
+    },
+    {
+      "case": "rich_masked",
+      "horizon": 24,
+      "max_abs_difference": 0.0,
+      "point_equal": true,
+      "quantiles_equal": true,
+      "target_count": 2
+    }
+  ],
+  "schema_version": 1,
+  "scope": "same pinned model instance; independently assembled official input/output arrays; no accuracy metrics"
+}
