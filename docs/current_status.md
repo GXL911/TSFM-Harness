@@ -12,7 +12,7 @@ The current user entry includes a self-contained `tsfm-study --demo`, model-free
 new runs record backend-specific package/profile provenance, and new mechanism
 studies can explicitly select `contract_v2`; historical strict v1 remains unchanged.
 These usability/maintenance changes precede the separate research delivery below;
-they do not themselves establish empirical results or study-level resume.
+they do not themselves establish empirical results. Study restart is delivered in the increment below.
 
 ## A7 reconstruction and first non-energy study
 
@@ -39,8 +39,7 @@ denominator. H→F holds visible history fixed and adds future cyclic calendar;
 MAE worsened from 101.2287 to 110.7230 (+9.38%), with seasonal variation.
 Pretraining exposure is unknown and no significance/general mechanism is claimed.
 This first non-energy increment used Chronos2. The separate second-model delivery
-below extends the same study; ENTSO-E live research and study-level restart/resume
-remain separate future work.
+below extends the same study. Study restart is now implemented; ENTSO-E data research is deferred as described below.
 
 ## Second native model: TimesFM3
 
@@ -65,11 +64,40 @@ with unknown pretraining exposure and no significance claim. Hidden-value and
 point-only checks pass; future sensitivity/permutation remain declared observations.
 TimesFM3 redaction feeds the official NaN interpolation, rather than a learned
 missingness mask. Static features, joint multi-series and GPU execution are not
-validated here. Next work is study restart/resume, then two-zone ENTSO-E research.
+validated here. The following increment adds restart/resume and the two-zone data entry.
 
 The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 
-## Canonical architecture status
+## Study restart and simpler daily records
++
++`tsfm-study --resume <directory>` continues accuracy cells, scoring, mechanism
++requests and reports. Already committed predictions and saved cells are reused;
++recorded execution failures keep their original attempts. A crash with a durable
++forecast artifact can finish its commit; an in-flight attempt without an artifact
++becomes an explicit interruption failure. Cross-process locks prevent two writers.
++The [restart contract](study_resume.md) specifies the boundaries and fault tests.
++
++New study runs omit per-file source SHA256 by default. `--record-source` enables
++that optional snapshot for `--verify-source`; historical snapshots and archive
++replay remain compatible. Daily CLI summaries omit the long frozen fingerprint.
++Input/plan/prediction checks continue to prevent mixing unrelated facts.
++
++## ENTSO-E data research: deferred by user
++
++The [two-zone entry](entsoe_two_zone.md) reuses the standalone collector, preserves
++raw XML and admits complete native PT15M plus a separate full-hour view. DE_LU/FR,
++October 2025 and a 140-cell price/calendar study are fixed before execution.
++The original ZIP's four core files match the extraction; 26 offline tests pass.
++
++The real production endpoint returned eight HTTP 599 gateway connectTimeout
++responses across the two zones. [The complete collection failure](../evidence/entsoe_two_zone_v1/README.md)
++is retained without credentials. On 2026-10-22 the user independently observed the
++same platform error and explicitly deferred data collection. **Zero zones admitted,
++zero model calls; no ENTSO-E empirical result.** Credential validity remains
++unconfirmed. The executable path and strict offline admission tests are delivered;
++live collection and the 140-cell experiment remain deferred, not accepted.
++
++## Canonical architecture status
 
 ```text
 V0.8   Task / Semantic Contract       FROZEN

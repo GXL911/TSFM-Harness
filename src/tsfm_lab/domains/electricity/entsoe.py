@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from tsfm_lab._internal.canonical import sha256_bytes
+from tsfm_lab._internal.durable_io import atomic_write
 from tsfm_lab.study.artifacts import read_json, write_json
 
 ZONES = {"DE_LU": "10Y1001A1001A82H", "FR": "10YFR-RTE------C"}
@@ -276,9 +277,12 @@ def materialize_prices(output):
         frames = []
         for record in receipt["zones"][zone]:
             path = output / record["path"]
-            if path.parent != output / "raw" or sha256_bytes(path.read_bytes()) != record["sha256"]:
+            if path.parent != output / "raw":
+                raise ValueError("raw response path is outside the capture directory")
+            data = path.read_bytes()
+            if sha256_bytes(data) != record["sha256"]:
                 raise ValueError("raw response is missing or changed")
-            frames.append(parse_price_xml(path.read_bytes(), zone))
+            frames.append(parse_price_xml(data, zone))
         native, hourly, quality = admit_prices(frames, zone)
         qualities.append(quality)
         for view, frame in (("native", native), ("hourly", hourly)):
@@ -287,7 +291,8 @@ def materialize_prices(output):
             path.parent.mkdir(parents=True, exist_ok=True)
             if path.exists() and path.read_bytes() != data:
                 raise ValueError("derived table changed; keep existing study and use a new output")
-            path.write_bytes(data)
+            if not path.exists():
+                atomic_write(path, data)
     write_json(
         output / "quality.json",
         {

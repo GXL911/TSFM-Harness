@@ -28,7 +28,7 @@ def test_demo_plan_results_and_read_only_inspection(tmp_path):
     assert "2025-01-01 20:00:00" in window["forecast_timestamps"][0]
     assert "targets=['target']" in render_plan(view)
     prepare_study(config, output)
-    summary = run_study(output)
+    summary = run_study(output, record_source=True)
     before = snapshot(output)
     results = inspect_study(output, verify_source=True)
     assert results["verified"] and results["failures"] == []

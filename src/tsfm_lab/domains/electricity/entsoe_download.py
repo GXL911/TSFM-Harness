@@ -6,6 +6,7 @@ import ast
 import importlib.util
 import logging
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -46,12 +47,14 @@ def read_token(token_file=None):
     return token.strip()
 
 
-def download_prices(output, *, collector_path, token_file=None):
+def download_prices(output, *, collector_path, token_file=None, attempts=3):
     """Resume missing zones; keep each request/response and omit credentials."""
     from entsoe import EntsoeRawClient
     import requests
 
     output = Path(output)
+    if type(attempts) is not int or not 1 <= attempts <= 3:
+        raise ValueError("download attempts must be between 1 and 3")
     freeze_protocol(output)
     token = read_token(token_file)
     spec = importlib.util.spec_from_file_location("standalone_entsoe_collector", collector_path)
@@ -102,24 +105,42 @@ def download_prices(output, *, collector_path, token_file=None):
             client = EntsoeRawClient(
                 api_key=base.api_key, session=session, timeout=60, retry_count=1, retry_delay=0
             )
+            failures = []
             for zone in ZONES:
                 if zone in receipt["zones"]:
                     continue
-                session.zone, session.records = zone, []
-                try:
-                    client.query_day_ahead_prices(zone, start=START, end=END)
-                except Exception as exc:
-                    # Exceptions from requests include a URL with securityToken.
-                    # Keep only a safe type; suppress exception chaining in CLI.
-                    for record in session.records:
-                        if record not in receipt["failed_requests"]:
-                            receipt["failed_requests"].append(record)
+                for attempt in range(attempts):
+                    session.zone, session.records = zone, []
+                    try:
+                        client.query_day_ahead_prices(zone, start=START, end=END)
+                    except Exception as exc:
+                        # requests exceptions may include the credential in a URL.
+                        # Retain only the type and continue the other planned zone.
+                        for record in session.records:
+                            if record not in receipt["failed_requests"]:
+                                receipt["failed_requests"].append(record)
+                        write_json(path, receipt)
+                        response = getattr(exc, "response", None)
+                        status = getattr(response, "status_code", None)
+                        transient = (
+                            status == 429
+                            or (status is not None and status >= 500)
+                            or isinstance(exc, (requests.Timeout, requests.ConnectionError))
+                        )
+                        if transient and attempt + 1 < attempts:
+                            time.sleep(2)
+                            continue
+                        failures.append(zone + ": " + type(exc).__name__)
+                        break
+                    receipt["zones"][zone] = session.records
                     write_json(path, receipt)
-                    raise RuntimeError(
-                        f"ENTSO-E download failed for {zone} ({type(exc).__name__}); inspect retained raw response"
-                    ) from None
-                receipt["zones"][zone] = session.records
-                write_json(path, receipt)
+                    break
+            if failures:
+                raise RuntimeError(
+                    "ENTSO-E download incomplete ("
+                    + "; ".join(failures)
+                    + "); inspect retained raw responses"
+                )
     finally:
         for logger, setting in zip(loggers, disabled):
             logger.disabled = setting

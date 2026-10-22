@@ -104,10 +104,10 @@ flowchart LR
 
 `--verify-source` 另外要求当前源码字节与执行记录一致。合法源码维护后默认历史语义重放仍应通过；严格源码检查旧归档需要原执行版本与布局。
 
-当前 `run_study` 拒绝再次执行已开始的目录，**没有 study 级断点续跑、自动重试或多进程编排**。runtime 有恢复原语，尚未接成上述研究命令的完整续跑功能。
+首次执行仍用 `run_study`／`--execute-prepared`，中断后用 `resume_study`／`--resume` 接着同一目录运行。已提交预测不重跑，评分、机制与报告可继续；已记录失败不自动重试，尚未提交结果的中断 attempt 保留为失败。跨进程锁只允许一个 writer；没有并行研究编排。详见 [恢复合同](study_resume.md)。
 
 ## 当前、历史和下一阶段
 
 当前入口以本页、[配置参考](research_study_entry.md)、[维护边界](study_maintenance.md)和 [current_status](current_status.md) 为准；文档分类见 [index](index.md)。V0.x 设计／freeze 和带日期审查保留阶段背景；其中已由 #5/#6 完成的 runner／报告拆分、共享 IO、安装入口和旧 ETT writer 退役，不应再列为待做。
 
-A7 已通过 reconstruction v2 验收：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，Python 3.10／3.11／3.12 和 Windows CI 均通过。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型 TimesFM3 已完成官方对照、ETT 16 cells＋7 探针与相同 Seoul 196 cells；接口沿用现有 native 扩展点。ENTSO-E 接入与 study 续跑仍有独立验收工作。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。
+A7 已通过 reconstruction v2 验收：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，Python 3.10／3.11／3.12 和 Windows CI 均通过。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型 TimesFM3 已完成官方对照、ETT 16 cells＋7 探针与相同 Seoul 196 cells；接口沿用现有 native 扩展点。study 续跑现已实现；ENTSO-E 采集与准入入口已实现，但平台 599 故障后用户决定暂缓真实数据研究。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。

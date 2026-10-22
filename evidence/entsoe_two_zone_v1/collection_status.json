@@ -1,0 +1,27 @@
+{
+  "status": "deferred_by_user",
+  "protocol_source_commit": "24404aba81718dea7168fb266ccc1b061e252479",
+  "zones_requested": [
+    "DE_LU",
+    "FR"
+  ],
+  "successful_zones": [],
+  "retained_failed_requests": 8,
+  "http_status_counts": {
+    "599": 8
+  },
+  "failure": "official production gateway uu-gateway-router/connectTimeout",
+  "credential_configured": true,
+  "credential_validity": "not established by gateway failure",
+  "data_admitted": false,
+  "study_prepared": false,
+  "model_calls": 0,
+  "verification": "retained response bytes match downloads.json; no credential copied",
+  "standalone_collector": {
+    "zip": "ENTSOE_project_updated_2026-10-06.zip",
+    "four_core_files_match_original_zip": true,
+    "offline_tests_passed": 26
+  },
+  "collection_result": "platform_timeout",
+  "reason_for_deferral": "User observed platform 599 and explicitly requested skipping data collection for now."
+}
