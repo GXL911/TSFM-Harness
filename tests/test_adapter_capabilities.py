@@ -86,10 +86,10 @@ def test_every_registered_route_has_exactly_one_audited_capability_profile() -> 
         assert forecaster.capabilities == get_forecaster_capabilities(model_name)
 
 
-def test_chronos2_direct_is_native_while_other_routes_keep_legacy_fallback() -> None:
+def test_native_routes_override_legacy_fallback() -> None:
     for model_name in FORECASTER_REGISTRY:
         forecaster = get_forecaster(model_name)
-        if model_name == "chronos2_direct":
+        if model_name in ("chronos2_direct", "timesfm3_native"):
             assert type(forecaster).forecast_request is not BaseZeroShotForecaster.forecast_request
             assert forecaster.capabilities.request_native is True
             continue
@@ -117,7 +117,7 @@ def test_rich_request_is_representable_by_core_but_rejected_by_current_routes() 
 
     for model_name in FORECASTER_REGISTRY:
         capabilities = get_forecaster_capabilities(model_name)
-        if model_name == "chronos2_direct":
+        if model_name in ("chronos2_direct", "timesfm3_native"):
             assert capabilities.past_covariates is CapabilitySupport.SUPPORTED
             assert capabilities.future_covariates is CapabilitySupport.SUPPORTED
             assert capabilities.history_availability_mask is CapabilitySupport.SUPPORTED

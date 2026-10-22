@@ -47,6 +47,14 @@ ROUTE_DEFINITIONS = {
         ("torch", "transformers", "accelerate", "huggingface-hub"),
         ("constraints/timesfm25.txt",),
     ),
+    "timesfm3_native": RouteDefinition(
+        "tsfm_lab.adapters.timesfm3_native",
+        "TimesFM3NativeForecaster",
+        "timesfm3_native",
+        ("timesfm", "torch", "huggingface-hub", "safetensors"),
+        ("constraints/timesfm3_native_cpu.txt",),
+        evidence_verifier="tsfm_lab.adapters.timesfm3_native",
+    ),
     "moirai2": RouteDefinition(
         "tsfm_lab.adapters.moirai2_uni2ts",
         "Moirai2Uni2TSForecaster",
