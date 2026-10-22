@@ -128,10 +128,23 @@
     "source_hash_differences_from_execution": [
       "pyproject.toml"
     ],
-    "purpose": "add optional timesfm3_native installation extra after execution; no forecast algorithm, window or probe-rule changes",
+    "purpose": "add optional native installation extra and admit pandas 2.x/3.0.x only; no algorithm, decoder, window or probe-rule changes",
     "strict_source_reproduction_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
     "optional_extra_install_verified": true,
     "installed_harness_distribution": "0.7.0",
     "wheel_outside_checkout_verified": true
+  },
+  "csv_compatibility": {
+    "pandas_3_1_0": "reproduced frozen request identity drift; explicit high converter also differs",
+    "control": "same numpy 2.4.6 and python-dateutil 3.0.0 with pandas 3.0.6 reproduces the full historical ETT compiled identity exactly",
+    "selected_request_changed_values": 87,
+    "selected_request": "ETTh1.cyclic_future at origin 12000",
+    "example_float64": {
+      "reference": 3.41599988937378,
+      "pandas_3_1_0": 3.4159998893737797
+    },
+    "selected_request_float32_projection_equal": true,
+    "admitted_pandas": "pandas>=2.0,<3.1",
+    "policy": "strict identity checks and historical archive bytes preserved; new decoder semantics require explicit admission"
   }
 }

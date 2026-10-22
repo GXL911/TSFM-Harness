@@ -88,3 +88,11 @@
 ## 2026-10-14 主线收敛与跨平台维护
 
 参见 [main convergence](main_convergence_2026-10-14.md)。manifest/tar 相对名固定 POSIX 表示；日历 v1 的有限 sin/cos 值固定为原历史研究的 float64 值，避免平台三角函数末位差异改变请求摘要。源码配置固定 LF，历史证据保持原字节；严格源码核验仍需原执行版本。当前维护版对旧归档进行精确语义重放，不采用浮点容差放松身份校验。Windows wheel console 与高分辨率执行时钟也已修正。A7 缺失诊断实现、原始数据和完整 ledger，继续保留为独立候选。
+
+## 2026-10-22 CSV 解码的依赖准入
+
+当前 A7 已按 reconstruction v2 完成验收；第二 native 模型已有 [TimesFM3 完整证据](../evidence/timesfm3_native_v1/README.md)。最新状态继续以 [current_status](current_status.md) 为准。
+
+本轮 CI 装入 pandas 3.1.0 后，新旧 ETT 归档的计划重建均失败。隔离环境复现表明，CSV 默认浮点解码改变了部分 float64 尾数；例如同一值从 `3.41599988937378` 变为 `3.4159998893737797`。选定的 ETTh1 请求有 87 处差异，float32 backend 投影虽相同，canonical request 的 float64 身份已不同。显式 `float_precision="high"` 仍不能恢复旧身份。
+
+控制实验固定 NumPy 2.4.6 和 python-dateutil 3.0.0，仅将 pandas 改为 3.0.6，完整历史 ETT compiled identity 恢复精确一致。故核心安装声明 `pandas>=2.0,<3.1`，保持已准入的 CSV v1 解码语义、归档字节和严格重放检查；参考模型环境仍使用 pandas 3.0.2。未来支持新数值解码器须有明确转换版本、数据／请求身份与历史兼容验收，不能通过重写 manifest、清除归档或增加数值容差来完成升级。

@@ -50,6 +50,8 @@ Seoul 不新增 pilot，也不依据 ETT 精度挑选日期或表示。已有 Ch
 
 固定源码 `e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6` 下的执行已完成：官方两个 synthetic 对照逐元素一致；ETT 16/16 accuracy 与 7/7 probe，Seoul 196/196。[完整证据](../evidence/timesfm3_native_v1/README.md)保留输入、预测、事件、失败分母、报告与环境，且核心依赖独立重放已通过。159 个源码摘要与执行提交的 Git blob 一致。
 
-H→F 平均 MAE 在 ETT 增加约 0.41%，Seoul 增加约 2.13%。Seoul one-hot 对照方向与此前 Chronos2 不同；不作普遍机制或显著性结论。执行以后只补入可选安装 extra 和交付文档／测试，算法、窗口和规则保持固定。默认重放允许维护；`--verify-source` 应在执行提交的精确 checkout 进行。最终兼容性与安装验收由 PR CI 检查。
+H→F 平均 MAE 在 ETT 增加约 0.41%，Seoul 增加约 2.13%。Seoul one-hot 对照方向与此前 Chronos2 不同；不作普遍机制或显著性结论。执行以后补入可选安装 extra、明确 pandas 兼容上界及交付文档／测试，算法、解码实现、窗口和规则保持固定。默认重放允许维护；`--verify-source` 应在执行提交的精确 checkout 进行。最终兼容性与安装验收由 PR CI 检查。
+
+CI 的最新环境装入 pandas 3.1.0 后，ETT 十进制 CSV 默认解码的 float64 尾数发生变化；本地隔离环境复现了同一窗口的 87 个数值差异，虽然 float32 投影相同，canonical request 身份仍不同。显式 `float_precision="high"` 也不能恢复旧身份。因此核心依赖声明为 `pandas>=2.0,<3.1`，不放宽哈希、不重写旧归档、不按新解析值重算历史指标。支持新解码器需要独立的转换版本与历史兼容验收。
 
 study 断点恢复与 ENTSO-E 尚未由本 route 实现；继续按[上一轮的独立验收合同](research_round_a7_seoul.md#5-下一批如何开工和停止)推进。

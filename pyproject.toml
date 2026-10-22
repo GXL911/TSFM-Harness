@@ -11,7 +11,8 @@ license = { file = "LICENSE" }
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "numpy>=1.24",
-    "pandas>=2.0",
+    # pandas 3.1 changes decimal CSV decoding and breaks persisted v1 identities.
+    "pandas>=2.0,<3.1",
     "typing-extensions>=4.8; python_version < '3.11'",
 ]
 
