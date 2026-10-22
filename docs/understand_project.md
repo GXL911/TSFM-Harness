@@ -110,4 +110,4 @@ flowchart LR
 
 当前入口以本页、[配置参考](research_study_entry.md)、[维护边界](study_maintenance.md)和 [current_status](current_status.md) 为准；文档分类见 [index](index.md)。V0.x 设计／freeze 和带日期审查保留阶段背景；其中已由 #5/#6 完成的 runner／报告拆分、共享 IO、安装入口和旧 ETT writer 退役，不应再列为待做。
 
-A7 已有新 reconstruction v2 的完整证据：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，等待 CI 完成 station 验收。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型、ENTSO-E 接入与 study 续跑仍各有独立验收工作。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。
+A7 已通过 reconstruction v2 验收：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，Python 3.10／3.11／3.12 和 Windows CI 均通过。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型、ENTSO-E 接入与 study 续跑仍各有独立验收工作。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。

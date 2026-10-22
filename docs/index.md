@@ -76,7 +76,7 @@ Official source bytes
 → SMARD normalization
 → Dataset freeze
 → Real-data smoke
-→ Rolling-origin benchmark protocol (A7, reconstruction v2 acceptance candidate)
+→ Rolling-origin benchmark protocol (A7, CLOSED / reconstruction v2)
 ```
 
 Current references:
@@ -91,7 +91,7 @@ Current references:
 | A4 information-set contracts | [`v1.0_a_information_set_contracts.md`](v1.0_a_information_set_contracts.md) | core closed; exact vintage optional |
 | A5 dataset freeze | [`v1.0_a_dataset_freeze.md`](v1.0_a_dataset_freeze.md) | closed |
 | A6 real-data smoke | [`v1.0_a_real_data_smoke.md`](v1.0_a_real_data_smoke.md) | closed |
-| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | v2 complete evidence; CI closure pending |
+| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | closed / reconstruction v2 |
 
 ## Source anchors
 

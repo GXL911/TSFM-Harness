@@ -74,6 +74,8 @@ tsfm-study --inspect .artifacts/seoul/formal
 
 A7 用的是三条经典基线；Seoul 真实模型仍是 Chronos2。两项完成都不会自动关闭第二模型、ENTSO-E 或断点恢复。A7 最终 station 状态以 [current_status](current_status.md) 和实际 CI 为准。
 
+[本轮验收 CI](https://github.com/GXL911/TSFM-Harness/actions/runs/39723005748) 已通过 Python 3.10／3.11／3.12 与 Windows，覆盖新旧归档重放、源码单测、validators、Ruff 和仓库外 wheel 使用；据此将 A7 更新为 CLOSED / GREEN（reconstruction v2）。最终报告副本的换行曾被打包整理误改，字节一致性测试发现后恢复了归档原件并重新通过验收；没有改变预测或评分。
+
 ## 5. 下一批如何开工和停止
 
 建议先做第二模型最小真实请求，再做 study 恢复合同，最后在认证与 vintage 条件允许时接 ENTSO-E。三者分开验收，不把它们塞进一次未经限界的大重构。

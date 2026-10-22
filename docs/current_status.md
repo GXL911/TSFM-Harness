@@ -23,8 +23,12 @@ the committed A5 freeze; both executions computed **2,835/2,835 cells**, with
 byte-identical complete ledgers and summaries. The [retained A7 evidence](../evidence/electricity_a7_reconstruction_v2/README.md)
 includes exact normalized tables, all forecasts and scores, duration-weighted
 statistics and independent replay. This is a new execution identity; the missing
-historical staging v1 implementation/ledger was not recovered. A7 is an acceptance
-candidate until the PR compatibility matrix and repository checks pass.
+historical staging v1 implementation/ledger was not recovered. A7 is **CLOSED / GREEN
+under reconstruction v2**: the [acceptance CI](https://github.com/GXL911/TSFM-Harness/actions/runs/39723005748)
+passed Python 3.10/3.11/3.12 and Windows, including committed archive replay,
+repository validators, lint and installed-wheel checks. The source freeze is
+preserved before execution; [PR #9](https://github.com/GXL911/TSFM-Harness/pull/9)
+groups source, full evidence and station documentation into one delivery.
 
 The [Seoul Bike evidence](../evidence/research_study_seoul/README.md) now establishes
 one real non-energy study: **196/196 formal cells** and **56/56 pilot cells**,
@@ -64,12 +68,13 @@ A4   Information-Set Contract         CORE CLOSED
      exact point-in-time vintage      OPTIONAL ENHANCEMENT
 A5   Dataset Freeze                   CLOSED / GREEN
 A6   Real-Data Smoke                  CLOSED / GREEN
-A7   Rolling-Origin Benchmark         ACCEPTANCE CANDIDATE / v2
+A7   Rolling-Origin Benchmark         CLOSED / GREEN (reconstruction v2)
 ```
 
-A7 remains open at the station level until committed source, complete evidence,
-exact reproduction, and green CI jointly support closure. The v2 evidence above
-supplies the local reconstruction/reproduction gate; it does not recover old v1.
+The v2 closure is supported jointly by committed source, complete evidence,
+two exact full reproductions, and green CI. It closes the original rolling-origin
+baseline protocol scope; it does not recover old v1 or establish trained/native
+model electricity performance, ENTSO-E coverage, or study restart/resume.
 
 ```text
 Claimed capability

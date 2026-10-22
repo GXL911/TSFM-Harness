@@ -41,13 +41,14 @@ At the current station:
 V0.8–V0.14                         FROZEN
 Architecture Compression Sprint    FROZEN
 V1.0 Electricity A0–A6             CLOSED / GREEN
-V1.0 Electricity A7                ACCEPTANCE CANDIDATE / reconstruction v2
+V1.0 Electricity A7                CLOSED / GREEN (reconstruction v2)
 ```
 
 A7 now has [complete reconstruction v2 evidence](evidence/electricity_a7_reconstruction_v2/README.md):
 two independent original-raw-file preparations, each with 2,835/2,835 computed cells
 and identical complete ledgers. The [protocol](docs/v1.0_a_benchmark_protocol.md)
-is unchanged; station closure still requires the PR CI gates.
+is unchanged; [acceptance CI](https://github.com/GXL911/TSFM-Harness/actions/runs/39723005748)
+passed the Python compatibility matrix, Windows replay and installed-wheel checks.
 
 The [next research round](docs/research_round_a7_seoul.md) also completed a real
 [Seoul Bike study](evidence/research_study_seoul/README.md), with 196 formal cells,

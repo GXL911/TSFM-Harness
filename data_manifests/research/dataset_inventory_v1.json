@@ -79,7 +79,7 @@
     {
       "source_id": "de_lu_day_ahead_price_v1",
       "family": "SMARD-DE-LU-electricity-market",
-      "status": "a7_complete_reconstruction_candidate",
+      "status": "a7_complete_reconstruction_accepted",
       "url": "https://www.smard.de/en/downloadcenter/download-market-data",
       "license_catalog": "data_manifests/electricity/de_lu/sources.json",
       "freeze_manifest": "data_manifests/electricity/de_lu/dataset_freeze_v1.json",
@@ -107,8 +107,9 @@
       "evidence_scope": "945 delivery days, 2835 cells; three baselines; two full raw preparations/executions identical",
       "review_check_scope": "exact original raw A5 reconstruction twice; all forecasts/scores retained and replayed",
       "raw_csvs_in_reviewed_git_tree": false,
-      "a7_status": "v2_acceptance_candidate_ci_pending",
-      "entsoe_future_covariate_admission": "not established by this freeze"
+      "a7_status": "closed_reconstruction_v2",
+      "entsoe_future_covariate_admission": "not established by this freeze",
+      "acceptance_ci": "https://github.com/GXL911/TSFM-Harness/actions/runs/39723005748"
     },
     {
       "source_id": "uci-seoul-bike-demand",
