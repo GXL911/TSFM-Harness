@@ -23,6 +23,8 @@ checkpoint 为 [google/timesfm-3.0-pytorch](https://huggingface.co/google/timesf
 
 ## 先验证接口，再看真实指标
 
+安装入口为 `python -m pip install ".[timesfm3_native]"`。复现实验环境请使用 Python 3.11 隔离环境，先 `python -m pip install -r constraints/timesfm3_native_cpu.txt`，再安装 harness；实际包版本单独保留，参考文件存在不表示自动完成了环境验收。
+
 `scripts/check_timesfm3_native.py` 固定两个 synthetic 请求：单目标无协变量，以及双目标＋历史／未来协变量＋遮蔽历史。adapter 调用和手工组装的官方直接调用使用同一固定模型实例，对 point 和三个分位点逐元素比较。手工调用不使用 adapter 的 payload／output converter。它只验证接口与实现一致性，不是精度研究，也不能独立证明上游模型实现正确。
 
 ```bash
@@ -46,6 +48,8 @@ Seoul 不新增 pilot，也不依据 ETT 精度挑选日期或表示。已有 Ch
 
 ## 验收状态
 
-当前为实现与预先冻结计划，尚不能据此宣布真实第二模型验收完成。必须同时保留：官方差分、完整 accuracy／probe 分母、真实预测／负结果／失败、环境与来源、独立无模型重放、新旧归档兼容和 CI。结果及最终状态在真实执行后补入 evidence 与 current_status。
+固定源码 `e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6` 下的执行已完成：官方两个 synthetic 对照逐元素一致；ETT 16/16 accuracy 与 7/7 probe，Seoul 196/196。[完整证据](../evidence/timesfm3_native_v1/README.md)保留输入、预测、事件、失败分母、报告与环境，且核心依赖独立重放已通过。159 个源码摘要与执行提交的 Git blob 一致。
+
+H→F 平均 MAE 在 ETT 增加约 0.41%，Seoul 增加约 2.13%。Seoul one-hot 对照方向与此前 Chronos2 不同；不作普遍机制或显著性结论。执行以后只补入可选安装 extra 和交付文档／测试，算法、窗口和规则保持固定。默认重放允许维护；`--verify-source` 应在执行提交的精确 checkout 进行。最终兼容性与安装验收由 PR CI 检查。
 
 study 断点恢复与 ENTSO-E 尚未由本 route 实现；继续按[上一轮的独立验收合同](research_round_a7_seoul.md#5-下一批如何开工和停止)推进。

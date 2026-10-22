@@ -14,7 +14,9 @@ from tsfm_lab.study.bundle import verify_bundle
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
 
 
-@pytest.mark.parametrize("directory", ["electricity_a7_reconstruction_v2", "research_study_seoul"])
+@pytest.mark.parametrize(
+    "directory", ["electricity_a7_reconstruction_v2", "research_study_seoul", "timesfm3_native_v1"]
+)
 def test_delivery_checksums_cover_all_committed_payloads(directory):
     root = EVIDENCE / directory
     entries = {}
@@ -41,7 +43,9 @@ print(json.dumps(result))
     root = EVIDENCE / "electricity_a7_reconstruction_v2"
     process = subprocess.run(
         [sys.executable, "-c", code, str(root / "benchmark.tar.gz")],
-        check=True, text=True, capture_output=True,
+        check=True,
+        text=True,
+        capture_output=True,
     )
     result = json.loads(process.stdout)
     assert result == json.loads((root / "summary.json").read_text(encoding="utf-8"))
@@ -70,7 +74,9 @@ print(json.dumps(result))
 """
     process = subprocess.run(
         [sys.executable, "-c", code, str(root / "study.tar.gz")],
-        check=True, text=True, capture_output=True,
+        check=True,
+        text=True,
+        capture_output=True,
     )
     result = json.loads(process.stdout)
     assert result["expected_cells"] == 196
@@ -88,8 +94,10 @@ def test_seoul_pilot_retry_keeps_the_original_failure_denominator_and_plan():
     root = EVIDENCE / "research_study_seoul"
     pilot = verify_bundle(root / "pilot.tar.gz")
     failed = verify_bundle(root / "initial_cache_failure.tar.gz")
-    assert pilot["frozen_fingerprint"] == failed["frozen_fingerprint"] == (
-        "a37eb02e68718612a4abb16da37a4e0712e7933bcb96db7ff5f2b83bf3ec3301"
+    assert (
+        pilot["frozen_fingerprint"]
+        == failed["frozen_fingerprint"]
+        == ("a37eb02e68718612a4abb16da37a4e0712e7933bcb96db7ff5f2b83bf3ec3301")
     )
     assert pilot["expected_cells"] == failed["expected_cells"] == 56
     assert pilot["status_counts"] == {"evaluated": 56}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kind": "project_review_inventory_not_canonical_dataset_identity",
   "reviewed_at": "2026-10-22",
-  "reviewed_source_commit": "5fe329c3ce4a42a5ff4430380a07ef44611cdce7",
+  "reviewed_source_commit": "e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6",
   "datasets": [
     {
       "source_id": "ETTh1",
@@ -38,7 +38,16 @@
       "evidence": "evidence/research_study_ett/study.tar.gz",
       "evidence_scope": "8 origins, L=168, H=24; pilot/replication; not official ETT split benchmark",
       "pretraining_overlap": "unknown",
-      "outcomes_previously_inspected": true
+      "outcomes_previously_inspected": true,
+      "additional_studies": [
+        {
+          "model_route": "timesfm3_native",
+          "accuracy_cells": 16,
+          "mechanism_jobs": 7,
+          "evidence": "evidence/timesfm3_native_v1/ett.tar.gz",
+          "scope": "8 fixed origins; same-history future-calendar descriptive comparison, not official benchmark"
+        }
+      ]
     },
     {
       "source_id": "ETTh2",
@@ -159,7 +168,17 @@
       "evidence": "evidence/research_study_seoul/study.tar.gz",
       "evidence_scope": "28 fixed days across four seasonal blocks; L168 H24; 196 cells; pilot 8 days are a subset",
       "outcomes_previously_inspected": true,
-      "admitted_inputs": "target history and deterministic calendar only; weather observations and operating-state labels excluded"
+      "admitted_inputs": "target history and deterministic calendar only; weather observations and operating-state labels excluded",
+      "additional_studies": [
+        {
+          "model_route": "timesfm3_native",
+          "accuracy_cells": 196,
+          "model_requests": 112,
+          "baseline_cells": 84,
+          "evidence": "evidence/timesfm3_native_v1/seoul.tar.gz",
+          "scope": "same 28 formal days and T/H/F/O; not an independent population"
+        }
+      ]
     },
     {
       "source_id": "fev-hospital-admissions-1W-candidate",

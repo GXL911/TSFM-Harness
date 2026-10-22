@@ -38,8 +38,34 @@ The first cache-misconfigured attempt retains its **24 evaluated / 32 failed**
 denominator. H→F holds visible history fixed and adds future cyclic calendar;
 MAE worsened from 101.2287 to 110.7230 (+9.38%), with seasonal variation.
 Pretraining exposure is unknown and no significance/general mechanism is claimed.
-This reuses Chronos2; a second real native model remains unverified. ENTSO-E live
-research and study-level restart/resume also remain separate future work.
+This first non-energy increment used Chronos2. The separate second-model delivery
+below extends the same study; ENTSO-E live research and study-level restart/resume
+remain separate future work.
+
+## Second native model: TimesFM3
+
+`timesfm3_native` now uses the pinned official TimesFM 3.0.2 forecaster with
+numeric past-only/past-future covariates, joint targets, history redaction and
+q0.5 median semantics. The old `timesfm` Transformers 2.5 route is preserved.
+The [implementation and installation guide](timesfm3_native_research.md) records
+the fixed upstream source, checkpoint/config hashes, license and CPU environment.
+
+The [committed real evidence](../evidence/timesfm3_native_v1/README.md) retains
+two exact synthetic official-API differentials, **16/16 ETTh1 accuracy cells plus
+7/7 independent mechanism jobs**, and **196/196 Seoul cells** (112 model requests
+and 84 baselines on the original 28 days). Both studies were fixed together and
+executed from clean source commit `e7d7b6be6b3b14f9d670354f60d19ed89b26e6f6`.
+All 159 executing source hashes match that commit's Git blobs; archives replay
+using only core dependencies. A later packaging-only extra is documented separately.
+
+H→F MAE worsened by **0.41% on ETTh1** and **2.13% on Seoul**; the one-hot contrast
+on Seoul has a different overall direction from the earlier Chronos2 result.
+These are descriptive results on fixed, previously inspected source populations,
+with unknown pretraining exposure and no significance claim. Hidden-value and
+point-only checks pass; future sensitivity/permutation remain declared observations.
+TimesFM3 redaction feeds the official NaN interpolation, rather than a learned
+missingness mask. Static features, joint multi-series and GPU execution are not
+validated here. Next work is study restart/resume, then two-zone ENTSO-E research.
 
 The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 

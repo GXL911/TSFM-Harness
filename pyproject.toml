@@ -32,6 +32,12 @@ timesfm = [
     "transformers>=5.6.2",
     "accelerate",
 ]
+timesfm3_native = [
+    "timesfm @ git+https://github.com/google-research/timesfm.git@e51928e27119cb17bebc005be2696b75e0a9e688",
+    "torch==2.11.0",
+    "huggingface-hub==1.12.0",
+    "safetensors==0.7.0",
+]
 moirai2 = [
     "uni2ts==2.0.0",
 ]

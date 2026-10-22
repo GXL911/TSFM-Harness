@@ -1,6 +1,6 @@
 # 模型 route 的扩展与证据边界
 
-当前有三个经典基线与五个模型 route。统一注册入口是
+当前有三个经典基线与六个模型 route。统一注册入口是
 [`adapters/routes.py`](../src/tsfm_lab/adapters/routes.py)：每个 route 声明 adapter
 模块／类、能力 profile、需要记录的包、参考约束文件和可选的保存证据 verifier。
 导入这份目录不会导入 Torch、Transformers 或 checkpoint。
@@ -18,10 +18,10 @@
 4. 先用核心测试确认合法请求、错误拒绝、mask／维度、缓存复用和重放；再在隔离环境中核验固定版本与 checkpoint。
 5. 同一个 study 完成真实材料、明确预算和配对研究；保留失败与负结果后，再讨论扩大能力声明。
 
-当前 `ForecastAdapterSession` 已以 `forecast_request` 为执行入口，先验证能力，再 load，保留模型可见请求不可变与结果轴对齐。`BaseZeroShotForecaster` 为现有 adapter 提供严格矩阵兼容投影；`chronos2_direct` 覆盖原生请求入口。只有目标历史能无损投影时才能进入矩阵接口。
+当前 `ForecastAdapterSession` 已以 `forecast_request` 为执行入口，先验证能力，再 load，保留模型可见请求不可变与结果轴对齐。`BaseZeroShotForecaster` 提供严格矩阵兼容投影；`chronos2_direct` 与 `timesfm3_native` 覆盖原生请求入口。只有目标历史能无损投影时才能进入矩阵接口。
 
-第二原生模型尚未实跑。本批没有凭空建立新的 adapter 基类或改变各后端预测签名。
-第二模型应先冻结一个真实请求及其后端所需输入，再决定现有接口缺少什么。
+第二原生模型 [TimesFM3 已有真实执行与官方对照](timesfm3_native_research.md)，使用现有 request／session／route／verifier 扩展点，没有新建 adapter 基类或改变通用预测签名。新 route 的 mask 是遮蔽后交给官方 NaN 插值，不是 learned missingness mask；旧 `timesfm` 的 2.5 接口保留。
+后续模型仍应先冻结真实请求及后端所需输入，再决定现有接口缺少什么。
 验收需要证明多目标／协变量／mask 中**实际使用的条件**，不能拿 target-only smoke
 替代丰富请求研究，也不能把多个独立系列的循环等同于联合多系列推理。
 

@@ -56,6 +56,14 @@ predeclared pilot windows, three baselines and real Chronos2 predictions. Future
 cyclic calendar worsened MAE by 9.38% under the same visible history. Both results
 and the first environment failure are retained; no statistical significance is claimed.
 
+The second request-native route, `timesfm3_native`, now has a pinned official-API
+differential, 16 ETTh1 accuracy cells plus 7 independent mechanism requests, and
+the same 196-cell Seoul study. [Results and replay](evidence/timesfm3_native_v1/README.md)
+retain the negative future-calendar comparisons and model-dependent representation
+effects. [Installation and capability scope](docs/timesfm3_native_research.md)
+are explicit; the old `timesfm` 2.5 route remains available. Study resume and
+ENTSO-E live research remain future work.
+
 The first real request-native route, `chronos2_direct`, provides a path
 for numeric past/future covariates and history visibility masks. A pinned
 Chronos2 checkpoint completed 48 ETTh1 cases and a repeated run with identical
