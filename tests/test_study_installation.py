@@ -61,7 +61,7 @@ def test_installed_layout_executes_replays_and_detects_source_changes(tmp_path, 
 import json, sys
 from tsfm_lab.study import prepare_study, run_study, verify_study
 prepare_study('config.json', 'output')
-summary = run_study('output')
+summary = run_study('output', record_source=True)
 assert verify_study('output', verify_source=True) == summary
 assert not any(n in sys.modules for n in ('torch', 'chronos', 'transformers', 'fev'))
 print(json.dumps({'expected_cells': summary['expected_cells'], 'status_counts': summary['status_counts']}))
@@ -76,6 +76,7 @@ print(json.dumps({'expected_cells': summary['expected_cells'], 'status_counts': 
             "config.json",
             "--output",
             "output",
+            "--record-source",
         ]
     result = subprocess.run(
         command, cwd=tmp_path, env=env, check=True, capture_output=True, text=True

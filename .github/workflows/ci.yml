@@ -88,6 +88,8 @@ jobs:
           tests/test_archived_research_study.py
           tests/test_study_artifact_io.py
           tests/test_study_workflow.py
+          tests/test_study_resume.py
+          tests/test_entsoe_study.py
           tests/test_persistent_subprocess_provider.py
           tests/test_electricity_benchmark.py
           tests/test_seoul_bike_protocol.py

@@ -55,8 +55,9 @@ def main():
         }
         (root / "config.json").write_text(json.dumps(config))
         for command in (
-            [str(console), "--config", "config.json", "--output", "study", "--data-root", "."],
+            [str(console), "--config", "config.json", "--output", "study", "--data-root", ".", "--record-source"],
             [str(console), "--verify", "study", "--verify-source"],
+            [str(console), "--resume", "study"],
             [str(console), "--demo", "--output", "demo"],
         ):
             subprocess.run(command, cwd=root, env=environment, check=True)

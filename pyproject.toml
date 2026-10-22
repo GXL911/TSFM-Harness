@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 tsfm-study = "tsfm_lab.study.cli:main"
+tsfm-entsoe = "tsfm_lab.domains.electricity.entsoe_cli:main"
 
 [project.optional-dependencies]
 chronos2 = [
