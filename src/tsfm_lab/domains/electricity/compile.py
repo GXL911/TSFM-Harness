@@ -61,9 +61,7 @@ def _normalize_feature_partition(
     if len(deterministic_set) != len(deterministic_future_features):
         raise ValueError("deterministic_future_features must not contain duplicates.")
     if snapshot_set & deterministic_set:
-        raise ValueError(
-            "snapshot_features and deterministic_future_features must not overlap."
-        )
+        raise ValueError("snapshot_features and deterministic_future_features must not overlap.")
 
     declared = set(dataset.spec.future_covariates)
     classified = snapshot_set | deterministic_set
@@ -79,9 +77,7 @@ def _normalize_feature_partition(
         feature for feature in dataset.spec.future_covariates if feature in snapshot_set
     )
     deterministic = tuple(
-        feature
-        for feature in dataset.spec.future_covariates
-        if feature in deterministic_set
+        feature for feature in dataset.spec.future_covariates if feature in deterministic_set
     )
     return snapshot, deterministic
 
@@ -114,9 +110,7 @@ def _normalize_publication_delays(
                     f"publication delay for {feature!r} must be timedelta-like."
                 ) from exc
         if pd.isna(delay) or delay < pd.Timedelta(0):
-            raise ValueError(
-                f"publication delay for {feature!r} must be non-negative."
-            )
+            raise ValueError(f"publication delay for {feature!r} must be non-negative.")
         result[feature] = delay
     return result
 
@@ -135,9 +129,7 @@ def _verify_manifest(
         normalization_version=manifest.normalization_version,
     )
     if content_sha256 != manifest.content_sha256:
-        raise ValueError(
-            "manifest content_sha256 does not match normalized electricity table."
-        )
+        raise ValueError("manifest content_sha256 does not match normalized electricity table.")
     if dataset.spec.data_revision != manifest.data_revision:
         raise ValueError("manifest data_revision does not match dataset.spec.data_revision.")
 
@@ -169,6 +161,8 @@ def _delivery_block(
     dataset: ForecastDataset,
     decision: ElectricityDayAheadDecision,
     series_key: SeriesKey,
+    *,
+    block_index=None,
 ) -> tuple[int, int, pd.DatetimeIndex]:
     spec = dataset.spec
     if spec.time_column is None or spec.frequency is None or spec.timezone is None:
@@ -177,15 +171,17 @@ def _delivery_block(
         )
     if spec.timezone != decision.market_timezone:
         raise ValueError(
-            "dataset timezone must equal the decision market_timezone for delivery-day "
-            "compilation."
+            "dataset timezone must equal the decision market_timezone for delivery-day compilation."
         )
 
     series = dataset.series_frame(series_key)
     times = series[spec.time_column]
-    local_times = times.dt.tz_convert(ZoneInfo(decision.market_timezone))
-    delivery_mask = local_times.dt.strftime("%Y-%m-%d").eq(decision.delivery_day)
-    positions = np.flatnonzero(delivery_mask.to_numpy())
+    if block_index is None:
+        local_times = times.dt.tz_convert(ZoneInfo(decision.market_timezone))
+        delivery_mask = local_times.dt.strftime("%Y-%m-%d").eq(decision.delivery_day)
+        positions = np.flatnonzero(delivery_mask.to_numpy())
+    else:
+        positions = np.asarray(block_index.get((series_key, decision.delivery_day), ()), dtype=int)
     if positions.size == 0:
         raise ValueError("dataset contains no rows for the requested local delivery day.")
     start = int(positions[0])
@@ -313,9 +309,7 @@ def _verify_snapshot_values(
     series = dataset.series_frame(series_key)
     visible = series.iloc[visible_start:target_end]
     times = pd.DatetimeIndex(visible[dataset.spec.time_column]).tz_convert("UTC")
-    selected_by_key = {
-        (item.feature, item.valid_time_utc): item for item in selected
-    }
+    selected_by_key = {(item.feature, item.valid_time_utc): item for item in selected}
 
     for feature in snapshot_features:
         values = pd.to_numeric(visible[feature], errors="coerce").to_numpy(dtype=np.float64)
@@ -335,7 +329,7 @@ def _verify_snapshot_values(
                 )
 
 
-def compile_electricity_day_ahead_request(
+def _compile_verified_request(
     dataset: ForecastDataset,
     manifest: ElectricityDatasetManifest,
     decision: ElectricityDayAheadDecision,
@@ -348,6 +342,7 @@ def compile_electricity_day_ahead_request(
     observed_publication_delays: Mapping[str, object] | None = None,
     context_length: int | None = None,
     quantiles: tuple[float, ...] = (0.1, 0.5, 0.9),
+    _block_index=None,
 ) -> ElectricityDayAheadCompilation:
     """Compile one day-ahead market decision into the existing canonical runtime.
 
@@ -366,17 +361,15 @@ def compile_electricity_day_ahead_request(
         raise TypeError("decision must be an ElectricityDayAheadDecision.")
     if not isinstance(base_task_id, str) or not base_task_id.strip():
         raise ValueError("base_task_id must be a non-empty string.")
-    if context_length is not None and (
-        type(context_length) is not int or context_length < 1
-    ):
+    if context_length is not None and (type(context_length) is not int or context_length < 1):
         raise ValueError("context_length must be None or a positive integer.")
 
-    _verify_manifest(dataset, manifest)
     _verify_bidding_zone(dataset, decision, series_key)
     target_start, target_end, _ = _delivery_block(
         dataset,
         decision,
         series_key,
+        block_index=_block_index,
     )
     horizon = target_end - target_start
     visible_start = _context_start(target_start, context_length)
@@ -482,7 +475,74 @@ def compile_electricity_day_ahead_request(
             for feature in dataset.spec.past_covariates
         ),
         effective_history_lag_steps=tuple(
-            (feature, effective_lags[feature])
-            for feature in dataset.spec.past_covariates
+            (feature, effective_lags[feature]) for feature in dataset.spec.past_covariates
         ),
     )
+
+
+def compile_electricity_day_ahead_request(
+    dataset: ForecastDataset,
+    manifest: ElectricityDatasetManifest,
+    decision: ElectricityDayAheadDecision,
+    *,
+    base_task_id: str,
+    series_key: SeriesKey = (),
+    snapshots: pd.DataFrame | None = None,
+    snapshot_features: tuple[str, ...] = (),
+    deterministic_future_features: tuple[str, ...] = (),
+    observed_publication_delays: Mapping[str, object] | None = None,
+    context_length: int | None = None,
+    quantiles: tuple[float, ...] = (0.1, 0.5, 0.9),
+):
+    """Compile one decision, verifying the entire dataset on every call.
+
+    This remains the semantic reference. Use ElectricityDayAheadCompiler for
+    repeated decisions against an owned, once-verified dataset snapshot.
+    """
+    if not isinstance(dataset, ForecastDataset):
+        raise TypeError("dataset must be a ForecastDataset.")
+    _verify_manifest(dataset, manifest)
+    return _compile_verified_request(
+        dataset,
+        manifest,
+        decision,
+        base_task_id=base_task_id,
+        series_key=series_key,
+        snapshots=snapshots,
+        snapshot_features=snapshot_features,
+        deterministic_future_features=deterministic_future_features,
+        observed_publication_delays=observed_publication_delays,
+        context_length=context_length,
+        quantiles=quantiles,
+    )
+
+
+class ElectricityDayAheadCompiler:
+    """Verify once, compile many without trusting a caller's mutable dataframe.
+
+    The owned snapshot and private date index are not exposed by the API. Every
+    decision still verifies the physical delivery grid and information contract
+    through the same core as the one-shot reference compiler.
+    """
+
+    def __init__(self, dataset: ForecastDataset, manifest: ElectricityDatasetManifest):
+        if not isinstance(dataset, ForecastDataset):
+            raise TypeError("dataset must be a ForecastDataset.")
+        self._dataset = ForecastDataset(dataset.spec, dataset.frame)
+        _verify_manifest(self._dataset, manifest)
+        self._manifest = manifest
+        self._blocks = {}
+        spec = self._dataset.spec
+        if spec.time_column is None or spec.timezone is None:
+            raise ValueError("electricity compilation requires time_column and timezone.")
+        for key in self._dataset.series_keys():
+            series = self._dataset.series_frame(key)
+            days = series[spec.time_column].dt.tz_convert(spec.timezone).dt.strftime("%Y-%m-%d")
+            for index, day in enumerate(days):
+                self._blocks.setdefault((key, day), []).append(index)
+        self._blocks = {key: tuple(positions) for key, positions in self._blocks.items()}
+
+    def compile(self, decision: ElectricityDayAheadDecision, **kwargs):
+        return _compile_verified_request(
+            self._dataset, self._manifest, decision, _block_index=self._blocks, **kwargs
+        )

@@ -16,6 +16,7 @@ Current source integration and remaining gates: [main convergence, 2026-10-14](m
 |---|---|
 | Understand the whole project through one runnable experiment | [中文主线导读](understand_project.md) and `tsfm-study --demo --output .artifacts/demo` |
 | Extend a route, record its environment, choose probe rules | [模型扩展与证据边界](model_extension.md) |
+| Review the A7 reconstruction, real non-energy study and next research gates | [本轮实施与验收](research_round_a7_seoul.md), [A7 evidence](../evidence/electricity_a7_reconstruction_v2/README.md), [Seoul evidence](../evidence/research_study_seoul/README.md) |
 | Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
 | Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |
 | Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
@@ -75,7 +76,7 @@ Official source bytes
 → SMARD normalization
 → Dataset freeze
 → Real-data smoke
-→ Rolling-origin benchmark protocol (A7, OPEN)
+→ Rolling-origin benchmark protocol (A7, CLOSED / reconstruction v2)
 ```
 
 Current references:
@@ -90,7 +91,7 @@ Current references:
 | A4 information-set contracts | [`v1.0_a_information_set_contracts.md`](v1.0_a_information_set_contracts.md) | core closed; exact vintage optional |
 | A5 dataset freeze | [`v1.0_a_dataset_freeze.md`](v1.0_a_dataset_freeze.md) | closed |
 | A6 real-data smoke | [`v1.0_a_real_data_smoke.md`](v1.0_a_real_data_smoke.md) | closed |
-| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | open |
+| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | closed / reconstruction v2 |
 
 ## Source anchors
 

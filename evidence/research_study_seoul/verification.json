@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "executing_source_commit": "5fe329c3ce4a42a5ff4430380a07ef44611cdce7",
+  "verification": "independent retained-input/event/artifact/score replay; no checkpoint inference",
+  "studies": {
+    "pilot": {
+      "source_bytes_match": true,
+      "archive": "pilot.tar.gz",
+      "files_verified": 599,
+      "frozen_fingerprint": "a37eb02e68718612a4abb16da37a4e0712e7933bcb96db7ff5f2b83bf3ec3301",
+      "expected_cells": 56,
+      "status_counts": {
+        "evaluated": 56
+      },
+      "run_statuses": {
+        "study-last": "completed",
+        "study-daily": "completed",
+        "study-weekly": "completed",
+        "study-chronos2": "completed"
+      }
+    },
+    "formal": {
+      "source_bytes_match": true,
+      "archive": "study.tar.gz",
+      "files_verified": 1999,
+      "frozen_fingerprint": "64b862010b7bb59c9ae0d2fd97db66f2b787fc669ca468c82657dc8b23fc78f8",
+      "expected_cells": 196,
+      "status_counts": {
+        "evaluated": 196
+      },
+      "run_statuses": {
+        "study-last": "completed",
+        "study-daily": "completed",
+        "study-weekly": "completed",
+        "study-chronos2": "completed"
+      }
+    },
+    "initial_cache_failure": {
+      "source_bytes_match": true,
+      "archive": "initial_cache_failure.tar.gz",
+      "files_verified": 470,
+      "frozen_fingerprint": "a37eb02e68718612a4abb16da37a4e0712e7933bcb96db7ff5f2b83bf3ec3301",
+      "expected_cells": 56,
+      "status_counts": {
+        "evaluated": 24,
+        "execution_failed": 32
+      },
+      "run_statuses": {
+        "study-last": "completed",
+        "study-daily": "completed",
+        "study-weekly": "completed",
+        "study-chronos2": "running"
+      }
+    }
+  },
+  "no_backend_imports": true
+}

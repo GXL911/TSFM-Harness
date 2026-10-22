@@ -1,0 +1,41 @@
+{
+  "profile": {
+    "admission": "target history and deterministic calendar only; retain all zero/non-functioning hours",
+    "csv_sha256": "373339b71a8935d69e9af0abf26a70744632119862eeb3919efb389a7b749c60",
+    "duplicate_timestamps": 0,
+    "end": "2018-11-30T23:00:00+09:00",
+    "excluded_future_inputs": [
+      "weather observations",
+      "Functioning Day",
+      "Holiday"
+    ],
+    "functioning_day_counts": {
+      "No": 295,
+      "Yes": 8465
+    },
+    "grain": "one timestamp/hour",
+    "license": "CC-BY-4.0; UCI DOI 10.24432/C5F62R",
+    "null_cells": 0,
+    "official_source": "https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand",
+    "rows": 8760,
+    "schema_version": 1,
+    "start": "2017-12-01T00:00:00+09:00",
+    "timezone_interpretation": "Asia/Seoul is an explicit research interpretation; original CSV has no timezone field",
+    "zero_targets": 295
+  },
+  "schema_version": 1,
+  "selection": "both populations fixed before inference; no pilot-performance gate",
+  "studies": {
+    "formal": {
+      "expected_cells": 196,
+      "frozen_fingerprint": "64b862010b7bb59c9ae0d2fd97db66f2b787fc669ca468c82657dc8b23fc78f8"
+    },
+    "pilot": {
+      "expected_cells": 56,
+      "frozen_fingerprint": "a37eb02e68718612a4abb16da37a4e0712e7933bcb96db7ff5f2b83bf3ec3301"
+    }
+  },
+  "checkpoint_weights_sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42",
+  "outcome_access_at_registration": false,
+  "scope": "Predeclared descriptive populations, not independent pilot/formal samples"
+}

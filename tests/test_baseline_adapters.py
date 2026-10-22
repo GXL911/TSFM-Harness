@@ -67,6 +67,16 @@ def test_seasonal_naive_repeats_latest_seasonal_cycle():
     assert result.metadata["training_mode"] == "non_trained_rule"
 
 
+def test_point_only_seasonal_forecast_needs_one_cycle_but_no_residual_rows():
+    history = np.arange(168, dtype=np.float32).reshape(-1, 1)
+    adapter = SeasonalNaiveForecaster(seasonal_period=168)
+    forecast = adapter.forecast(history, quantiles=[], pred_len=24)
+    np.testing.assert_array_equal(forecast.point, history[:24])
+    assert forecast.quantiles.shape == (0, 24, 1)
+    with pytest.raises(ValueError, match="169 context rows"):
+        adapter.forecast(history, quantiles=[0.5], pred_len=24)
+
+
 def test_moving_average_repeats_latest_window_mean():
     X = np.arange(12, dtype=np.float32).reshape(6, 2)
 

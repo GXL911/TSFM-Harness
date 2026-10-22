@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "expected_cells": 196,
+  "status_counts": {
+    "evaluated": 196
+  },
+  "scores": [
+    {
+      "case_id": "T",
+      "model_key": "last",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 422.6235119047619,
+          "macro": 422.6235119047619
+        },
+        "rmse": {
+          "micro": 550.0987587199576,
+          "macro": 502.04550696444664
+        }
+      }
+    },
+    {
+      "case_id": "T",
+      "model_key": "daily",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 152.66071428571428,
+          "macro": 152.66071428571428
+        },
+        "rmse": {
+          "micro": 308.6091398362598,
+          "macro": 223.8992293872008
+        }
+      }
+    },
+    {
+      "case_id": "T",
+      "model_key": "weekly",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 255.34375,
+          "macro": 255.34375
+        },
+        "rmse": {
+          "micro": 479.4222387788392,
+          "macro": 327.52875706850784
+        }
+      }
+    },
+    {
+      "case_id": "T",
+      "model_key": "chronos2",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 85.40196565219334,
+          "macro": 85.40196565219334
+        },
+        "rmse": {
+          "micro": 164.27250371068718,
+          "macro": 122.27269223414702
+        }
+      }
+    },
+    {
+      "case_id": "H",
+      "model_key": "chronos2",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 101.2287498428708,
+          "macro": 101.2287498428708
+        },
+        "rmse": {
+          "micro": 196.34929463617695,
+          "macro": 141.6533975266361
+        }
+      }
+    },
+    {
+      "case_id": "F",
+      "model_key": "chronos2",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 110.72299567858379,
+          "macro": 110.72299567858377
+        },
+        "rmse": {
+          "micro": 228.689660985406,
+          "macro": 156.66189698168526
+        }
+      }
+    },
+    {
+      "case_id": "O",
+      "model_key": "chronos2",
+      "expected_windows": 28,
+      "metrics": {
+        "mae": {
+          "micro": 103.3294502780551,
+          "macro": 103.3294502780551
+        },
+        "rmse": {
+          "micro": 194.77183258018462,
+          "macro": 142.44357022727806
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "future-given-same-history",
+      "left": {
+        "case_id": "H",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "F",
+        "model_key": "chronos2"
+      },
+      "differences": [
+        {
+          "expected_windows": 28,
+          "mean_window_difference": 9.494245835712977,
+          "metric": "mae",
+          "paired_windows": 28,
+          "right_losses": 17,
+          "right_wins": 11,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 28,
+          "mean_window_difference": 15.008499455049174,
+          "metric": "rmse",
+          "paired_windows": 28,
+          "right_losses": 18,
+          "right_wins": 10,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        }
+      ],
+      "seasonal_blocks_descriptive": {
+        "2018-07": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 15.376317523774649,
+          "mean_rmse_right_minus_left": 25.168311345633708
+        },
+        "2018-01": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 1.708472978501091,
+          "mean_rmse_right_minus_left": 2.408101133841547
+        },
+        "2018-10": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": -0.5121449061802446,
+          "mean_rmse_right_minus_left": 0.7568251729022707
+        },
+        "2018-04": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 21.40433774675642,
+          "mean_rmse_right_minus_left": 31.70076016781916
+        }
+      }
+    },
+    {
+      "name": "calendar-representation",
+      "left": {
+        "case_id": "F",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "O",
+        "model_key": "chronos2"
+      },
+      "differences": [
+        {
+          "expected_windows": 28,
+          "mean_window_difference": -7.393545400528682,
+          "metric": "mae",
+          "paired_windows": 28,
+          "right_losses": 11,
+          "right_wins": 17,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 28,
+          "mean_window_difference": -14.218326754407215,
+          "metric": "rmse",
+          "paired_windows": 28,
+          "right_losses": 10,
+          "right_wins": 18,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        }
+      ],
+      "seasonal_blocks_descriptive": {
+        "2018-10": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 0.2798173086983807,
+          "mean_rmse_right_minus_left": 2.170362987368453
+        },
+        "2018-04": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 3.4118190947033082,
+          "mean_rmse_right_minus_left": -1.6728694227240857
+        },
+        "2018-01": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 0.1872261592320041,
+          "mean_rmse_right_minus_left": -1.3783264396852613
+        },
+        "2018-07": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": -33.45304416474841,
+          "mean_rmse_right_minus_left": -55.992474142587966
+        }
+      }
+    },
+    {
+      "name": "history-calendar",
+      "left": {
+        "case_id": "T",
+        "model_key": "chronos2"
+      },
+      "right": {
+        "case_id": "H",
+        "model_key": "chronos2"
+      },
+      "differences": [
+        {
+          "expected_windows": 28,
+          "mean_window_difference": 15.826784190677463,
+          "metric": "mae",
+          "paired_windows": 28,
+          "right_losses": 18,
+          "right_wins": 10,
+          "spec_fingerprint": "c88944be40a07586fce4ee15f04c4eaddd7e49cf9b50ea07976163a47e948f24",
+          "ties": 0
+        },
+        {
+          "expected_windows": 28,
+          "mean_window_difference": 19.38070529248909,
+          "metric": "rmse",
+          "paired_windows": 28,
+          "right_losses": 18,
+          "right_wins": 10,
+          "spec_fingerprint": "9183c63ded936be3f019c80980abfa256b117122a33ee8baebf3016bf192622e",
+          "ties": 0
+        }
+      ],
+      "seasonal_blocks_descriptive": {
+        "2018-10": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 5.226931980678012,
+          "mean_rmse_right_minus_left": 4.733779695328459
+        },
+        "2018-04": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 33.62376440139044,
+          "mean_rmse_right_minus_left": 31.78323225830515
+        },
+        "2018-07": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": 24.989509037562783,
+          "mean_rmse_right_minus_left": 40.72326290372788
+        },
+        "2018-01": {
+          "paired_windows": 7,
+          "mean_mae_right_minus_left": -0.5330686569213877,
+          "mean_rmse_right_minus_left": 0.28254631259486274
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Pilot and formal dates were fixed together before inference; pilot's eight dates are included in formal's 28, never count them as independent extra samples.",
+    "No performance gate, tuning or outcome-dependent selection; proceed to formal after checking execution correctness even if pilot changes are negative.",
+    "Pretraining overlap unknown; no significance or broad generalization claim from four seasonal blocks.",
+    "H/F share exact visible history; F/O changes representation as well as history and is not a pure future-information effect.",
+    "Timezone is an explicit interpretation; future weather/operating-state observations are not admitted."
+  ],
+  "sample_population": "28 formal days in four seasonal blocks; 8 pilot days are a subset, not additional independent samples"
+}
