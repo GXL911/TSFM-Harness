@@ -1,0 +1,338 @@
+{
+  "expected_cells": 56,
+  "status_counts": {
+    "evaluated": 24,
+    "execution_failed": 32
+  },
+  "run_statuses": {
+    "study-last": "completed",
+    "study-daily": "completed",
+    "study-weekly": "completed",
+    "study-chronos2": "running"
+  },
+  "failures": [
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "07439556fe5925e44e0066e3148546514cfa689857ddb5b1166f77c4b07462b2",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "2be3670e75e291d51011389aadc7ef5346905a9b7187aa0ed25b0e67936011fc",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "0b582dc4fec8104dabd226ae370f8302d2ca46281093460d155ef50ba1463850",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "a9a1b7ec1f237de2a537660946e1df20a7e5d6dc5a896c9abc0dbb73b31ae760",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "11d17440c54a11f8fa78491c7ac0965cf6bcad73ba2e1044e567d513ebecf99d",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "6fc0f58ac0b5419b3f548a58b28322078706fda8c1b8f9950692a1118d8302b6",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "13f1cf08bfcb29be83bfaf9f272cead95764c3924f91aa80616413e7cb3d317f",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "ec45fb1e38a3e50378476018712237511a4a27430350dc60d5951501008eb659",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "16f9c9acf21c68068f9302b1903525d5a4b7835172dd7808d4eb2233ec97f7e5",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "f244e9007b1fea9fbe357916074dc380693d236a4eb66cf910e86a1e91473391",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "1d168437a14c51cb065e96ab84b33ad323c03d1d45bc8b4f3ac862d84f29eb01",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "ad8444c2596b5a0f4cd81042eb145521afbb8e71093bb2fba2912d8a6ee10e72",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "20eb3115c5ed954d23ee1b41a0c9d1b2c1a6ae2de1a8e17d59930097f801ed5a",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "255d9253b6e94ce805fa0a4591d5abc425f5bd96f6940f36577530501f5fb9f2",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "3c25f0388d90ab79ff8e3525be67f44f98adc0ba63f5d16049a37f49d8b37248",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "b30564e1ca0ded110f07cb2e6478927d6efeab02ed6c42859ea13f2dbdafc98c",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "46d7c13996cfcd260202d21e397a63fc4740049a2655968d880ab41f7633689b",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "89925a0d2ca8e90299bdc509b2ae076373a4242818f35c5b70ac362e7b741540",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "4d2675e085bd7e95a6f7fc962cf7697a18b1c71a5238ec5494b9defe62891121",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "d4c201423c2f31989df989eee116cd0a46cd2a57f1367b50f68e787f9599fded",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "513e6c408c22a6d4981432cc0a212468f5501ec4add6060e3ee9bdee9ae6108a",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "4a54a7d46152a76b458239ce6c6fa9816068dd8cad3271e586aaadc088c320f7",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "557df51a366d57534edf305bdbd96761e37e3187f67125e890eeeb3848aec278",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "47c8957af52a6d768fcd056b71a9ea1e0fb9b793b1d00281a5dc0dfbad8b01aa",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "5ed19b7c256be1bf88852c955567fa31ffd06aae5ac7d7a4c81bafe2bfc612fd",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "53c79c29b25239be3dc8f138ac8fa0cdf17a620a0de89b573272b4b32264e8ba",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "658608af274f7d345653af213420d2d5d2646ecd1001265338f4378102f0b48c",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "5546e31c50d494b96d75a348e5359176592016cc0ffb2a4649f2a10ed6ebdf41",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "6880930d451acb58b6582c0c5399f7a1efed3544ca163bfe7d4e64354949588f",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "dae7ae95a9088be51182502a345e9d2f37b10357671acc764559a195e161ded9",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "696684b837bb4c6d9fc17b05d017b33c7446fc80dd4bd93c4f0b829e7e0bb30b",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "d36a8d8452496ec792febece1482dae47980296efa3dab8017e3c07fc5771f48",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "6f7e3440f30ce2a237d35edb1a0e8af0a1d2eaec00f0ca5fa57c328b46aed0da",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "d1cad5cb3d2a4dd4a8251e3735d363c9d570abdceec69eda9d65b1f50e2cc6a8",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "743ec5ac6e2822e5d3050813e6e89d0be79261f8767ead6ad787c6b1abf64a36",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "4f14dce7e5695db9e9422a657a0699d226dcdfdd47ae479005963491505a048f",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "7517178f2672c213000aa02feac5945082ee047e52aed13e0bc49bd4a9ab0496",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "f17ca03292d663e670f7a1e6caca7c53da6eb0d74e4c05b804f081330ca6883e",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "76ff0a284123f2751dcd154ee0c23389b4218538d5fd3a893c63fd3211e99842",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "972d424fa0b0c966f87d0a192ed85a5d7aee9b28ed074dbbb8328c82a99fbff5",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "7a60384422f3a10cfe6ec13de334a6233896194814ac4187032e3026e9723748",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "f0575b0fb6357b5f3061f04da2f45470a79581d12298c85af900c469b6834136",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "7c705c299c3bcaeff76e13e89bb0ec1ee88fe4bbbc2399a25e236cff85bcead1",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "8904f3911f4401f47c2031e0c0737abcbebb4964620165ea3355a4037a687599",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "800ab25012f8e73101f23e4c2a9200d38bf524839e9ef7bfedf9cb86fa06da6e",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "995eaf311c134de86cf16a4db8286c70bdf74889e37196f1255f2c06b09e3386",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "8211b6ec13cbc89294e446ac1780ce73c6f1e3e1029fbfe1e509a7937a137869",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "5a1c3b8d6ea8ff77d75b9bdcf3eddaf5587a47692690ac4a20cfa44924697798",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "875d99ec71953d43fe43884f7c75d045f644095a6eef4e76d85c02ce546aa59e",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "ee22101cc964ac5f419accafee6284a1987adb8da7eb49c4e10d8f16a1c63041",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "8ce3b78d0b2b6445a720f347ab06b674c5a97d2f4f13ab855ea5a90d78dca1f9",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "a735cef4e394b2a29f12930b533e271dc2dcfa5b5b1ea879a899d01ffbcec55d",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "c4d47dc0cd614198d653ddcae7a4c11875e3d696d90a19ee534378f86bb367fd",
+      "case_id": "H",
+      "model_key": "chronos2",
+      "job_id": "fe2d92962efc089ca79552fad0134b2ceef64c647e81d7ec3114bde50e05f63a",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "c542e9230306f453697eaf8a704e9b7dcd5bd4d33b7f847c407fb90ba5fccf7f",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "67f310e73a7b69779ba896b8dd81eebcf144c2cea3bed027661641045d6877ca",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "ce5d99422f1cf01a555dd4264c5b87173cee4771eccf4bbc41e4c646f425504a",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "3636d53f5fbb1f7917856cd7361ecbc283b3bd8347c87bc3aefd7566bfbcac9e",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "e691617db192fe882440cc5e6d37ab7757760e1a0773b1c5bfa70a80248f72ef",
+      "case_id": "F",
+      "model_key": "chronos2",
+      "job_id": "76dbc2704e9d310e39c34ec384fdd046e96fd599eacb0e9a78b365b7ab4a07a5",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "ed1e00df595064fd2a14d7c5a48ce319a589b65f68663a4a6a1265ee6b82160b",
+      "case_id": "O",
+      "model_key": "chronos2",
+      "job_id": "013d1c1a8c7892ccc26aae3b4751f86b48cc50877213bb39a3cff05686f1163a",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    },
+    {
+      "run_id": "study-chronos2",
+      "cell_id": "f69f050ae64c63eb90cd4c405ab2f79348dd12864e106062c42c23b6e62180ac",
+      "case_id": "T",
+      "model_key": "chronos2",
+      "job_id": "546713c3808b082250dff236d3555afd4f8a7fd12c6a23ce3356949c0c5f633e",
+      "status": "execution_failed",
+      "error_type": "ExecutionBackendError",
+      "error": "in-process backend failed with OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'."
+    }
+  ],
+  "cause": "inherited TRANSFORMERS_CACHE selected the old Windows cache; exact checkpoint was present in the task cache",
+  "correction": "HF_HUB_CACHE and TRANSFORMERS_CACHE set to the same verified task-local cache; same frozen pilot rerun into a fresh directory",
+  "interpretation": "environment failure before native predictions, not an accuracy result"
+}

@@ -41,10 +41,19 @@ At the current station:
 V0.8–V0.14                         FROZEN
 Architecture Compression Sprint    FROZEN
 V1.0 Electricity A0–A6             CLOSED / GREEN
-V1.0 Electricity A7                OPEN
+V1.0 Electricity A7                ACCEPTANCE CANDIDATE / reconstruction v2
 ```
 
-A7 is the rolling-origin benchmark-protocol closure. Its design boundary is documented in [`docs/v1.0_a_benchmark_protocol.md`](docs/v1.0_a_benchmark_protocol.md), but A7 is not closed until its source, evidence, reproduction checks, and CI closure are committed.
+A7 now has [complete reconstruction v2 evidence](evidence/electricity_a7_reconstruction_v2/README.md):
+two independent original-raw-file preparations, each with 2,835/2,835 computed cells
+and identical complete ledgers. The [protocol](docs/v1.0_a_benchmark_protocol.md)
+is unchanged; station closure still requires the PR CI gates.
+
+The [next research round](docs/research_round_a7_seoul.md) also completed a real
+[Seoul Bike study](evidence/research_study_seoul/README.md), with 196 formal cells,
+predeclared pilot windows, three baselines and real Chronos2 predictions. Future
+cyclic calendar worsened MAE by 9.38% under the same visible history. Both results
+and the first environment failure are retained; no statistical significance is claimed.
 
 The first real request-native route, `chronos2_direct`, provides a path
 for numeric past/future covariates and history visibility masks. A pinned
@@ -57,9 +66,9 @@ candidate evidence does not close A7 or the broader G4 acceptance scope.
 
 The [main convergence record](docs/main_convergence_2026-10-14.md) maps the complete
 research chain, portable archive fixes and remaining acceptance gates. Historical
-candidate evidence is retained byte-for-byte. A7 staging is kept separate: its
-baseline runner references an uncommitted diagnostic module, the complete cell
-ledger remains missing, and the staged benchmark still needs independent reproduction.
+candidate evidence is retained byte-for-byte. The historical A7 v1 staging ledger
+remains missing; the new v2 reconstruction above has its own execution identity
+and complete replayable evidence, rather than claiming recovery of that ledger.
 
 ## Choose one of three paths
 

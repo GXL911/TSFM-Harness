@@ -11,8 +11,31 @@ The current user entry includes a self-contained `tsfm-study --demo`, model-free
 [中文 project walkthrough](understand_project.md). Route descriptions are centralized,
 new runs record backend-specific package/profile provenance, and new mechanism
 studies can explicitly select `contract_v2`; historical strict v1 remains unchanged.
-These usability/maintenance changes do not add second-model or non-energy real
-research evidence, study-level resume, or A7 acceptance.
+These usability/maintenance changes precede the separate research delivery below;
+they do not themselves establish empirical results or study-level resume.
+
+## A7 reconstruction and first non-energy study
+
+The [current research round](research_round_a7_seoul.md) preserves the original
+A7 protocol and supplies a complete **reconstruction v2** reference implementation.
+Two independent preparations from the exact original raw SMARD files regenerated
+the committed A5 freeze; both executions computed **2,835/2,835 cells**, with
+byte-identical complete ledgers and summaries. The [retained A7 evidence](../evidence/electricity_a7_reconstruction_v2/README.md)
+includes exact normalized tables, all forecasts and scores, duration-weighted
+statistics and independent replay. This is a new execution identity; the missing
+historical staging v1 implementation/ledger was not recovered. A7 is an acceptance
+candidate until the PR compatibility matrix and repository checks pass.
+
+The [Seoul Bike evidence](../evidence/research_study_seoul/README.md) now establishes
+one real non-energy study: **196/196 formal cells** and **56/56 pilot cells**,
+using pinned Chronos2 weights and three baselines. Both populations were fixed
+before inference; the eight pilot days are included in the 28 formal days.
+The first cache-misconfigured attempt retains its **24 evaluated / 32 failed**
+denominator. H→F holds visible history fixed and adds future cyclic calendar;
+MAE worsened from 101.2287 to 110.7230 (+9.38%), with seasonal variation.
+Pretraining exposure is unknown and no significance/general mechanism is claimed.
+This reuses Chronos2; a second real native model remains unverified. ENTSO-E live
+research and study-level restart/resume also remain separate future work.
 
 The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 
@@ -41,10 +64,12 @@ A4   Information-Set Contract         CORE CLOSED
      exact point-in-time vintage      OPTIONAL ENHANCEMENT
 A5   Dataset Freeze                   CLOSED / GREEN
 A6   Real-Data Smoke                  CLOSED / GREEN
-A7   Rolling-Origin Benchmark         OPEN
+A7   Rolling-Origin Benchmark         ACCEPTANCE CANDIDATE / v2
 ```
 
-A7 must remain OPEN until ordinary committed source, committed evidence, exact reproduction, and CI jointly support closure.
+A7 remains open at the station level until committed source, complete evidence,
+exact reproduction, and green CI jointly support closure. The v2 evidence above
+supplies the local reconstruction/reproduction gate; it does not recover old v1.
 
 ```text
 Claimed capability

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "kind": "project_review_inventory_not_canonical_dataset_identity",
-  "reviewed_at": "2026-10-05",
-  "reviewed_source_commit": "4a9c14f1f3880c5b35244d27e7245a4abf082ca5",
+  "reviewed_at": "2026-10-22",
+  "reviewed_source_commit": "5fe329c3ce4a42a5ff4430380a07ef44611cdce7",
   "datasets": [
     {
       "source_id": "ETTh1",
@@ -17,10 +17,23 @@
       "frequency": "h",
       "start": "2016-07-01T00:00:00",
       "end": "2018-06-26T19:00:00",
-      "target_columns": ["OT"],
-      "past_covariates": ["HUFL", "HULL", "MUFL", "MULL", "LUFL", "LULL"],
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
       "future_covariates_scope": "deterministic derived calendar only",
-      "source_probe": {"missing_cells": 0, "duplicate_timestamps": 0, "non_hourly_deltas": 0},
+      "source_probe": {
+        "missing_cells": 0,
+        "duplicate_timestamps": 0,
+        "non_hourly_deltas": 0
+      },
       "study_config": "examples/studies/ett_information_v1.json",
       "evidence": "evidence/research_study_ett/study.tar.gz",
       "evidence_scope": "8 origins, L=168, H=24; pilot/replication; not official ETT split benchmark",
@@ -40,10 +53,23 @@
       "frequency": "h",
       "start": "2016-07-01T00:00:00",
       "end": "2018-06-26T19:00:00",
-      "target_columns": ["OT"],
-      "past_covariates": ["HUFL", "HULL", "MUFL", "MULL", "LUFL", "LULL"],
+      "target_columns": [
+        "OT"
+      ],
+      "past_covariates": [
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL"
+      ],
       "future_covariates_scope": "deterministic derived calendar only",
-      "source_probe": {"missing_cells": 0, "duplicate_timestamps": 0, "non_hourly_deltas": 0},
+      "source_probe": {
+        "missing_cells": 0,
+        "duplicate_timestamps": 0,
+        "non_hourly_deltas": 0
+      },
       "study_config": "examples/studies/ett_information_v1.json",
       "evidence": "evidence/research_study_ett/study.tar.gz",
       "evidence_scope": "8 origins, L=168, H=24; same source family as ETTh1",
@@ -53,7 +79,7 @@
     {
       "source_id": "de_lu_day_ahead_price_v1",
       "family": "SMARD-DE-LU-electricity-market",
-      "status": "frozen_manifest_and_baseline_smoke",
+      "status": "a7_complete_reconstruction_candidate",
       "url": "https://www.smard.de/en/downloadcenter/download-market-data",
       "license_catalog": "data_manifests/electricity/de_lu/sources.json",
       "freeze_manifest": "data_manifests/electricity/de_lu/dataset_freeze_v1.json",
@@ -61,23 +87,33 @@
       "start_delivery_day": "2024-01-01",
       "end_delivery_day": "2026-08-30",
       "partitions": [
-        {"partition_id": "h60", "rows": 15335, "frequency": "60min"},
-        {"partition_id": "m15", "rows": 32064, "frequency": "15min"}
+        {
+          "partition_id": "h60",
+          "rows": 15335,
+          "frequency": "60min"
+        },
+        {
+          "partition_id": "m15",
+          "rows": 32064,
+          "frequency": "15min"
+        }
       ],
-      "target_columns": ["day_ahead_price"],
+      "target_columns": [
+        "day_ahead_price"
+      ],
       "target_unit": "EUR/MWh",
       "information_protocol": "t0_strict_historical",
-      "evidence": "data_manifests/electricity/de_lu/real_data_smoke_v1.json",
-      "evidence_scope": "5 delivery-day cases, 10 last_value/seasonal_naive observations",
-      "review_check_scope": "manifest identity and A5/A6 binding; no new raw-data reconstruction or inference",
+      "evidence": "evidence/electricity_a7_reconstruction_v2/benchmark.tar.gz",
+      "evidence_scope": "945 delivery days, 2835 cells; three baselines; two full raw preparations/executions identical",
+      "review_check_scope": "exact original raw A5 reconstruction twice; all forecasts/scores retained and replayed",
       "raw_csvs_in_reviewed_git_tree": false,
-      "a7_status": "open",
+      "a7_status": "v2_acceptance_candidate_ci_pending",
       "entsoe_future_covariate_admission": "not established by this freeze"
     },
     {
       "source_id": "uci-seoul-bike-demand",
       "family": "urban-bike-demand",
-      "status": "source_inspected_not_admitted",
+      "status": "executed_candidate_study",
       "official_url": "https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand",
       "download_url": "https://archive.ics.uci.edu/static/public/560/seoul+bike+sharing+demand.zip",
       "doi": "10.24432/C5F62R",
@@ -97,15 +133,32 @@
         "duplicate_timestamps": 0,
         "non_hourly_deltas": 0,
         "zero_targets": 295,
-        "functioning_day_counts": {"Yes": 8465, "No": 295}
+        "functioning_day_counts": {
+          "Yes": 8465,
+          "No": 295
+        }
       },
-      "past_covariate_candidates": ["Temperature(°C)", "Humidity(%)", "Wind speed (m/s)", "Visibility (10m)", "Dew point temperature(°C)", "Solar Radiation (MJ/m2)", "Rainfall(mm)", "Snowfall (cm)"],
+      "past_covariate_candidates": [
+        "Temperature(°C)",
+        "Humidity(%)",
+        "Wind speed (m/s)",
+        "Visibility (10m)",
+        "Dew point temperature(°C)",
+        "Solar Radiation (MJ/m2)",
+        "Rainfall(mm)",
+        "Snowfall (cm)"
+      ],
       "future_covariate_candidates": "deterministic timestamp calendar first",
       "future_weather_and_functioning_day_admitted": false,
       "actual_publication_lag": "not documented by inspected source",
       "pretraining_overlap": "unknown",
-      "next_gate": "explicit raw-to-standard-CSV recipe and manifest, role admission, frozen baseline/Chronos smoke and replay",
-      "predictions_produced": false
+      "next_gate": "second real native model and independent population, not post-hoc window selection",
+      "predictions_produced": true,
+      "study_config": "examples/studies/seoul_bike_formal_v1.json",
+      "evidence": "evidence/research_study_seoul/study.tar.gz",
+      "evidence_scope": "28 fixed days across four seasonal blocks; L168 H24; 196 cells; pilot 8 days are a subset",
+      "outcomes_previously_inspected": true,
+      "admitted_inputs": "target history and deterministic calendar only; weather observations and operating-state labels excluded"
     },
     {
       "source_id": "fev-hospital-admissions-1W-candidate",
@@ -121,18 +174,55 @@
       "num_windows": 16,
       "seasonality": 1,
       "eval_metric": "SQL",
-      "extra_metrics": ["MASE", {"name": "WAPE", "epsilon": 1.0}, {"name": "WQL", "epsilon": 1.0}],
-      "quantile_levels": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+      "extra_metrics": [
+        "MASE",
+        {
+          "name": "WAPE",
+          "epsilon": 1.0
+        },
+        {
+          "name": "WQL",
+          "epsilon": 1.0
+        }
+      ],
+      "quantile_levels": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9
+      ],
       "static_columns": [],
       "dataset_revision": null,
       "dataset_license_review": "pending individual source review",
       "series_population": "not inspected",
-      "compatibility_gaps": ["official data and exact window materialization", "SQL not in current built-in evaluator", "MASE/WQL/WAPE reduction and edge-case differential"],
+      "compatibility_gaps": [
+        "official data and exact window materialization",
+        "SQL not in current built-in evaluator",
+        "MASE/WQL/WAPE reduction and edge-case differential"
+      ],
       "predictions_produced": false
     }
   ],
   "support_only": [
-    {"paths": ["results/fake_holdout_reference.json", "src/tsfm_lab/data/fake.py", "tests/fixtures/smard/"], "scope": "synthetic or boundary regression inputs; not additional real study domains"},
-    {"paths": ["src/tsfm_lab/bridges/", "evidence/research_study_ett/fev_protocol.json"], "scope": "definition translation and official-software differential on retained ETT CSVs; not an executed official benchmark population"}
+    {
+      "paths": [
+        "results/fake_holdout_reference.json",
+        "src/tsfm_lab/data/fake.py",
+        "tests/fixtures/smard/"
+      ],
+      "scope": "synthetic or boundary regression inputs; not additional real study domains"
+    },
+    {
+      "paths": [
+        "src/tsfm_lab/bridges/",
+        "evidence/research_study_ett/fev_protocol.json"
+      ],
+      "scope": "definition translation and official-software differential on retained ETT CSVs; not an executed official benchmark population"
+    }
   ]
 }

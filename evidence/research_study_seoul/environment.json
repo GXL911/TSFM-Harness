@@ -1,0 +1,102 @@
+{
+  "repository": {
+    "dirty": false,
+    "local_commit": "5fe329c3ce4a42a5ff4430380a07ef44611cdce7",
+    "model_routes": [
+      {
+        "adapter": "tsfm_lab.adapters.baselines.LastValueForecaster",
+        "capability_profile": "baseline",
+        "packages": {},
+        "reference_profiles": {},
+        "registered": true,
+        "route": {
+          "adapter_kwargs": {},
+          "model_id": null,
+          "model_name": "last_value"
+        },
+        "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+      },
+      {
+        "adapter": "tsfm_lab.adapters.baselines.SeasonalNaiveForecaster",
+        "capability_profile": "baseline",
+        "packages": {},
+        "reference_profiles": {},
+        "registered": true,
+        "route": {
+          "adapter_kwargs": {
+            "seasonal_period": 24
+          },
+          "model_id": null,
+          "model_name": "seasonal_naive"
+        },
+        "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+      },
+      {
+        "adapter": "tsfm_lab.adapters.baselines.SeasonalNaiveForecaster",
+        "capability_profile": "baseline",
+        "packages": {},
+        "reference_profiles": {},
+        "registered": true,
+        "route": {
+          "adapter_kwargs": {
+            "seasonal_period": 168
+          },
+          "model_id": null,
+          "model_name": "seasonal_naive"
+        },
+        "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+      },
+      {
+        "adapter": "tsfm_lab.adapters.chronos2_direct.Chronos2DirectForecaster",
+        "capability_profile": "chronos2_direct",
+        "packages": {
+          "accelerate": "1.13.0",
+          "chronos-forecasting": "2.2.2",
+          "huggingface-hub": "0.36.2",
+          "torch": "2.12.0",
+          "transformers": "4.57.6"
+        },
+        "reference_profiles": {
+          "constraints/chronos2_direct.txt": "77829b1b6d23ba7db8e270bfbe1b6bb0557ae5bf44d21509208b5269f50d5598",
+          "constraints/chronos2_native_cpu.txt": "19030e55c14e51a2b2ea383c72f5bc480c59c07be585486b9e204507a3cefcf7"
+        },
+        "registered": true,
+        "route": {
+          "adapter_kwargs": {
+            "device_map": "cpu",
+            "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c"
+          },
+          "model_id": "amazon/chronos-2",
+          "model_name": "chronos2_direct"
+        },
+        "scope": "observed package versions and reference file hashes; installation profile and checkpoint execution not verified"
+      }
+    ],
+    "packages": {
+      "accelerate": "1.13.0",
+      "chronos-forecasting": "2.2.2",
+      "huggingface-hub": "0.36.2",
+      "numpy": "2.4.5",
+      "pandas": "3.0.3",
+      "torch": "2.12.0",
+      "transformers": "4.57.6",
+      "tsfm-harness": "0.5.0"
+    },
+    "platform": "Windows-10-10.0.26200-SP0",
+    "published_source_commit": "5fe329c3ce4a42a5ff4430380a07ef44611cdce7",
+    "python": "3.11.15",
+    "source_layout": "checkout"
+  },
+  "checkpoint": {
+    "repository": "amazon/chronos-2",
+    "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+    "model_safetensors_sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42",
+    "access": "existing local cache copied byte-for-byte; offline inference, CPU, torch threads=2"
+  },
+  "cache_environment": {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_CACHE": "task-local research-model-cache",
+    "TRANSFORMERS_CACHE": "same task-local research-model-cache"
+  }
+}
