@@ -140,12 +140,12 @@ import os, sys
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.study import run_study
 original = FileRunStore.start_job
-count = 0
-def started(*a, **kw):
-    global count
-    result = original(*a, **kw)
-    count += 1
-    if count == 3: os._exit(73)
+def started(store, run_id, job_id):
+    result = original(store, run_id, job_id)
+    request = store.load_request(run_id, job_id)
+    # Select a legal target-only baseline request, independently of cell order.
+    if not request.past_covariates and not request.future_covariates:
+        os._exit(73)
     return result
 FileRunStore.start_job = started
 run_study(sys.argv[1])
