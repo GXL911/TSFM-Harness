@@ -1,0 +1,93 @@
+{
+  "protocol_id": "sha256:3413dc77eebb46a441740dad09494122eb1521fd3a1c4d711013a4c6c9899cb8",
+  "protocol_sha256": "3413dc77eebb46a441740dad09494122eb1521fd3a1c4d711013a4c6c9899cb8",
+  "schema_version": 1,
+  "station": "A7_rolling_origin_benchmark_protocol",
+  "freeze_id": "sha256:01b02cc80f53530c848645e751607b6910d9b01e3e2a8c6e5abb8cfc52e473b8",
+  "freeze_sha256": "01b02cc80f53530c848645e751607b6910d9b01e3e2a8c6e5abb8cfc52e473b8",
+  "partition_revisions": {
+    "h60": "sha256:a9fb435b55a412920f3b2ce7196e17f5cda0ce9bc057ced9047d15421ac443a2",
+    "m15": "sha256:8477e81a1483e80505e4b758a92057f074e2682579b67669416bdac1278c2fde"
+  },
+  "origin_policy": {
+    "unit": "one Europe/Berlin local delivery day",
+    "eligibility": "target_start_index >= fixed partition-native context_length",
+    "context_lengths": {
+      "h60": 336,
+      "m15": 1344
+    },
+    "dst_policy": "preserve physical market-day horizon; no padding/deletion/resampling",
+    "cross_regime_context": "forbidden"
+  },
+  "origin_schedule_sha256": "56db416c805e3a862784d21306ca7a5a170a01509bdb1c51d2a70183fea23a8a",
+  "baselines": [
+    {
+      "baseline_id": "daily_seasonal_naive",
+      "model_name": "seasonal_naive",
+      "seasonality": "daily"
+    },
+    {
+      "baseline_id": "last_value",
+      "model_name": "last_value",
+      "seasonality": null
+    },
+    {
+      "baseline_id": "weekly_seasonal_naive",
+      "model_name": "seasonal_naive",
+      "seasonality": "weekly"
+    }
+  ],
+  "metrics": [
+    "mae",
+    "rmse"
+  ],
+  "aggregation": {
+    "partition_primary": "native_mtu_micro_from_sufficient_statistics",
+    "daily_secondary": "unweighted_delivery_day_macro",
+    "dst_diagnostics": "partition_x_topology_native_mtu_micro",
+    "cross_resolution_auxiliary": "physical_duration_weighted_micro",
+    "cross_resolution_native_row_micro": "forbidden"
+  },
+  "failure_accounting": {
+    "expected_matrix": "all origin_id x baseline_id pairs materialized before scoring",
+    "statuses": [
+      "computed",
+      "forecast_failed",
+      "evaluation_failed"
+    ],
+    "silent_drop": "forbidden",
+    "strict_baseline_closure": "all expected cells computed"
+  },
+  "origin_summary": {
+    "origin_count": 945,
+    "target_mtu_count": 45719,
+    "partitions": {
+      "h60": {
+        "origin_count": 625,
+        "target_mtu_count": 14999,
+        "first_delivery_day": "2024-01-15",
+        "last_delivery_day": "2025-09-30",
+        "context_length": 336,
+        "mtu_minutes": 60,
+        "topology_counts": {
+          "normal": 622,
+          "dst_short": 2,
+          "dst_long": 1
+        }
+      },
+      "m15": {
+        "origin_count": 320,
+        "target_mtu_count": 30720,
+        "first_delivery_day": "2025-10-15",
+        "last_delivery_day": "2026-08-30",
+        "context_length": 1344,
+        "mtu_minutes": 15,
+        "topology_counts": {
+          "normal": 318,
+          "dst_short": 1,
+          "dst_long": 1
+        }
+      }
+    }
+  }
+}

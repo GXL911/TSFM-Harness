@@ -39,8 +39,6 @@ def _residual_quantile_array(
     """Build optional baseline quantiles from empirical historical residuals."""
     if residuals.ndim != 2:
         raise ValueError(f"residuals must have shape [N, F], got {residuals.shape}.")
-    if residuals.shape[0] == 0:
-        raise ValueError("residuals must contain at least one historical error row.")
     if residuals.shape[1] != point.shape[1]:
         raise ValueError(
             "residual feature dimension must match point feature dimension: "
@@ -48,6 +46,9 @@ def _residual_quantile_array(
         )
     if not quantiles:
         return np.empty((0, point.shape[0], point.shape[1]), dtype=np.float32)
+
+    if residuals.shape[0] == 0:
+        raise ValueError("residuals must contain at least one historical error row.")
 
     residual_q = np.quantile(residuals, quantiles, axis=0).astype(np.float32)
     return np.stack([point + residual_q[i] for i in range(len(quantiles))], axis=0)
@@ -131,7 +132,7 @@ class SeasonalNaiveForecaster(BaseZeroShotForecaster):
         prepared = prepare_forecast_input(X=X, quantiles=quantiles, pred_len=pred_len)
         _validate_min_context(
             prepared.X.shape[0],
-            self.seasonal_period + 1,
+            self.seasonal_period + bool(prepared.quantiles),
             model_name=self.model_name,
         )
 
