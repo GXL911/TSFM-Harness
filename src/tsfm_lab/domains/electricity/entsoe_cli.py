@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from tsfm_lab.domains.electricity.entsoe import freeze_protocol, materialize_prices
@@ -12,8 +13,13 @@ from tsfm_lab.study.recovery import study_lock
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--verify-evidence",
+        type=Path,
+        help="rebuild retained XML and replay an evidence directory; no token/model",
+    )
     mode.add_argument(
         "--plan", action="store_true", help="freeze protocol without downloads/models"
     )
@@ -29,6 +35,15 @@ def main():
     )
     args = parser.parse_args()
     try:
+        if args.verify_evidence:
+            if args.output or args.collector or args.token_file:
+                parser.error("--verify-evidence uses only the retained evidence directory")
+            from tsfm_lab.domains.electricity.entsoe_evidence import verify_entsoe_evidence
+
+            print(json.dumps(verify_entsoe_evidence(args.verify_evidence)))
+            return
+        if args.output is None:
+            parser.error("--output is required for plan/download/prepare")
         with study_lock(args.output):
             freeze_protocol(args.output)
             if args.plan:

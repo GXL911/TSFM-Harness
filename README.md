@@ -63,8 +63,8 @@ differential, 16 ETTh1 accuracy cells plus 7 independent mechanism requests, and
 the same 196-cell Seoul study. [Results and replay](evidence/timesfm3_native_v1/README.md)
 retain the negative future-calendar comparisons and model-dependent representation
 effects. [Installation and capability scope](docs/timesfm3_native_research.md)
-are explicit; the old `timesfm` 2.5 route remains available. The next delivery adds
-[study resume](docs/study_resume.md) and [bounded ENTSO-E price research](docs/entsoe_two_zone.md).
+are explicit; the old `timesfm` 2.5 route remains available.
+[Study resume](docs/study_resume.md) is available. The [real two-zone ENTSO-E SDAC study](evidence/research_study_entsoe/README.md) completed 140/140 cases with retained raw XML, strict native/hourly admission and model-free replay; future calendar worsened DE-LU MAE and improved FR MAE in this bounded month.
 
 The first real request-native route, `chronos2_direct`, provides a path
 for numeric past/future covariates and history visibility masks. A pinned

@@ -110,4 +110,4 @@ flowchart LR
 
 当前入口以本页、[配置参考](research_study_entry.md)、[维护边界](study_maintenance.md)和 [current_status](current_status.md) 为准；文档分类见 [index](index.md)。V0.x 设计／freeze 和带日期审查保留阶段背景；其中已由 #5/#6 完成的 runner／报告拆分、共享 IO、安装入口和旧 ETT writer 退役，不应再列为待做。
 
-A7 已通过 reconstruction v2 验收：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，Python 3.10／3.11／3.12 和 Windows CI 均通过。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型 TimesFM3 已完成官方对照、ETT 16 cells＋7 探针与相同 Seoul 196 cells；接口沿用现有 native 扩展点。study 续跑现已实现；ENTSO-E 采集与准入入口已实现，但平台 599 故障后用户决定暂缓真实数据研究。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。
+A7 已通过 reconstruction v2 验收：两次从原始文件准备，各 2,835 cells，完整 ledger 一致，Python 3.10／3.11／3.12 和 Windows CI 均通过。首项非能源 Seoul Bike 真实 study 已完成 196 formal cells；旧候选缺失的 v1 ledger 并未找回。第二真实原生模型 TimesFM3 已完成官方对照、ETT 16 cells＋7 探针与相同 Seoul 196 cells；接口沿用现有 native 扩展点。study 续跑现已实现；ENTSO-E 已在平台恢复后完成两区 SDAC 140/140 案例，原 599 故障和 mixed-auction 准入失败仍保留；不扩展为 38 区或真实 auction-cutoff 验证。详见[本轮实施与验收](research_round_a7_seoul.md)；已有负结果和首次失败归档继续保留。

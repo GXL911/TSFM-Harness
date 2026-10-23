@@ -69,35 +69,43 @@ validated here. The following increment adds restart/resume and the two-zone dat
 The [CSV study entry](research_study_entry.md) composes existing request plans, shared model sessions, durable execution and scoring into configurable studies and independently replayable reports. It retains failed/undefined metric denominators, explicit micro/window-macro aggregation, paired window differences and cold/warm costs. Its fixed ETTh1/ETTh2 study completed **144/144** cells; [archived evidence](../evidence/research_study_ett/README.md) also preserves the first offline attempt's **112 failed / 32 evaluated** denominator. Official FEV Task/window/summary differential covers 18 groups / 144 saved forecasts with maximum difference 4.44e-16, within a single-target CSV research scope. Cyclic future calendar MAE worsened on both subsets; all negative results and paired differences are retained. This increment originated in the stacked native Chronos2/study PRs. The complete source chain is consolidated by the [main convergence increment](main_convergence_2026-10-14.md); source integration does not imply A7/G4 evidence acceptance, trained-baseline closure or an official benchmark population.
 
 ## Study restart and simpler daily records
-+
-+`tsfm-study --resume <directory>` continues accuracy cells, scoring, mechanism
-+requests and reports. Already committed predictions and saved cells are reused;
-+recorded execution failures keep their original attempts. A crash with a durable
-+forecast artifact can finish its commit; an in-flight attempt without an artifact
-+becomes an explicit interruption failure. Cross-process locks prevent two writers.
-+The [restart contract](study_resume.md) specifies the boundaries and fault tests.
-+
-+New study runs omit per-file source SHA256 by default. `--record-source` enables
-+that optional snapshot for `--verify-source`; historical snapshots and archive
-+replay remain compatible. Daily CLI summaries omit the long frozen fingerprint.
-+Input/plan/prediction checks continue to prevent mixing unrelated facts.
-+
-+## ENTSO-E data research: deferred by user
-+
-+The [two-zone entry](entsoe_two_zone.md) reuses the standalone collector, preserves
-+raw XML and admits complete native PT15M plus a separate full-hour view. DE_LU/FR,
-+October 2025 and a 140-cell price/calendar study are fixed before execution.
-+The original ZIP's four core files match the extraction; 26 offline tests pass.
-+
-+The real production endpoint returned eight HTTP 599 gateway connectTimeout
-+responses across the two zones. [The complete collection failure](../evidence/entsoe_two_zone_v1/README.md)
-+is retained without credentials. On 2026-10-22 the user independently observed the
-+same platform error and explicitly deferred data collection. **Zero zones admitted,
-+zero model calls; no ENTSO-E empirical result.** Credential validity remains
-+unconfirmed. The executable path and strict offline admission tests are delivered;
-+live collection and the 140-cell experiment remain deferred, not accepted.
-+
-+## Canonical architecture status
+
+`tsfm-study --resume <directory>` continues accuracy cells, scoring, mechanism
+requests and reports. Already committed predictions and saved cells are reused;
+recorded execution failures keep their original attempts. A crash with a durable
+forecast artifact can finish its commit; an in-flight attempt without an artifact
+becomes an explicit interruption failure. Cross-process locks prevent two writers.
+The [restart contract](study_resume.md) specifies the boundaries and fault tests.
+
+New study runs omit per-file source SHA256 by default. `--record-source` enables
+that optional snapshot for `--verify-source`; historical snapshots and archive
+replay remain compatible. Daily CLI summaries omit the long frozen fingerprint.
+Input/plan/prediction checks continue to prevent mixing unrelated facts.
+
+## ENTSO-E: completed bounded SDAC study
+
+The [two-zone study](../evidence/research_study_entsoe/README.md) now retains real
+DE_LU/FR October 2025 raw XML, complete native PT15M and separate hourly views:
+2,980 native intervals / 745 hours per zone, including 100 intervals on the DST day.
+The original 599 outage and user deferral remain historical evidence. Downloads
+resumed on 2026-10-23 and both zones passed strict admission and an exact upstream
+parser differential. A raw connector omission initially mixed two DE-LU auction
+sequences; it was corrected to the standalone client's SDAC sequence 1 semantics
+before model execution. The mixed capture and its rejection are retained.
+
+The fixed population completed **140/140 cells, zero failures**: 84 baselines and
+56 real Chronos2 H/F requests. H-to-F MAE worsened by 7.74% / 8.70% for DE-LU native /
+hourly views and improved by 1.69% / 4.65% for FR. This is one descriptive month,
+not a significance, universal-mechanism or auction-cutoff-vintage claim. Origins,
+physical horizons, zero/negative prices and all planned pairs were retained.
+
+`tsfm-entsoe --verify-evidence evidence/research_study_entsoe` reconstructs inputs
+from retained raw XML and independently replays requests, forecasts and scores,
+without token, network or models. Full-source hashes remain optional; no additional
+SHA256SUMS ledger is required. Current implementation details and boundaries are
+in the [two-zone entry](entsoe_two_zone.md).
+
+## Canonical architecture status
 
 ```text
 V0.8   Task / Semantic Contract       FROZEN
