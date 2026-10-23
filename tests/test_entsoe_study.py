@@ -30,6 +30,8 @@ def xml(*, curve="A01", points=None, resolution="PT15M", end="2025-10-01T01:00Z"
     )
     return f"""<Publication_MarketDocument xmlns="urn:example"><type>A44</type><TimeSeries>
 <in_Domain.mRID>{ZONES["DE_LU"]}</in_Domain.mRID><out_Domain.mRID>{ZONES["DE_LU"]}</out_Domain.mRID>
+<contract_MarketAgreement.type>A01</contract_MarketAgreement.type><auction.type>A01</auction.type>
+<classificationSequence_AttributeInstanceComponent.position>1</classificationSequence_AttributeInstanceComponent.position>
 <currency_Unit.name>EUR</currency_Unit.name><price_Measure_Unit.name>MWH</price_Measure_Unit.name>
 <curveType>{curve}</curveType><Period><timeInterval><start>2025-10-01T00:00Z</start><end>{end}</end></timeInterval>
 <resolution>{resolution}</resolution>{body}</Period></TimeSeries></Publication_MarketDocument>""".encode()
@@ -54,6 +56,24 @@ def test_variable_blocks_decode_but_fixed_block_gaps_are_not_filled():
     assert list(data.price) == [5, 5, -1, -1]
     with pytest.raises(ValueError, match="missing fixed"):
         parse_price_xml(xml(points=[(1, 5), (3, -1)]), "DE_LU")
+
+
+@pytest.mark.parametrize("sequence", ["2", "absent"])
+def test_de_lu_secondary_or_unidentified_auction_is_rejected(sequence):
+    field = b"<classificationSequence_AttributeInstanceComponent.position>1</classificationSequence_AttributeInstanceComponent.position>"
+    data = xml().replace(field, field.replace(b">1<", b">2<") if sequence == "2" else b"")
+    with pytest.raises(ValueError, match="SDAC sequence 1"):
+        parse_price_xml(data, "DE_LU")
+
+
+def test_mixed_auctions_are_not_deduplicated_or_silently_filtered():
+    from xml.etree import ElementTree as ET
+
+    root = ET.fromstring(xml())
+    secondary = ET.fromstring(xml().replace(b">1</classification", b">2</classification"))
+    root.append(list(secondary)[1])
+    with pytest.raises(ValueError, match="SDAC sequence 1"):
+        parse_price_xml(ET.tostring(root), "DE_LU")
 
 
 @pytest.mark.parametrize(

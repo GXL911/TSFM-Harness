@@ -112,7 +112,12 @@ def download_prices(output, *, collector_path, token_file=None, attempts=3):
                 for attempt in range(attempts):
                     session.zone, session.records = zone, []
                     try:
-                        client.query_day_ahead_prices(zone, start=START, end=END)
+                        client.query_day_ahead_prices(
+                            zone,
+                            start=START,
+                            end=END,
+                            sequence=1 if zone == "DE_LU" else None,
+                        )
                     except Exception as exc:
                         # requests exceptions may include the credential in a URL.
                         # Retain only the type and continue the other planned zone.

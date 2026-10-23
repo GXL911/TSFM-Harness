@@ -28,7 +28,7 @@ def archive_directory(study, destination):
     return destination
 
 
-def extract_regular_files(bundle, root):
+def extract_regular_files(bundle, root, *, require_manifest=True):
     root, names = Path(root), set()
     with tarfile.open(bundle, "r:gz") as archive:
         for entry in archive.getmembers():
@@ -47,6 +47,6 @@ def extract_regular_files(bundle, root):
             destination = root / entry.name
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(archive.extractfile(entry).read())
-    if "manifest.json" not in names:
+    if require_manifest and "manifest.json" not in names:
         raise ValueError("study archive requires its complete file manifest.")
     return names

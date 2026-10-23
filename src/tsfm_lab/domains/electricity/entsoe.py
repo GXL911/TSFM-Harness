@@ -22,11 +22,16 @@ ORIGINS = pd.date_range("2025-10-24", "2025-10-30", freq="D", tz="Europe/Berlin"
 
 def protocol():
     return {
-        "name": "entsoe-two-zone-october-2025",
+        "name": "entsoe-two-zone-october-2025-sdac",
         "zones": ZONES,
         "start_utc": START.isoformat(),
         "end_utc": END.isoformat(),
         "query": {"documentType": "A44", "contract_MarketAgreement.type": "A01"},
+        "market": "SDAC; match standalone EntsoePandasClient.query_day_ahead_prices semantics",
+        "zone_query": {
+            "DE_LU": {"classificationSequence_AttributeInstanceComponent.position": 1},
+            "FR": {},
+        },
         "expected_resolution": "PT15M",
         "currency": "EUR",
         "unit": "MWH",
@@ -66,6 +71,16 @@ def parse_price_xml(data, zone):
         raise ValueError("response is not an A44 price publication")
     rows = []
     for series in root.findall("TimeSeries"):
+        if (
+            series.findtext("contract_MarketAgreement.type") != "A01"
+            or series.findtext("auction.type") != "A01"
+        ):
+            raise ValueError("expected day-ahead implicit auction prices")
+        sequence = series.findtext("classificationSequence_AttributeInstanceComponent.position")
+        if (zone == "DE_LU" and sequence != "1") or (zone == "FR" and sequence not in {None, "1"}):
+            raise ValueError(
+                "expected SDAC sequence 1; mixed or secondary auction prices are not admitted"
+            )
         if any(
             series.findtext(name) != ZONES[zone] for name in ("in_Domain.mRID", "out_Domain.mRID")
         ):

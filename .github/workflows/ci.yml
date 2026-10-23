@@ -93,6 +93,7 @@ jobs:
           tests/test_entsoe_study.py
           tests/test_entsoe_download.py
           tests/test_archived_entsoe_attempt.py
+          tests/test_archived_entsoe_study.py
           tests/test_persistent_subprocess_provider.py
           tests/test_electricity_benchmark.py
           tests/test_seoul_bike_protocol.py
