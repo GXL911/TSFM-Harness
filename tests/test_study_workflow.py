@@ -116,7 +116,7 @@ def test_freeze_is_model_free_and_fail_closed(study_config, tmp_path, monkeypatc
 def test_study_failures_missing_quantiles_pairing_and_session_reuse(study_config, tmp_path):
     output = tmp_path / "output"
     prepare_study(study_config, output, data_root=tmp_path)
-    summary = run_study(output)
+    summary = run_study(output, record_source=True)
     assert summary["status_counts"] == {"evaluated": 6, "execution_failed": 2}
     assert len(summary["failures"]) == 2
     assert len(summary["comparisons"][1]["pairs"]) == 2
@@ -263,7 +263,7 @@ def test_portable_bundle_replays_without_original_csv(study_config, tmp_path):
 
     output = tmp_path / "output"
     prepare_study(study_config, output, data_root=tmp_path)
-    run_study(output)
+    run_study(output, record_source=True)
     bundle = archive_study(output, tmp_path / "study.tar.gz")
     import tarfile
 

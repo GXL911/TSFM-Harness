@@ -12,6 +12,14 @@ from tsfm_lab.study.config import compile_config
 
 
 def prepare_study(config, output, *, data_root=None):
+    """Retain input CSVs and freeze all requests under a single-writer lock."""
+    from tsfm_lab.study.recovery import study_lock
+
+    with study_lock(output):
+        return _prepare_study(config, output, data_root=data_root)
+
+
+def _prepare_study(config, output, *, data_root=None):
     """Retain exact CSVs and freeze all requests/cells without loading a model.
 
     ``config`` is either a mapping or a JSON path. File paths are resolved under

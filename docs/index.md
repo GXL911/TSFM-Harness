@@ -17,6 +17,8 @@ Current source integration and remaining gates: [main convergence, 2026-10-14](m
 | Understand the whole project through one runnable experiment | [中文主线导读](understand_project.md) and `tsfm-study --demo --output .artifacts/demo` |
 | Extend a route, record its environment, choose probe rules | [模型扩展与证据边界](model_extension.md) |
 | Review the second native model and matched-window study | [TimesFM3 实施与验收](timesfm3_native_research.md), [真实证据](../evidence/timesfm3_native_v1/README.md) |
+| Continue an interrupted study | [断点恢复与简化记录](study_resume.md) |
+| Collect and study two real ENTSO-E zones | [两区原始数据与研究入口](entsoe_two_zone.md) |
 | Review the A7 reconstruction, real non-energy study and next research gates | [本轮实施与验收](research_round_a7_seoul.md), [A7 evidence](../evidence/electricity_a7_reconstruction_v2/README.md), [Seoul evidence](../evidence/research_study_seoul/README.md) |
 | Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
 | Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |

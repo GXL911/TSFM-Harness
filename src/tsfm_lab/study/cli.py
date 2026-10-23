@@ -6,13 +6,16 @@ import argparse
 import json
 from pathlib import Path
 
-from tsfm_lab.study import prepare_study, run_study, verify_study
+from tsfm_lab.study import prepare_study, resume_study, run_study, verify_study
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--config", type=Path, help="JSON config; prepare then run by default")
+    mode.add_argument(
+        "--resume", type=Path, help="continue missing work in an interrupted directory"
+    )
     mode.add_argument("--execute-prepared", type=Path, help="execute a previously frozen directory")
     mode.add_argument(
         "--verify", type=Path, help="recompile inputs and re-score saved forecasts; no model"
@@ -40,6 +43,11 @@ def main():
     parser.add_argument(
         "--threads", type=int, help="requested torch CPU thread count, if torch is installed"
     )
+    parser.add_argument(
+        "--record-source",
+        action="store_true",
+        help="optionally record per-file source hashes for --verify-source",
+    )
     parser.add_argument("--source-commit", help="published source commit used for this run")
     parser.add_argument(
         "--verify-source",
@@ -48,7 +56,13 @@ def main():
     )
     args = parser.parse_args()
     if args.explain or args.inspect:
-        if args.output or args.prepare_only or args.threads or args.source_commit:
+        if (
+            args.output
+            or args.prepare_only
+            or args.threads
+            or args.source_commit
+            or args.record_source
+        ):
             parser.error("view commands do not execute or prepare; omit execution/output options")
         if args.inspect and args.data_root:
             parser.error("--inspect uses retained inputs, not --data-root")
@@ -93,7 +107,6 @@ def main():
                 print(
                     json.dumps(
                         {
-                            "frozen_fingerprint": result["fingerprint"],
                             "expected_cells": result["compiled"]["expected_cells"],
                         }
                     )
@@ -103,21 +116,19 @@ def main():
         else:
             if args.prepare_only or args.output or args.data_root:
                 parser.error("--prepare-only, --output and --data-root belong to --config")
-            output = args.execute_prepared
-        result = run_study(
+            output = args.execute_prepared or args.resume
+        if args.resume and args.record_source:
+            parser.error("--record-source belongs to a new run")
+        execute = resume_study if args.resume else run_study
+        options = {} if args.resume else {"record_source": args.record_source}
+        result = execute(
             output,
+            **options,
             threads=args.threads,
             source_commit=args.source_commit,
             progress=lambda message: print(message, flush=True),
         )
-    print(
-        json.dumps(
-            {
-                k: result[k]
-                for k in ("frozen_fingerprint", "expected_cells", "status_counts", "run_statuses")
-            }
-        )
-    )
+    print(json.dumps({k: result[k] for k in ("expected_cells", "status_counts", "run_statuses")}))
     if (
         result["failures"]
         or any(r["status"] != "accepted" for r in result["metric_completeness"].values())

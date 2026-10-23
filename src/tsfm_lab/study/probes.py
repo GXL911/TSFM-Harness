@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 
 from tsfm_lab._internal.canonical import canonical_json, sha256_bytes
@@ -15,6 +14,35 @@ from tsfm_lab.runtime.state import JobStatus, RunStatus
 from tsfm_lab.runtime.store import FileRunStore
 from tsfm_lab.study.artifacts import read_json, write_json
 from tsfm_lab.study.probe_plan import probe_checks
+from tsfm_lab.study.recovery import bind_run, complete_if_committed, durable_outcome, recover_run
+
+
+def validate_partial_probes(output, frozen, compiled):
+    probe_root = output / "probes"
+    if probe_root.exists() and not {p.name for p in probe_root.iterdir()} <= {
+        suite.probe_id for suite in compiled.probe_suites
+    }:
+        raise ValueError("saved probes differ from the frozen denominator")
+    for suite in compiled.probe_suites:
+        root = output / "probes" / suite.probe_id
+        if not {p.stem for p in (root / "cells").glob("*.json")} <= {c.label for c in suite.cases}:
+            raise ValueError("saved probe cells differ from the frozen denominator")
+        if (root / "plan.json").exists() and canonical_json(
+            read_json(root / "plan.json")
+        ) != canonical_json(suite.identity_payload()):
+            raise ValueError("saved probe plan differs from the frozen mechanism denominator")
+        store = FileRunStore(root / "runtime")
+        jobs = [ForecastJob(suite.run_id, c.request, suite.route) for c in suite.cases]
+        bind_run(
+            store,
+            suite.run_id,
+            {"frozen_fingerprint": frozen["fingerprint"], "probe_fingerprint": suite.fingerprint()},
+            jobs,
+        )
+        for case, job in zip(suite.cases, jobs):
+            path = root / "cells" / (case.label + ".json")
+            if path.exists():
+                _verify_probe_cell(store, suite, case, job, read_json(path))
 
 
 def execute_probes(output, frozen, compiled, provider, progress=None):
@@ -25,35 +53,39 @@ def execute_probes(output, frozen, compiled, provider, progress=None):
         write_json(root / "plan.json", suite.identity_payload())
         store = FileRunStore(root / "runtime")
         coordinator = ExecutionCoordinator(store, provider)
-        store.start_run(
+        recover_run(
+            store,
             suite.run_id,
-            payload={
+            {
                 "frozen_fingerprint": frozen["fingerprint"],
                 "probe_fingerprint": suite.fingerprint(),
             },
         )
         for case in suite.cases:
             job = ForecastJob(suite.run_id, case.request, suite.route)
-            coordinator.schedule_job(job)
+            path = root / "cells" / (case.label + ".json")
+            if path.exists():
+                continue
+            if job.job_id not in store.load_state(suite.run_id).jobs:
+                coordinator.schedule_job(job)
             row = {
                 "label": case.label,
                 "job_id": job.job_id,
                 "request_fingerprint": job.request_fingerprint,
             }
             try:
-                result = coordinator.execute_job(job)
-                row.update(
-                    status="forecasted",
-                    elapsed_seconds=result.elapsed_seconds,
-                    cache_hit=json.loads(result.metadata_json)["adapter_session"]["cache_hit"],
-                )
+                saved = durable_outcome(store, suite.run_id, job.job_id)
+                if saved is None:
+                    coordinator.execute_job(job)
+                    saved = durable_outcome(store, suite.run_id, job.job_id)
+                row.update(saved)
+                row.setdefault("status", "forecasted")
             except Exception as exc:
                 row.update(status="execution_failed", error_type=type(exc).__name__, error=str(exc))
-            write_json(root / "cells" / (case.label + ".json"), row)
+            write_json(path, row)
             if progress:
                 progress(f"mechanism {suite.probe_id} / {case.label}: {row['status']}")
-        if len(store.load_state(suite.run_id).committed_job_ids) == len(suite.cases):
-            store.complete_run(suite.run_id)
+        complete_if_committed(store, suite.run_id, len(suite.cases))
         write_json(root / "report.json", _verify_suite(root, frozen, suite))
 
 
@@ -73,61 +105,10 @@ def _verify_suite(root, frozen, suite):
     forecasts, outcomes = {}, []
     for case in suite.cases:
         job = jobs[case.label]
-        request = store.load_request(suite.run_id, job.job_id)
         row = read_json(root / "cells" / (case.label + ".json"))
-        if (
-            row.get("label") != case.label
-            or row.get("job_id") != job.job_id
-            or row.get("request_fingerprint") != job.request_fingerprint
-            or forecast_request_fingerprint(request) != job.request_fingerprint
-        ):
-            raise ValueError("probe request/outcome differs from the predeclared transformation.")
-        stored_job = state.jobs[job.job_id]
-        if (
-            stored_job.task_fingerprint != case.task.fingerprint()
-            or stored_job.model_route_fingerprint != suite.route.fingerprint()
-            or stored_job.runtime_policy_fingerprint != job.runtime_policy.fingerprint()
-        ):
-            raise ValueError("probe task, route or runtime policy identity mismatch.")
-        if row["status"] == "forecasted":
-            if stored_job.status is not JobStatus.COMMITTED:
-                raise ValueError("probe forecast requires a committed job.")
-            records = [
-                r for r in stored_job.current_attempt_artifacts() if r.name == "forecast.json"
-            ]
-            data = store.read_artifact(suite.run_id, job.job_id, name="forecast.json")
-            if len(records) != 1 or records[0].sha256 != sha256_bytes(data):
-                raise ValueError("probe forecast differs from its committed artifact.")
-            forecast = forecast_result_from_artifact_bytes(data)
-            forecast.validate_request_alignment(request)
-            verify_backend_evidence(request, suite.route, forecast)
-            event = [
-                e
-                for e in events
-                if e.job_id == job.job_id and e.event_type is RunEventType.FORECAST_COMPLETED
-            ][-1]
-            if (
-                row["elapsed_seconds"] != event.payload["elapsed_seconds"]
-                or row["cache_hit"]
-                != event.payload["execution_metadata"]["adapter_session"]["cache_hit"]
-            ):
-                raise ValueError("probe costs differ from durable execution events.")
+        forecast = _verify_probe_cell(store, suite, case, job, row)
+        if forecast is not None:
             forecasts[case.label] = forecast
-        elif row["status"] == "execution_failed":
-            if stored_job.status is not JobStatus.FAILED:
-                raise ValueError("probe failure differs from durable job state.")
-            event = [
-                e
-                for e in events
-                if e.job_id == job.job_id and e.event_type is RunEventType.JOB_FAILED
-            ][-1]
-            if (
-                row["error_type"] != event.payload["error_type"]
-                or row["error"] != event.payload["message"]
-            ):
-                raise ValueError("probe failure differs from its durable exception.")
-        else:
-            raise ValueError("unknown mechanism outcome status.")
         outcomes.append(row)
     if {p.stem for p in (root / "cells").glob("*.json")} != set(jobs):
         raise ValueError("saved probe outcomes differ from the frozen denominator.")
@@ -163,3 +144,58 @@ def verify_probes(output, frozen, compiled):
             raise ValueError("mechanism report differs from independently replayed checks.")
         summaries.append(summary)
     return summaries
+
+
+def _verify_probe_cell(store, suite, case, job, row):
+    forecast = None
+    events = store.read_events(suite.run_id)
+    request = store.load_request(suite.run_id, job.job_id)
+    if (
+        row.get("label") != case.label
+        or row.get("job_id") != job.job_id
+        or row.get("request_fingerprint") != job.request_fingerprint
+        or forecast_request_fingerprint(request) != job.request_fingerprint
+    ):
+        raise ValueError("probe request/outcome differs from the predeclared transformation.")
+    stored_job = store.load_state(suite.run_id).jobs[job.job_id]
+    if (
+        stored_job.task_fingerprint != case.task.fingerprint()
+        or stored_job.model_route_fingerprint != suite.route.fingerprint()
+        or stored_job.runtime_policy_fingerprint != job.runtime_policy.fingerprint()
+    ):
+        raise ValueError("probe task, route or runtime policy identity mismatch.")
+    if row["status"] == "forecasted":
+        if stored_job.status is not JobStatus.COMMITTED:
+            raise ValueError("probe forecast requires a committed job.")
+        records = [r for r in stored_job.current_attempt_artifacts() if r.name == "forecast.json"]
+        data = store.read_artifact(suite.run_id, job.job_id, name="forecast.json")
+        if len(records) != 1 or records[0].sha256 != sha256_bytes(data):
+            raise ValueError("probe forecast differs from its committed artifact.")
+        forecast = forecast_result_from_artifact_bytes(data)
+        forecast.validate_request_alignment(request)
+        verify_backend_evidence(request, suite.route, forecast)
+        event = [
+            e
+            for e in events
+            if e.job_id == job.job_id and e.event_type is RunEventType.FORECAST_COMPLETED
+        ][-1]
+        if (
+            row["elapsed_seconds"] != event.payload["elapsed_seconds"]
+            or row["cache_hit"]
+            != event.payload["execution_metadata"]["adapter_session"]["cache_hit"]
+        ):
+            raise ValueError("probe costs differ from durable execution events.")
+    elif row["status"] == "execution_failed":
+        if stored_job.status is not JobStatus.FAILED:
+            raise ValueError("probe failure differs from durable job state.")
+        event = [
+            e for e in events if e.job_id == job.job_id and e.event_type is RunEventType.JOB_FAILED
+        ][-1]
+        if (
+            row["error_type"] != event.payload["error_type"]
+            or row["error"] != event.payload["message"]
+        ):
+            raise ValueError("probe failure differs from its durable exception.")
+    else:
+        raise ValueError("unknown mechanism outcome status.")
+    return forecast

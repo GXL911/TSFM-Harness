@@ -26,8 +26,10 @@ Read this first, then the [configuration reference](docs/research_study_entry.md
 The [documentation index](docs/index.md) distinguishes current instructions,
 historical phase records and compatibility interfaces.
 
-The study command executes a prepared directory **once**; it does not resume an
-interrupted study. Lower-level durable recovery is an advanced API. A successful
+Use `tsfm-study --resume <directory>` to continue an interrupted study, including
+mechanism requests, scoring and report finalization. Committed forecasts are reused
+and recorded failures remain visible. Per-file source hashes are optional through
+`--record-source`; see [restart semantics](docs/study_resume.md). A successful
 replay proves saved identities, scores and denominators; it does not rerun a
 checkpoint or establish scientific significance.
 
@@ -61,8 +63,8 @@ differential, 16 ETTh1 accuracy cells plus 7 independent mechanism requests, and
 the same 196-cell Seoul study. [Results and replay](evidence/timesfm3_native_v1/README.md)
 retain the negative future-calendar comparisons and model-dependent representation
 effects. [Installation and capability scope](docs/timesfm3_native_research.md)
-are explicit; the old `timesfm` 2.5 route remains available. Study resume and
-ENTSO-E live research remain future work.
+are explicit; the old `timesfm` 2.5 route remains available. The next delivery adds
+[study resume](docs/study_resume.md) and [bounded ENTSO-E price research](docs/entsoe_two_zone.md).
 
 The first real request-native route, `chronos2_direct`, provides a path
 for numeric past/future covariates and history visibility masks. A pinned

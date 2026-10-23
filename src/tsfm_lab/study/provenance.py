@@ -75,7 +75,7 @@ def route_environment(route, root):
     }
 
 
-def repository_provenance(source_commit=None, *, model_routes=()):
+def repository_provenance(source_commit=None, *, model_routes=(), record_source=True):
     _, root = _source_layout()
     commit, dirty = None, None
     if root is not None:
@@ -115,7 +115,7 @@ def repository_provenance(source_commit=None, *, model_routes=()):
         "local_commit": commit,
         "dirty": dirty,
         "source_layout": "checkout" if root is not None else "installed",
-        "source_hashes": source_hashes(),
+        "source_hashes": source_hashes() if record_source else None,
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "packages": packages,

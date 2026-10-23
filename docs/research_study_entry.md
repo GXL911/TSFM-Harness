@@ -72,11 +72,11 @@ python scripts/run_forecast_study.py --execute-prepared .artifacts/my-ett-study 
   --threads 2 --source-commit <published-source-commit>
 ```
 
-配置和数据固定后再运行。`--source-commit` 是发布源码的审计指针，不能替代本地代码核验；run.json 同时保存源码 SHA256、Python 和已安装后端版本。`source_layout` 区分 checkout 与安装包：checkout 额外记录可用脚本、pyproject、CPU lock、本地 commit 和 dirty 状态；安装包只记录实际保留的包源码，不要求仓库文件存在，也不声称已验证后端锁定环境。
+配置和数据固定后再运行。`--source-commit` 是发布源码的审计指针，不能替代本地代码核验；run.json 默认保存 Git 指针、Python 和实际后端版本；源码逐文件 SHA256 仅在启动时显式使用 `--record-source` 才记录。`source_layout` 区分 checkout 与安装包：checkout 额外记录可用脚本、pyproject、CPU lock、本地 commit 和 dirty 状态；安装包只记录实际保留的包源码，不要求仓库文件存在，也不声称已验证后端锁定环境。
 
 `tsfm-study` 与 `python -m tsfm_lab.study.cli` 均可在安装后使用。checkout 中的 `scripts/run_forecast_study.py` 保留为同一 CLI 的兼容入口。配置和数据文件由用户提供，不随 wheel 分发。
 
-输出目录必须为空；已开始的目录不能再次执行。当前研究入口是单进程、单次执行，不提供自动重试或断点续跑。底层 runtime 的恢复机制仍可通过 advanced API 使用。本入口捕获单个模型/评分异常，保留结果并继续其余案例；系统中断不会被伪装成完整研究。
+prepare 要求输出目录为空。首次运行使用 `--execute-prepared`，中断后使用 `--resume <原目录>`；已提交预测不会重新推理，评分和报告可继续，记录过的失败不自动重试。写入受跨进程锁保护。详见 [断点恢复合同](study_resume.md)。
 
 ## 结果保留什么
 
@@ -108,7 +108,7 @@ python scripts/archive_forecast_study.py .artifacts/my-ett-study study.tar.gz
 python scripts/verify_forecast_study_bundle.py study.tar.gz --verify-source
 ```
 
-`--verify-source` 要求当前执行源码集合与记录完全一致；版本或安装布局变化后，应恢复记录的执行版本和布局再核验。默认核验仍检查数据、事件、预测、评分和报告，但不把当前源码和过去源码宣称为同一版本。archive 使用固定元数据，拒绝链接、重复路径和路径穿越。未来数据也包含在可移交数据包里，因此数据包需遵循源数据自身的分享权限。
+`--verify-source` 适用于启动时选用了 `--record-source` 的运行或已有历史源码记录，要求当前执行源码集合与记录完全一致；版本或安装布局变化后，应恢复记录的执行版本和布局再核验。默认核验仍检查数据、事件、预测、评分和报告，但不把当前源码和过去源码宣称为同一版本。archive 使用固定元数据，拒绝链接、重复路径和路径穿越。未来数据也包含在可移交数据包里，因此数据包需遵循源数据自身的分享权限。
 
 ## 通过统一入口运行机制探针
 
