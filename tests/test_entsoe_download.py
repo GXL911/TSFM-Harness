@@ -41,7 +41,8 @@ def test_capture_retries_transient_errors_and_continues_other_zone(tmp_path, mon
         def __init__(self, *, api_key, session, **kwargs):
             self.api_key, self.session = api_key, session
 
-        def query_day_ahead_prices(self, zone, *, start, end):
+        def query_day_ahead_prices(self, zone, *, start, end, sequence=None):
+            assert sequence == (1 if zone == "DE_LU" else None)
             r = self.session.get(
                 "https://example.invalid",
                 params={"securityToken": self.api_key, "in_Domain": ZONES[zone]},

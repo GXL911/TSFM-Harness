@@ -2,6 +2,10 @@
 
 使用已独立提取的 `entsoe-dayahead-collector/entsoe_data.py` 创建认证客户端，新增严格研究入口保留原始 XML、查询参数与下载时间。原采集包仍可独立使用和扩展到 38 区；两区研究不会自动将其所有区域和产品标为已验证。
 
+本研究使用 **SDAC**。DE-LU 请求显式指定 `classificationSequence_AttributeInstanceComponent.position=1`，与原采集包使用的 entsoe-py 0.8.1 PandasClient 一致；FR 的主序列通常不带该字段。原始 XML 接入口初版漏传此参数，实际 DE-LU 响应同时包含 31 天 sequence 1 和 31 天 sequence 2，因重复区间被拒绝。它们是不同拍卖，不能去重、求均值或用 sequence 2 补缺。修复在模型推理前完成，月份、区域、窗口、模型与信息条件不变；旧 mixed 响应和拒绝事实保留。旧协议目录不覆盖，使用新的 SDAC 输出目录。
+
+依据：[上游客户端的 SDAC 选择](https://github.com/EnergieID/entsoe-py/blob/master/entsoe/entsoe.py)、[EXAA sequence 2 的监管机构说明](https://www.e-control.at/strom/auffangversorgung)。
+
 ```powershell
 tsfm-entsoe --plan --output .artifacts/entsoe
 tsfm-entsoe --download --output .artifacts/entsoe --collector C:/path/to/entsoe_data.py --token-file D:/path/to/api_key.txt
