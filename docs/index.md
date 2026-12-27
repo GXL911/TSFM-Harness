@@ -1,143 +1,78 @@
-# TSFM-Harness Docs
+# TSFM-Harness Documentation Index
 
-Use [`current_status.md`](current_status.md) for **current repository truth**. Historical V0.x design/freeze documents preserve the boundary that was true when each phase closed; they are not the source of current delivery status.
+> Use [`current_status.md`](current_status.md) for **current repository truth**. Historical design and freeze records are preserved at the bottom for provenance and do not override current status.
 
-Current source integration and remaining gates: [main convergence, 2026-10-14](main_convergence_2026-10-14.md).
+---
 
-## Choose a path
+## 1. Start Here (4 Core Guides)
 
-| Document class | How to use it |
-|---|---|
-| Current user instructions | Start with [从一个实验理解整个项目](understand_project.md), then [study configuration](research_study_entry.md), [maintenance boundaries](study_maintenance.md), and [current status](current_status.md). |
-| Historical design and evidence | V0.x design/freeze, dated reviews/convergence and closure reports explain their own phase. Their open recommendations do not override current status. |
-| Compatibility interfaces | `forecast_values` / `forecast_zero_shot`, `study/runner.py` imports and `scripts/run_forecast_study.py` remain supported seams. The retired native ETT script verifies archives only; new studies use `tsfm-study`. |
+| Guide | Who It's For |
+| :--- | :--- |
+| [**从一个实验理解整个项目 (`understand_project.md`)**](understand_project.md) | Best first read (Chinese): walks through one runnable `tsfm-study --demo` end-to-end |
+| [**Study Configuration & Replay (`research_study_entry.md`)**](research_study_entry.md) | How to write a study JSON config, run `--explain` / `--inspect` / `--verify`, and interpret reports |
+| [**Forecast Semantics (`forecast_semantics.md`)**](forecast_semantics.md) | Exact definitions of origins, availability masks, feature roles, and point/quantile outputs |
+| [**Current Delivery Status (`current_status.md`)**](current_status.md) | Authoritative summary of completed studies, boundaries, and active capabilities |
 
-| Need | Start here |
-|---|---|
-| Understand the whole project through one runnable experiment | [中文主线导读](understand_project.md) and `tsfm-study --demo --output .artifacts/demo` |
-| Extend a route, record its environment, choose probe rules | [模型扩展与证据边界](model_extension.md) |
-| Review the second native model and matched-window study | [TimesFM3 实施与验收](timesfm3_native_research.md), [真实证据](../evidence/timesfm3_native_v1/README.md) |
-| Continue an interrupted study | [断点恢复与简化记录](study_resume.md) |
-| Collect and study two real ENTSO-E zones | [两区原始数据与研究入口](entsoe_two_zone.md) |
-| Review the A7 reconstruction, real non-energy study and next research gates | [本轮实施与验收](research_round_a7_seoul.md), [A7 evidence](../evidence/electricity_a7_reconstruction_v2/README.md), [Seoul evidence](../evidence/research_study_seoul/README.md) |
-| Ordinary forecasting research | [`../README.md`](../README.md) — Researcher path |
-| Configure a complete CSV study and independently replay its report | [`research_study_entry.md`](research_study_entry.md) |
-| Crash recovery / isolated execution / resumability | [`runtime_architecture.md`](runtime_architecture.md) |
-| Raw `X[T,F]` compatibility | [`../README.md`](../README.md) — Legacy compatibility path |
-| Understand model/output semantics | [`forecast_semantics.md`](forecast_semantics.md) |
-| Review the real Chronos2 native-request closure | [`chronos2_native_closure.md`](chronos2_native_closure.md) — results, negative ablation, and replay commands |
-| Work on the electricity domain | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md), then the A2–A7 documents below |
-| Review the architecture quickly | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
-| Review project direction, refactor priorities and actual dataset coverage | [`project_review_2026-10-05.md`](project_review_2026-10-05.md) and [dataset inventory](../data_manifests/research/dataset_inventory_v1.json) |
+---
 
-## Three mental models
+## 2. Completed Empirical Studies & Offline Replay Evidence
 
-### Researcher path — default
+| Study | Implementation / Scope Guide | Offline-Replayable Evidence |
+| :--- | :--- | :--- |
+| **ETTh1 / ETTh2 (Chronos-2 + FEV Differential)** | [`chronos2_native_closure.md`](chronos2_native_closure.md) | [`evidence/research_study_ett/README.md`](../evidence/research_study_ett/README.md) |
+| **Seoul Bike Demand (Chronos-2)** | [`research_round_a7_seoul.md`](research_round_a7_seoul.md) | [`evidence/research_study_seoul/README.md`](../evidence/research_study_seoul/README.md) |
+| **TimesFM-3 Matched Study (ETTh1 + Seoul + API Diff)** | [`timesfm3_native_research.md`](timesfm3_native_research.md) | [`evidence/timesfm3_native_v1/README.md`](../evidence/timesfm3_native_v1/README.md) |
+| **ENTSO-E Two-Zone SDAC (DE-LU & FR 15min/Hourly)** | [`entsoe_two_zone.md`](entsoe_two_zone.md) | [`evidence/research_study_entsoe/README.md`](../evidence/research_study_entsoe/README.md) |
+| **DE-LU H60→M15 Reference Benchmark (2,835 cells)** | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | [`evidence/electricity_a7_reconstruction_v2/README.md`](../evidence/electricity_a7_reconstruction_v2/README.md) |
 
-```text
-Dataset
-→ Task / Availability
-→ Protocol / ForecastRequest
-→ Model Adapter
-→ ForecastResult
-→ Metrics
-```
+---
 
-Use this unless the experiment has a concrete recovery, isolation, completeness, or publication-grade provenance requirement.
+## 3. Architecture, Extension & Maintenance Guides
 
-### Advanced reproducibility path
+| Topic | Document |
+| :--- | :--- |
+| Fast architecture & invariant review | [`../REVIEWER_GUIDE.md`](../REVIEWER_GUIDE.md) |
+| Resuming interrupted studies (`--resume`) | [`study_resume.md`](study_resume.md) |
+| Adding a new model route / environment / probe | [`model_extension.md`](model_extension.md) · [`model_capability_matrix.md`](model_capability_matrix.md) · [`envs.md`](envs.md) |
+| Durable runtime, execution & developer guide | [`runtime_architecture.md`](runtime_architecture.md) · [`developer_guide.md`](developer_guide.md) · [`study_maintenance.md`](study_maintenance.md) |
+| Architecture review & dataset inventory (Oct 2026) | [`project_review_2026-10-05.md`](project_review_2026-10-05.md) · [`dataset_inventory_v1.json`](../data_manifests/research/dataset_inventory_v1.json) |
 
-```text
-ForecastRequest
-→ ForecastJob
-→ ExecutionProvider
-→ Durable Run / Commit
-→ EvaluationEvidence
-→ ExperimentEvidence
-→ Acceptance / Comparison
-```
+### Source Anchors (`src/tsfm_lab/`)
 
-This path adds operational and evidentiary guarantees around the same forecasting semantics.
+- **Research core**: `tasks/` · `data/` · `protocol/` · `core/` · `adapters/` · `evaluation/`
+- **Study CLI & orchestration**: `study/`
+- **Opt-in durable runtime**: `runtime/` · `execution/` · `benchmark/`
+- **Electricity domain & bridges**: `domains/electricity/` · `bridges/` · `diagnostics/` · `verification/` · `_internal/`
 
-### Legacy compatibility path
+---
 
-```text
-X[T,F]
-→ registered adapter
-→ ForecastResult-compatible outputs
-```
+## 4. Historical Phase & Freeze Records (Provenance Only)
 
-This path is intentionally narrow and noncanonical. It may not silently discard richer `ForecastRequest` semantics.
+<details>
+<summary>Expand V0.8–V0.14 architecture freeze records and V1.0 Electricity A0–A7 station documents</summary>
 
-## Current electricity chain
-
-```text
-Official source bytes
-→ Source / raw-capture contract
-→ Physical market calendar
-→ Information-set evidence contract
-→ SMARD normalization
-→ Dataset freeze
-→ Real-data smoke
-→ Rolling-origin benchmark protocol (A7, CLOSED / reconstruction v2)
-```
-
-Current references:
+### V1.0 Electricity Station Documents (A0–A7 Closed)
 
 | Station | File | Status |
-|---|---|---|
-| Current truth | [`current_status.md`](current_status.md) | authoritative |
+| :--- | :--- | :--- |
 | A0/A1 scope + market calendar | [`v1.0_a_de_lu_market_scope.md`](v1.0_a_de_lu_market_scope.md) | closed |
 | A2 source acquisition | [`v1.0_a_source_acquisition.md`](v1.0_a_source_acquisition.md) | closed |
 | A2R raw capture | [`v1.0_a_raw_capture.md`](v1.0_a_raw_capture.md) | closed |
-| A3 normalization | [`v1.0_a_smard_normalization.md`](v1.0_a_smard_normalization.md) | closed |
+| A3 SMARD normalization | [`v1.0_a_smard_normalization.md`](v1.0_a_smard_normalization.md) | closed |
 | A4 information-set contracts | [`v1.0_a_information_set_contracts.md`](v1.0_a_information_set_contracts.md) | core closed; exact vintage optional |
 | A5 dataset freeze | [`v1.0_a_dataset_freeze.md`](v1.0_a_dataset_freeze.md) | closed |
 | A6 real-data smoke | [`v1.0_a_real_data_smoke.md`](v1.0_a_real_data_smoke.md) | closed |
-| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | closed / reconstruction v2 |
+| A7 benchmark protocol | [`v1.0_a_benchmark_protocol.md`](v1.0_a_benchmark_protocol.md) | closed (reconstruction v2) |
+| Main convergence record (2026-10-14) | [`main_convergence_2026-10-14.md`](main_convergence_2026-10-14.md) | historical |
 
-## Source anchors
+### Frozen Pre-V1.0 Architecture Contracts
 
-### Research core
+- `V0.9` Protocol / Visibility Runtime: [`v0.9_protocol_design.md`](v0.9_protocol_design.md)
+- `V0.10` Durable Execution: [`v0.10_durable_execution.md`](v0.10_durable_execution.md)
+- `V0.11` Evaluation OS: [`v0.11_evaluation_os.md`](v0.11_evaluation_os.md)
+- `V0.12` Benchmark Control Plane: [`v0.12_benchmark_control_plane_design.md`](v0.12_benchmark_control_plane_design.md) · [`v0.12_benchmark_control_plane_freeze.md`](v0.12_benchmark_control_plane_freeze.md)
+- `V0.13` Backend Runtime: [`v0.13_backend_runtime_design.md`](v0.13_backend_runtime_design.md) · [`v0.13_backend_runtime_freeze.md`](v0.13_backend_runtime_freeze.md)
+- Architecture Compression Sprint: [`architecture_compression_sprint.md`](architecture_compression_sprint.md) · [`architecture_compression_freeze.md`](architecture_compression_freeze.md)
+- `V0.14` External Benchmark Bridges: [`v0.14_external_benchmark_bridges_design.md`](v0.14_external_benchmark_bridges_design.md) · [`v0.14_external_benchmark_bridges_freeze.md`](v0.14_external_benchmark_bridges_freeze.md)
 
-| Concern | Source |
-|---|---|
-| Task / dataset semantics | `../src/tsfm_lab/tasks/` |
-| Canonical data | `../src/tsfm_lab/data/dataset.py` |
-| Protocol / visibility | `../src/tsfm_lab/protocol/` |
-| Forecast artifact / result | `../src/tsfm_lab/core/` |
-| Model adapters | `../src/tsfm_lab/adapters/` |
-| Metrics / evaluation | `../src/tsfm_lab/evaluation/` |
-| Electricity compiler / validation | `../src/tsfm_lab/domains/electricity/` |
-
-### Advanced reproducibility infrastructure
-
-| Concern | Source |
-|---|---|
-| Durable execution truth | `../src/tsfm_lab/runtime/` |
-| Physical execution / isolation | `../src/tsfm_lab/execution/` |
-| Experiment governance | `../src/tsfm_lab/benchmark/` |
-
-### Optional integration / diagnostics
-
-| Concern | Source |
-|---|---|
-| External benchmark translation | `../src/tsfm_lab/bridges/` |
-| Synthetic diagnostics | `../src/tsfm_lab/diagnostics/` |
-| Backend verification | `../src/tsfm_lab/verification/` |
-| Shared technical mechanisms | `../src/tsfm_lab/_internal/` |
-
-## Historical frozen contracts
-
-```text
-V0.8  Task / Semantic Contract       FROZEN
-V0.9  Protocol / Visibility Runtime  FROZEN
-V0.10 Durable Execution              FROZEN
-V0.11 Evaluation OS                  FROZEN
-V0.12 Benchmark Control Plane        FROZEN
-V0.13 Backend Runtime                FROZEN
-Compression Sprint                   FROZEN
-V0.14 External Benchmark Bridges     FROZEN
-```
-
-From V1.0 onward, new generic infrastructure requires demonstrated workload pain. Prefer domain work and experiments over additional generic abstraction.
+</details>
