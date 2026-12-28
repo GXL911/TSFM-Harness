@@ -2,9 +2,25 @@
 
 **A leakage-safe, contract-driven evaluation and ablation harness for Time-Series Foundation Models (TSFMs).**
 
-TSFM-Harness compiles an explicit forecasting problem into model-legal requests, executes heterogeneous baselines and pretrained foundation models (Chronos-2, TimesFM-3, Moirai-2, Toto-2) under one shared contract, and archives every input, prediction, score, and failure denominator for **model-free offline replay**.
+TSFM-Harness compiles an explicit forecasting problem into model-legal requests, evaluates classical baselines and pretrained foundation models (Chronos-2, TimesFM-3, Moirai-2, Toto-2) under one shared contract, and seals every input, prediction, score, and failure denominator for **model-free offline replay**.
 
 > **中文完整导读**：[从一个实验理解整个项目 (`docs/understand_project.md`)](docs/understand_project.md) · **Authoritative Delivery Status**：[`docs/current_status.md`](docs/current_status.md)
+
+---
+
+## Featured Research Finding: Why Do Known-Future Covariates Hurt TSFMs?
+
+Under ideal Bayes risk, adding known-future covariates should never worsen expected error. Across controlled, leakage-safe evaluations on **Chronos-2** and **TimesFM-3** (with identical history windows and offline-replayable bundles), we observed systematic **covariate negative transfer** that depends jointly on **model × representation × market regime**:
+
+| Controlled Study (All Offline-Replayable) | Baseline (Target-Only) | + Known-Future Calendar | Observed Shift |
+| :--- | :---: | :---: | :--- |
+| **Seoul Bike Demand** — Chronos-2 (`cyclic sin/cos`) | `101.23` MAE | `110.72` MAE | **`+9.38%` worse** (one-hot moved opposite to TimesFM-3) |
+| **Seoul Bike Demand** — TimesFM-3 (`cyclic sin/cos`) | `130.93` MAE | `133.71` MAE | **`+2.13%` worse** (one-hot vs. cyclic diverged across models) |
+| **ENTSO-E SDAC 15min (DE-LU)** — Chronos-2 | Target-only | + Future calendar | **`+7.74% / +8.70%` worse** across resolution slices |
+| **ENTSO-E SDAC 15min (FR)** — Chronos-2 | Target-only | + Future calendar | **`-1.69% / -4.65%` better** under the identical design |
+| **ETTh1 / ETTh2 Differential** — Chronos-2 vs. Official FEV | 144/144 cells | Official FEV ref | **`4.44e-16` max numerical diff** (exact parity) |
+
+> **Core takeaway**: *"Adding known-future covariates changes TSFM outputs, but does not reliably improve accuracy"* — motivating systematic mechanistic diagnostics of covariate representations and safe test-time gating.
 
 ---
 
@@ -130,6 +146,13 @@ python scripts/validate_electricity_evidence.py
 ```
 
 CI (`.github/workflows/ci.yml`) validates Python `3.10 / 3.11 / 3.12` on Linux plus Windows archive replay and out-of-tree wheel installation.
+
+---
+
+## Scope & Known Limitations
+
+- **Structural vs. Upstream Leakage Boundary**: `ForecastRequest` structurally strips future targets from model-visible payloads and enforces explicit feature roles (`past_only`, `past_future`, `static`). However, preventing *indirect* upstream leakage (e.g., revised historical weather series or globally fitted scalers created before ingestion) still requires clean point-in-time source timestamps.
+- **Descriptive Empirical Scope**: Completed studies above are bounded multi-origin evaluations with full offline replay. Paired moving-block bootstrap confidence intervals, Diebold-Mariano significance tests, and strong tabular baselines (Ridge / LightGBM) under matched latency budgets are tracked as next-phase extensions.
 
 ---
 
