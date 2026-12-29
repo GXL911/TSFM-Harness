@@ -8,17 +8,20 @@ TSFM-Harness compiles an explicit forecasting problem into model-legal requests,
 
 ---
 
-## Featured Research Finding: Why Do Known-Future Covariates Hurt TSFMs?
+## Featured Research Finding: When Does Adding a Future Calendar Help?
 
-Under ideal Bayes risk, adding known-future covariates should never worsen expected error. Across controlled, leakage-safe evaluations on **Chronos-2** and **TimesFM-3** (with identical history windows and offline-replayable bundles), we observed systematic **covariate negative transfer** that depends jointly on **model × representation × market regime**:
+**H = target history + historical calendar. F = H + known future calendar.** The table measures (MAE_F / MAE_H − 1) on paired forecast origins. Positive values mean higher error. T uses target history alone. The Seoul T baselines are 85.40 for Chronos-2 and 112.80 for TimesFM-3.
 
-| Controlled Study (All Offline-Replayable) | Baseline (Target-Only) | + Known-Future Calendar | Observed Shift |
-| :--- | :---: | :---: | :--- |
-| **Seoul Bike Demand** — Chronos-2 (`cyclic sin/cos`) | `101.23` MAE | `110.72` MAE | **`+9.38%` worse** (one-hot moved opposite to TimesFM-3) |
-| **Seoul Bike Demand** — TimesFM-3 (`cyclic sin/cos`) | `130.93` MAE | `133.71` MAE | **`+2.13%` worse** (one-hot vs. cyclic diverged across models) |
-| **ENTSO-E SDAC 15min (DE-LU)** — Chronos-2 | Target-only | + Future calendar | **`+7.74% / +8.70%` worse** across resolution slices |
-| **ENTSO-E SDAC 15min (FR)** — Chronos-2 | Target-only | + Future calendar | **`-1.69% / -4.65%` better** under the identical design |
-| **ETTh1 / ETTh2 Differential** — Chronos-2 vs. Official FEV | 144/144 cells | Official FEV ref | **`4.44e-16` max numerical diff** (exact parity) |
+| Study | Origins | H MAE | F MAE | H → F |
+| --- | ---: | ---: | ---: | ---: |
+| Seoul · Chronos-2 | 28 | 101.23 | 110.72 | +9.38% |
+| Seoul · TimesFM-3 | 28 | 130.93 | 133.71 | +2.13% |
+| DE-LU · Chronos-2 · 15 min | 7 | 25.28 | 27.23 | +7.74% |
+| DE-LU · Chronos-2 · hourly | 7 | 26.14 | 28.41 | +8.70% |
+| FR · Chronos-2 · 15 min | 7 | 19.63 | 19.30 | -1.69% |
+| FR · Chronos-2 · hourly | 7 | 20.75 | 19.78 | -4.65% |
+
+[Seoul](evidence/research_study_seoul/report.md) · [Matched TimesFM-3](evidence/timesfm3_native_v1/seoul_report.md) · [October SDAC](evidence/research_study_entsoe/report.md). Percentages use the six-decimal MAEs in the linked reports. Seoul uses cyclic features. The one-hot comparison changes both historical and future encoding. The power study covers seven October 2025 origins per zone and resolution. Treat the observed directions as descriptive and compare within rows.
 
 > **Core takeaway**: *"Adding known-future covariates changes TSFM outputs, but does not reliably improve accuracy"* — motivating systematic mechanistic diagnostics of covariate representations and safe test-time gating.
 
